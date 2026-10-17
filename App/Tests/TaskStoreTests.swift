@@ -1,3 +1,4 @@
+import Foundation
 import QingCore
 import SwiftData
 import Testing
@@ -33,6 +34,44 @@ struct TaskStoreTests {
         let inbox = try TaskStore.ensureInbox(in: context)
         #expect(TaskStore.addTask(titled: "  ", to: inbox, in: context) == nil)
         #expect(inbox.tasks?.isEmpty ?? true)
+    }
+
+    @Test func addListAppendsAfterExistingUserLists() throws {
+        let a = try #require(try TaskStore.addList(named: "购物", icon: "🛒", in: context))
+        let b = try #require(try TaskStore.addList(named: " 学习 ", icon: nil, in: context))
+        #expect(a.sortOrder == 0)
+        #expect(b.sortOrder == 1)
+        #expect(b.name == "学习")
+        #expect(b.kind == .user)
+    }
+
+    @Test func blankListNameAddsNothing() throws {
+        #expect(try TaskStore.addList(named: " ", icon: nil, in: context) == nil)
+    }
+
+    @Test func inboxCannotBeRenamedOrDeleted() throws {
+        let inbox = try TaskStore.ensureInbox(in: context)
+        #expect(!TaskStore.updateList(inbox, name: "别的", icon: nil))
+        #expect(!TaskStore.deleteList(inbox))
+        #expect(inbox.name == "收集箱")
+        #expect(inbox.deletedAt == nil)
+    }
+
+    @Test func deletingListTrashesItsTasks() throws {
+        let list = try #require(try TaskStore.addList(named: "购物", icon: nil, in: context))
+        let task = try #require(TaskStore.addTask(titled: "牛奶", to: list, in: context))
+        #expect(TaskStore.deleteList(list))
+        #expect(list.deletedAt != nil)
+        #expect(task.deletedAt == list.deletedAt)
+        #expect(task.deletedWithList)
+    }
+
+    @Test func moveUserListsRewritesSortOrder() throws {
+        let a = try #require(try TaskStore.addList(named: "a", icon: nil, in: context))
+        let b = try #require(try TaskStore.addList(named: "b", icon: nil, in: context))
+        let c = try #require(try TaskStore.addList(named: "c", icon: nil, in: context))
+        TaskStore.moveUserLists([a, b, c], from: IndexSet(integer: 2), to: 0)
+        #expect([c, a, b].map(\.sortOrder) == [0, 1, 2])
     }
 
     @Test func completingUpdatesCountAndUndoRestoresIt() throws {

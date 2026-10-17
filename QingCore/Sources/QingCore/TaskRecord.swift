@@ -19,6 +19,8 @@ public protocol TaskRecord: AnyObject {
     var status: TaskStatus { get set }
     var completedAt: Date? { get set }
     var deletedAt: Date? { get set }
+    /// True when the task was trashed as part of deleting its list (ADR 0003).
+    var deletedWithList: Bool { get set }
     var sortOrder: Int { get }
 }
 

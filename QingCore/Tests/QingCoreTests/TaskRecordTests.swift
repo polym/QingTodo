@@ -6,6 +6,7 @@ final class FakeTask: TaskRecord {
     var status: TaskStatus
     var completedAt: Date?
     var deletedAt: Date?
+    var deletedWithList = false
     var sortOrder: Int
 
     init(_ status: TaskStatus = .open, sortOrder: Int = 0, deletedAt: Date? = nil) {

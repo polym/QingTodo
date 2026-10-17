@@ -29,6 +29,43 @@ enum TaskStore {
         return inbox
     }
 
+    /// Creates a user list at the bottom of the user lists. Returns nil for a blank name.
+    @discardableResult
+    static func addList(named input: String, icon: String?, in context: ModelContext) throws -> TaskList? {
+        guard let name = ListRules.name(from: input) else { return nil }
+        let userKind = ListKind.user.rawValue
+        let existing = try context.fetch(FetchDescriptor<TaskList>(predicate: #Predicate { $0.kindRaw == userKind }))
+        let nextOrder = (existing.map(\.sortOrder).max() ?? -1) + 1
+        let list = TaskList(name: name, kind: .user, icon: icon, sortOrder: nextOrder)
+        context.insert(list)
+        return list
+    }
+
+    /// Renames and re-icons a user list. Returns false if nothing was changed.
+    @discardableResult
+    static func updateList(_ list: TaskList, name input: String, icon: String?) -> Bool {
+        guard ListRules.isEditable(list.kind), let name = ListRules.name(from: input) else { return false }
+        list.name = name
+        list.icon = icon
+        return true
+    }
+
+    /// Moves a user list and its tasks to the trash (ADR 0003). The Inbox cannot be deleted.
+    @discardableResult
+    static func deleteList(_ list: TaskList, at date: Date = .now) -> Bool {
+        guard ListRules.isEditable(list.kind), list.deletedAt == nil else { return false }
+        list.deletedAt = date
+        ListDeletion.trashTasks(of: list.tasks ?? [], at: date)
+        return true
+    }
+
+    /// Applies an `onMove` to user lists given in their current display order.
+    static func moveUserLists(_ lists: [TaskList], from offsets: IndexSet, to destination: Int) {
+        for (index, list) in Reorder.move(lists, from: offsets, to: destination).enumerated() {
+            list.sortOrder = index
+        }
+    }
+
     /// Creates a task at the bottom of `list`. Returns nil for blank input.
     @discardableResult
     static func addTask(titled input: String, to list: TaskList, in context: ModelContext) -> TaskItem? {

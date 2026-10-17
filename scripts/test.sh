@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# Runs all checks: QingCore unit tests, then builds (and tests, if a simulator exists) the app.
+# Runs all checks: QingCore unit tests, then app unit and UI tests on the default simulator.
+# Falls back to build-for-testing when the pinned simulator runtime is not installed.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+source scripts/devices.sh
 
 echo "==> QingCore: swift test"
 (cd QingCore && swift test)
@@ -10,15 +12,13 @@ echo "==> QingCore: swift test"
 echo "==> Generating Xcode project"
 xcodegen generate --quiet
 
-# Pick the first available iPhone simulator, if any runtime is installed.
-SIM_ID=$(xcrun simctl list devices available -j \
-  | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next((x["udid"] for k,v in d.items() if "iOS" in k for x in v if x["name"].startswith("iPhone")), ""))')
+SIM_ID=$(sim_udid "$DEFAULT_DEVICE")
 
 if [[ -n "$SIM_ID" ]]; then
-  echo "==> App: xcodebuild test on simulator $SIM_ID"
+  echo "==> App: xcodebuild test on $DEFAULT_DEVICE ($SIM_ID)"
   xcodebuild test -scheme QingTodo -destination "id=$SIM_ID" -quiet
 else
-  echo "==> App: no iOS simulator runtime installed, build-for-testing only"
+  echo "==> App: runtime $SIM_RUNTIME_PREFIX not installed, build-for-testing only"
   xcodebuild build-for-testing -scheme QingTodo -destination 'generic/platform=iOS Simulator' \
     CODE_SIGNING_ALLOWED=NO -quiet
 fi

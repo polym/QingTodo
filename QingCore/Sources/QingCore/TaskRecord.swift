@@ -37,6 +37,15 @@ extension TaskRecord {
         completedAt = date
     }
 
+    /// Checkbox tap: `open <-> completed`. Won't-do tasks are left unchanged.
+    public func toggleCompletion(at date: Date) {
+        switch status {
+        case .open: complete(at: date)
+        case .completed: reopen()
+        case .wontDo: break
+        }
+    }
+
     /// Back to `open` from `completed` or `wontDo` (used by undo and un-checking).
     public func reopen() {
         status = .open
@@ -53,6 +62,13 @@ public enum TaskQueries {
     /// Open, non-deleted tasks in manual order.
     public static func openTasks<T: TaskRecord>(_ tasks: some Sequence<T>) -> [T] {
         tasks.filter(\.isActiveOpen).sorted { $0.sortOrder < $1.sortOrder }
+    }
+
+    /// Completed, non-deleted tasks, most recently completed first.
+    public static func completedTasks<T: TaskRecord>(_ tasks: some Sequence<T>) -> [T] {
+        tasks
+            .filter { $0.status == .completed && $0.deletedAt == nil }
+            .sorted { ($0.completedAt ?? .distantPast) > ($1.completedAt ?? .distantPast) }
     }
 
     /// Sort order for a newly added task, which goes to the bottom of the list.

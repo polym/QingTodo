@@ -13,6 +13,8 @@ final class TaskList {
     var kindRaw: String = ListKind.user.rawValue
     var sortOrder: Int = 0
     var folderId: UUID?
+    /// Whether the "Completed" group at the bottom of this list is collapsed (ADR 0004).
+    var completedCollapsed: Bool = true
     var createdAt: Date = Date()
     var deletedAt: Date?
 

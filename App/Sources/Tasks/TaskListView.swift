@@ -12,26 +12,47 @@ struct TaskListView: View {
     /// Tasks just checked off, kept visible briefly so the completion animation can play.
     @State private var fadingIDs: Set<UUID> = []
 
-    private var visibleTasks: [TaskItem] {
+    /// Open tasks plus ones still playing their completion animation.
+    private var openSection: [TaskItem] {
         (list.tasks ?? [])
             .filter { $0.deletedAt == nil && ($0.status == .open || fadingIDs.contains($0.id)) }
             .sorted { $0.sortOrder < $1.sortOrder }
     }
 
+    private var completedSection: [TaskItem] {
+        TaskQueries.completedTasks(list.tasks ?? []).filter { !fadingIDs.contains($0.id) }
+    }
+
     var body: some View {
-        let tasks = visibleTasks
+        let open = openSection
+        let completed = completedSection
         let openCount = TaskQueries.openCount(list.tasks ?? [])
 
         Group {
-            if tasks.isEmpty {
+            if open.isEmpty && completed.isEmpty {
                 ContentUnavailableView(
                     "没有待办",
                     systemImage: "checkmark.circle",
                     description: Text("轻点 + 添加任务")
                 )
             } else {
-                List(tasks) { task in
-                    TaskRow(task: task) { complete(task) }
+                List {
+                    ForEach(open) { task in
+                        TaskRow(task: task) { complete(task) }
+                    }
+                    if !completed.isEmpty {
+                        Section {
+                            if !list.completedCollapsed {
+                                ForEach(completed) { task in
+                                    TaskRow(task: task) { reopen(task) }
+                                }
+                            }
+                        } header: {
+                            CompletedHeader(count: completed.count, isCollapsed: list.completedCollapsed) {
+                                withAnimation { list.completedCollapsed.toggle() }
+                            }
+                        }
+                    }
                 }
                 .listStyle(.plain)
             }
@@ -80,6 +101,10 @@ struct TaskListView: View {
         }
     }
 
+    private func reopen(_ task: TaskItem) {
+        withAnimation { task.reopen() }
+    }
+
     private func undoCompletion() {
         lastCompleted?.reopen()
         lastCompleted = nil
@@ -97,28 +122,51 @@ struct TaskListView: View {
 
 private struct TaskRow: View {
     let task: TaskItem
-    let onComplete: () -> Void
+    /// Called on checkbox tap: completes an open task or reopens a completed one.
+    let onToggle: () -> Void
 
     var body: some View {
         let done = task.status == .completed
         HStack(spacing: 12) {
-            Button(action: onComplete) {
+            Button(action: onToggle) {
                 Image(systemName: done ? "checkmark.square.fill" : "square")
                     .font(.title3)
                     .foregroundStyle(done ? Color.accentColor : .secondary)
             }
             .buttonStyle(.plain)
-            .disabled(done)
-            .accessibilityLabel(done ? "已完成" : "标记为完成")
+            .accessibilityLabel(done ? "标记为未完成" : "标记为完成")
 
             Text(task.title)
                 .strikethrough(done)
                 .foregroundStyle(done ? .secondary : .primary)
+                .accessibilityIdentifier(done ? "completedTaskRow" : "taskRow")
             Spacer(minLength: 0)
         }
         .padding(.vertical, 4)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("taskRow")
+    }
+}
+
+private struct CompletedHeader: View {
+    let count: Int
+    let isCollapsed: Bool
+    let onToggle: () -> Void
+
+    var body: some View {
+        Button(action: onToggle) {
+            HStack {
+                Text("已完成 \(count)")
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .rotationEffect(.degrees(isCollapsed ? 0 : 90))
+            }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("已完成，\(count) 个")
+        .accessibilityValue(isCollapsed ? "已折叠" : "已展开")
+        .accessibilityIdentifier("completedHeader")
     }
 }
 

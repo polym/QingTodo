@@ -41,6 +41,21 @@ struct TaskTransitionTests {
         #expect(task.completedAt == nil)
     }
 
+    @Test func toggleCompletesOpenAndReopensCompleted() {
+        let task = FakeTask()
+        task.toggleCompletion(at: now)
+        #expect(task.status == .completed)
+        task.toggleCompletion(at: now)
+        #expect(task.status == .open)
+        #expect(task.completedAt == nil)
+    }
+
+    @Test func toggleLeavesWontDoAlone() {
+        let task = FakeTask(.wontDo)
+        task.toggleCompletion(at: now)
+        #expect(task.status == .wontDo)
+    }
+
     @Test func reopenKeepsDeletionUntouched() {
         let task = FakeTask(.completed, deletedAt: now)
         task.reopen()
@@ -71,6 +86,17 @@ struct TaskQueryTests {
         let b = FakeTask(sortOrder: 0)
         let c = FakeTask(.completed, sortOrder: 1)
         #expect(TaskQueries.openTasks([a, b, c]).map(\.sortOrder) == [0, 2])
+    }
+
+    @Test func completedTasksAreNewestFirstAndExcludeDeleted() {
+        let older = FakeTask(.completed)
+        older.completedAt = now
+        let newer = FakeTask(.completed)
+        newer.completedAt = now.addingTimeInterval(60)
+        let trashed = FakeTask(.completed, deletedAt: now)
+        trashed.completedAt = now.addingTimeInterval(120)
+        let result = TaskQueries.completedTasks([older, FakeTask(.open), newer, trashed, FakeTask(.wontDo)])
+        #expect(result.map(\.completedAt) == [newer.completedAt, older.completedAt])
     }
 
     @Test func nextSortOrderAppendsToBottom() {

@@ -34,6 +34,9 @@ enum HabitStore {
             context.insert(checkIn)
             checkIn.habit = habit
         } else {
+            // Detach first: a deleted object stays in the relationship until the
+            // context processes changes, which would keep the day looking checked.
+            habit.checkIns?.removeAll { $0.day == key }
             matches.forEach(context.delete)
         }
         return true

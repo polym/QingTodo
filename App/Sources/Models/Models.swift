@@ -56,6 +56,11 @@ final class TaskItem: TaskRecord {
         set { statusRaw = newValue.rawValue }
     }
 
+    var priority: TaskPriority {
+        get { TaskPriority(storedValue: priorityRaw) }
+        set { priorityRaw = newValue.rawValue }
+    }
+
     init(title: String, sortOrder: Int) {
         self.title = title
         self.sortOrder = sortOrder

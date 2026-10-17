@@ -28,6 +28,32 @@ final class InboxUITests: XCTestCase {
     }
 
     @MainActor
+    func testEditTitleInDetailAndSwipeToDelete() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting"]
+        app.launch()
+
+        app.buttons["addTask"].tap()
+        let field = app.textFields["quickAddField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.typeText("买牛奶\n")
+        app.swipeDown(velocity: .fast)
+
+        app.staticTexts["买牛奶"].tap()
+        let title = app.textFields["detailTitle"]
+        XCTAssertTrue(title.waitForExistence(timeout: 2))
+        title.tap()
+        title.typeText("和面包")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.staticTexts["买牛奶和面包"].waitForExistence(timeout: 2))
+
+        app.staticTexts["买牛奶和面包"].swipeLeft()
+        app.buttons["删除"].tap()
+        XCTAssertFalse(app.staticTexts["买牛奶和面包"].waitForExistence(timeout: 1))
+        XCTAssertFalse(app.staticTexts["openCount"].exists)
+    }
+
+    @MainActor
     func testCompletedGroupCollapsesAndReopens() {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting"]

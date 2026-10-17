@@ -3,6 +3,8 @@ import Testing
 @testable import QingCore
 
 final class FakeTask: TaskRecord {
+    var title = ""
+    var priority: TaskPriority = .none
     var status: TaskStatus
     var completedAt: Date?
     var deletedAt: Date?

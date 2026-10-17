@@ -16,6 +16,8 @@ public enum ListKind: String, Codable, Sendable {
 /// The persistence-agnostic shape of a task that domain rules operate on.
 /// The SwiftData model conforms to it; tests use a plain class.
 public protocol TaskRecord: AnyObject {
+    var title: String { get }
+    var priority: TaskPriority { get }
     var status: TaskStatus { get set }
     var completedAt: Date? { get set }
     var deletedAt: Date? { get set }

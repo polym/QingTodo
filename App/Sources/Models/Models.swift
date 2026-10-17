@@ -15,6 +15,14 @@ final class TaskList {
     var folderId: UUID?
     /// Whether the "Completed" group at the bottom of this list is collapsed (ADR 0004).
     var completedCollapsed: Bool = true
+    /// Hides the "Completed" group entirely (More menu).
+    var hideCompleted: Bool = false
+    var sortModeRaw: String = TaskSort.manual.rawValue
+
+    var sortMode: TaskSort {
+        get { TaskSort(storedValue: sortModeRaw) }
+        set { sortModeRaw = newValue.rawValue }
+    }
     var createdAt: Date = Date()
     var deletedAt: Date?
 

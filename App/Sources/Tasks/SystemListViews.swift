@@ -89,6 +89,8 @@ struct TrashView: View {
     private var lists: [TaskList]
     @Query(filter: #Predicate<TaskItem> { $0.deletedAt != nil })
     private var tasks: [TaskItem]
+    @Query(filter: #Predicate<Habit> { $0.deletedAt != nil }, sort: \Habit.deletedAt, order: .reverse)
+    private var habits: [Habit]
 
     let now: Date
 
@@ -98,9 +100,10 @@ struct TrashView: View {
 
     var body: some View {
         let loose = looseTasks
+        let isEmpty = lists.isEmpty && loose.isEmpty && habits.isEmpty
 
         Group {
-            if lists.isEmpty && loose.isEmpty {
+            if isEmpty {
                 ContentUnavailableView("垃圾桶是空的", systemImage: "trash")
             } else {
                 List {
@@ -134,6 +137,23 @@ struct TrashView: View {
                             }
                         }
                     }
+                    if !habits.isEmpty {
+                        Section("习惯") {
+                            ForEach(habits) { habit in
+                                row(
+                                    title: habit.name,
+                                    subtitle: "\(habit.checkIns?.count ?? 0) 次打卡",
+                                    deletedAt: habit.deletedAt
+                                )
+                                .swipeActions(edge: .leading) {
+                                    restoreButton { HabitStore.restore(habit) }
+                                }
+                                .swipeActions(edge: .trailing) {
+                                    purgeButton { context.delete(habit) }
+                                }
+                            }
+                        }
+                    }
                     Section {
                     } footer: {
                         Text("垃圾桶里的内容会在 30 天后自动彻底删除。")
@@ -147,7 +167,7 @@ struct TrashView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("清空") { isConfirmingEmpty = true }
-                    .disabled(lists.isEmpty && loose.isEmpty)
+                    .disabled(isEmpty)
                     .accessibilityIdentifier("emptyTrash")
             }
         }

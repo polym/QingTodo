@@ -133,6 +133,30 @@ struct TaskStoreTests {
         #expect(try context.fetchCount(FetchDescriptor<TaskList>()) == 1)
     }
 
+    @Test func habitToggleKeepsOneCheckInPerDay() throws {
+        let habit = try #require(try HabitStore.addHabit(named: "早起", icon: nil, in: context))
+        #expect(HabitStore.toggle(habit, on: .now, in: context))
+        #expect(habit.checkedDays == [HabitDay.key(for: .now)])
+        #expect(HabitStore.toggle(habit, on: .now, in: context))
+        #expect(habit.checkedDays.isEmpty)
+    }
+
+    @Test func habitCannotBeCheckedInTheFuture() throws {
+        let habit = try #require(try HabitStore.addHabit(named: "早起", icon: nil, in: context))
+        let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: .now)!
+        #expect(!HabitStore.toggle(habit, on: tomorrow, in: context))
+        #expect(habit.checkedDays.isEmpty)
+    }
+
+    @Test func expiredTrashedHabitIsPurged() throws {
+        let habit = try #require(try HabitStore.addHabit(named: "早起", icon: nil, in: context))
+        HabitStore.toggle(habit, on: .now, in: context)
+        HabitStore.trash(habit, at: .now.addingTimeInterval(-31 * 86_400))
+        try TaskStore.purgeExpired(in: context)
+        #expect(try context.fetchCount(FetchDescriptor<Habit>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<HabitCheckIn>()) == 0)
+    }
+
     @Test func completingUpdatesCountAndUndoRestoresIt() throws {
         let inbox = try TaskStore.ensureInbox(in: context)
         let task = try #require(TaskStore.addTask(titled: "a", to: inbox, in: context))

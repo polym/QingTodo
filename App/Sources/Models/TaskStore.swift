@@ -5,7 +5,9 @@ import SwiftData
 /// Persistence operations shared by views. Domain rules live in QingCore.
 @MainActor
 enum TaskStore {
-    static let modelTypes: [any PersistentModel.Type] = [TaskList.self, TaskItem.self, FocusSession.self]
+    static let modelTypes: [any PersistentModel.Type] = [
+        TaskList.self, TaskItem.self, FocusSession.self, Habit.self, HabitCheckIn.self,
+    ]
 
     static func makeContainer(inMemory: Bool = false) throws -> ModelContainer {
         let config = ModelConfiguration(isStoredInMemoryOnly: inMemory, cloudKitDatabase: .none)
@@ -86,6 +88,7 @@ enum TaskStore {
     static func emptyTrash(in context: ModelContext) throws {
         for list in try trashedLists(in: context) { context.delete(list) }
         for task in try trashedTasks(in: context) { context.delete(task) }
+        for habit in try trashedHabits(in: context) { context.delete(habit) }
         try context.save()
     }
 
@@ -97,7 +100,14 @@ enum TaskStore {
         for task in try trashedTasks(in: context) where TrashRules.isExpired(deletedAt: task.deletedAt, now: now) {
             context.delete(task)
         }
+        for habit in try trashedHabits(in: context) where TrashRules.isExpired(deletedAt: habit.deletedAt, now: now) {
+            context.delete(habit)
+        }
         try context.save()
+    }
+
+    private static func trashedHabits(in context: ModelContext) throws -> [Habit] {
+        try context.fetch(FetchDescriptor<Habit>(predicate: #Predicate { $0.deletedAt != nil }))
     }
 
     private static func trashedLists(in context: ModelContext) throws -> [TaskList] {

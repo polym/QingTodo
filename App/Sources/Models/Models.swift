@@ -42,6 +42,43 @@ final class TaskList {
     }
 }
 
+/// A daily habit. Archived habits are hidden from the list; deleted ones sit in the trash.
+@Model
+final class Habit {
+    var id: UUID = UUID()
+    var name: String = ""
+    var icon: String?
+    var sortOrder: Int = 0
+    var createdAt: Date = Date()
+    var archivedAt: Date?
+    var deletedAt: Date?
+
+    @Relationship(deleteRule: .cascade, inverse: \HabitCheckIn.habit)
+    var checkIns: [HabitCheckIn]? = []
+
+    /// Checked days as "yyyy-MM-dd" keys.
+    var checkedDays: Set<String> { Set((checkIns ?? []).map(\.day)) }
+
+    init(name: String, icon: String?, sortOrder: Int) {
+        self.name = name
+        self.icon = icon
+        self.sortOrder = sortOrder
+    }
+}
+
+/// One checked day. At most one per habit per day, enforced by `HabitStore.toggle`.
+@Model
+final class HabitCheckIn {
+    var id: UUID = UUID()
+    var day: String = ""
+    var createdAt: Date = Date()
+    var habit: Habit?
+
+    init(day: String) {
+        self.day = day
+    }
+}
+
 /// A focus phase that ran to completion. Abandoned focus is not recorded.
 @Model
 final class FocusSession {

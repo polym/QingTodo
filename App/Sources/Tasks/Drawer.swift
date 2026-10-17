@@ -30,7 +30,7 @@ struct Drawer: View {
             let width = min(proxy.size.width * 0.82, 320)
             ZStack(alignment: .leading) {
                 if isOpen {
-                    Color.black.opacity(0.4)
+                    Color.black.opacity(0.75)
                         .ignoresSafeArea()
                         .onTapGesture(perform: onClose)
                         .accessibilityLabel("关闭清单导航")
@@ -158,14 +158,14 @@ struct Drawer: View {
                 if count > 0 {
                     Text("\(count)")
                         .font(.subheadline.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.textSecondary)
                 }
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
             .background(
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(isSelected ? Color.accentColor.opacity(0.12) : .clear)
+                RoundedRectangle(cornerRadius: 14)
+                    .fill(isSelected ? Color.brandTint : .clear)
             )
             .contentShape(Rectangle())
         }

@@ -176,6 +176,9 @@ private struct TimerRing: View {
     let remaining: TimeInterval
     let tint: Color
 
+    /// Scales with Dynamic Type; capped so the digits still fit inside the ring.
+    @ScaledMetric(relativeTo: .largeTitle) private var digitSize: CGFloat = 56
+
     var body: some View {
         ZStack {
             Circle().stroke(Color(.secondarySystemBackground), lineWidth: 14)
@@ -184,7 +187,10 @@ private struct TimerRing: View {
                 .stroke(tint, style: StrokeStyle(lineWidth: 14, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             Text(Self.format(remaining))
-                .font(.system(size: 56, weight: .light, design: .rounded).monospacedDigit())
+                .font(.system(size: min(digitSize, 72), weight: .light, design: .rounded).monospacedDigit())
+                .minimumScaleFactor(0.5)
+                .lineLimit(1)
+                .padding(.horizontal, 24)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("剩余时间")

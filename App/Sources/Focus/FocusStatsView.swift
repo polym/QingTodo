@@ -51,7 +51,7 @@ struct FocusStatsView: View {
                 if byTask.isEmpty {
                     Text("开始专注前选择关联任务，这里会按任务汇总时长")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.textSecondary)
                 } else {
                     ForEach(byTask, id: \.taskId) { total in
                         HStack {
@@ -60,7 +60,7 @@ struct FocusStatsView: View {
                             Spacer()
                             Text("\(total.count) 次 · \(FocusStats.format(seconds: total.totalSeconds))")
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.textSecondary)
                         }
                     }
                 }
@@ -78,7 +78,7 @@ private struct StatTile: View {
     var body: some View {
         VStack(spacing: 4) {
             Text(value).font(.title2.weight(.semibold))
-            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(title).font(.caption).foregroundStyle(Color.textSecondary)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)

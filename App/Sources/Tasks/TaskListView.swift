@@ -62,6 +62,8 @@ struct TaskListView: View {
                     }
                 }
                 .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .pageBackground()
             }
         }
         .navigationTitle(list.name)
@@ -159,7 +161,7 @@ private struct CompletedHeader: View {
                     .rotationEffect(.degrees(isCollapsed ? 0 : 90))
             }
             .font(.subheadline)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.textSecondary)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

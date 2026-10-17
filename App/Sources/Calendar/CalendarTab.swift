@@ -76,7 +76,7 @@ struct CalendarTab: View {
                 ForEach(Array(CalendarMonth.weekdaySymbols(firstWeekday: firstWeekday, calendar: calendar).enumerated()), id: \.offset) { _, symbol in
                     Text(symbol)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.textSecondary)
                         .frame(maxWidth: .infinity)
                         .accessibilityHidden(true)
                 }

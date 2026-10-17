@@ -114,7 +114,7 @@ private struct HabitRow: View {
                         Text(habit.name)
                         Text(streak > 0 ? "连续 \(streak) 天" : "今天开始吧")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.textSecondary)
                     }
                 }
             }

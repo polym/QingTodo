@@ -43,7 +43,7 @@ struct WontDoView: View {
                         Section(group.name) {
                             ForEach(group.tasks) { task in
                                 Text(task.title)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(Color.textSecondary)
                                     .accessibilityIdentifier("wontDoRow")
                                     .swipeActions(edge: .trailing) {
                                         Button("删除", systemImage: "trash", role: .destructive) {
@@ -61,6 +61,8 @@ struct WontDoView: View {
                     }
                 }
                 .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .pageBackground()
             }
         }
         .navigationTitle("已放弃")
@@ -160,6 +162,8 @@ struct TrashView: View {
                     }
                 }
                 .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .pageBackground()
             }
         }
         .navigationTitle("垃圾桶")
@@ -186,14 +190,14 @@ struct TrashView: View {
                 Text(title)
                     .accessibilityIdentifier("trashRow")
                 if let subtitle {
-                    Text(subtitle).font(.caption).foregroundStyle(.secondary)
+                    Text(subtitle).font(.caption).foregroundStyle(Color.textSecondary)
                 }
             }
             Spacer()
             if let deletedAt {
                 Text("\(TrashRules.daysLeft(deletedAt: deletedAt, now: now)) 天")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.textSecondary)
                     .accessibilityLabel("\(TrashRules.daysLeft(deletedAt: deletedAt, now: now)) 天后彻底删除")
             }
         }

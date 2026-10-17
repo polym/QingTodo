@@ -47,6 +47,8 @@ struct TodayView: View {
                     }
                 }
                 .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .pageBackground()
             }
         }
         .navigationTitle("今天")

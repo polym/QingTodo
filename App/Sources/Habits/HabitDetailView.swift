@@ -98,7 +98,7 @@ struct HabitDetailView: View {
                 ForEach(Array(CalendarMonth.weekdaySymbols(firstWeekday: firstWeekday, calendar: calendar).enumerated()), id: \.offset) { _, symbol in
                     Text(symbol)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.textSecondary)
                         .frame(maxWidth: .infinity)
                         .accessibilityHidden(true)
                 }
@@ -136,7 +136,7 @@ private struct Stat: View {
     var body: some View {
         VStack(spacing: 4) {
             Text(value).font(.headline)
-            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(title).font(.caption).foregroundStyle(Color.textSecondary)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)

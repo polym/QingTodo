@@ -111,8 +111,15 @@ struct TaskRow: View {
                 Image(systemName: done ? "checkmark.square.fill" : "square")
                     .font(.title3)
                     .foregroundStyle(done ? Color.accentColor : priorityColor)
+                    // Spec 8.6: 0.8 -> 1.1 -> 1 bounce on completion.
+                    .symbolEffect(.bounce, value: done)
+                    // Spec 9: 44pt hit area around the 20pt glyph.
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .sensoryFeedback(.impact(weight: .light), trigger: done) { _, isDone in isDone }
+            .padding(.horizontal, -12)
             .accessibilityLabel(done ? "标记为未完成" : "标记为完成")
 
             Button(action: onOpen) {
@@ -124,14 +131,14 @@ struct TaskRow: View {
                         if let listName {
                             Text(listName)
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.textSecondary)
                         }
                     }
                     Spacer(minLength: 0)
                     if let due = task.dueDate {
                         Text(due, format: .dateTime.month().day())
                             .font(.footnote)
-                            .foregroundStyle(!done && due < Calendar.current.startOfDay(for: .now) ? .red : .secondary)
+                            .foregroundStyle(!done && due < Calendar.current.startOfDay(for: .now) ? Color.red : Color.textSecondary)
                     }
                 }
                 .contentShape(Rectangle())
@@ -173,7 +180,7 @@ struct CountBadge: View {
         if count > 0 {
             Text("\(count)")
                 .font(.subheadline.monospacedDigit())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.textSecondary)
                 .accessibilityLabel("\(count) 个未完成")
                 .accessibilityIdentifier("openCount")
         }
@@ -187,11 +194,13 @@ struct AddButton: View {
         Button(action: action) {
             Image(systemName: "plus")
                 .font(.title2.weight(.semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.onBrand)
                 .frame(width: 56, height: 56)
                 .background(Circle().fill(Color.accentColor))
-                .shadow(color: .black.opacity(0.15), radius: 8, y: 4)
+                // Spec 8.4: 0 6 20 rgba(80,120,70,0.25).
+                .shadow(color: Color(red: 80 / 255, green: 120 / 255, blue: 70 / 255).opacity(0.25), radius: 10, y: 6)
         }
+        .buttonStyle(PressScaleStyle())
         .accessibilityLabel("添加任务")
         .accessibilityIdentifier("addTask")
     }

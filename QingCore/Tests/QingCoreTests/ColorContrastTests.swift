@@ -1,0 +1,44 @@
+import Testing
+@testable import QingCore
+
+struct ColorContrastTests {
+    typealias L = ColorTokens.Light
+    typealias D = ColorTokens.Dark
+
+    @Test func knownRatios() {
+        #expect(abs(ColorContrast.ratio(0x000000, 0xFFFFFF) - 21) < 0.01)
+        #expect(ColorContrast.ratio(0x777777, 0x777777) == 1)
+    }
+
+    @Test func specBrandGreenFailsOnWhite() {
+        // Documents why the spec value is not used as-is.
+        #expect(ColorContrast.ratio(0x8BAF7C, 0xFFFFFF) < ColorContrast.graphicAA)
+    }
+
+    @Test func lightTextMeetsAA() {
+        for bg in [L.card, L.pageTop, L.pageBottom] {
+            #expect(ColorContrast.ratio(L.textPrimary, bg) >= ColorContrast.textAA)
+            #expect(ColorContrast.ratio(L.textSecondary, bg) >= ColorContrast.textAA)
+            #expect(ColorContrast.ratio(L.brand, bg) >= ColorContrast.textAA)
+        }
+        #expect(ColorContrast.ratio(L.textPrimary, L.brandTint) >= ColorContrast.textAA)
+    }
+
+    @Test func whiteIconOnBrandMeetsGraphicAA() {
+        #expect(ColorContrast.ratio(0xFFFFFF, L.brand) >= ColorContrast.graphicAA)
+    }
+
+    @Test func darkTextMeetsAA() {
+        for bg in [D.page, D.card] {
+            #expect(ColorContrast.ratio(D.textPrimary, bg) >= ColorContrast.textAA)
+            #expect(ColorContrast.ratio(D.textSecondary, bg) >= ColorContrast.textAA)
+            #expect(ColorContrast.ratio(D.brand, bg) >= ColorContrast.textAA)
+        }
+        #expect(ColorContrast.ratio(D.textPrimary, D.brandTint) >= ColorContrast.textAA)
+    }
+
+    @Test func darkIconOnBrandMeetsGraphicAA() {
+        // In dark mode the FAB glyph is dark on the light green brand.
+        #expect(ColorContrast.ratio(D.page, D.brand) >= ColorContrast.graphicAA)
+    }
+}

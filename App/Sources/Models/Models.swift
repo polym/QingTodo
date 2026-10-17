@@ -1,0 +1,61 @@
+import Foundation
+import QingCore
+import SwiftData
+
+// Models follow CloudKit constraints (ADR 0002): every property has a default or is
+// optional, no unique attributes, optional relationships with inverses, soft deletes.
+
+@Model
+final class TaskList {
+    var id: UUID = UUID()
+    var name: String = ""
+    var icon: String?
+    var kindRaw: String = ListKind.user.rawValue
+    var sortOrder: Int = 0
+    var folderId: UUID?
+    var createdAt: Date = Date()
+    var deletedAt: Date?
+
+    @Relationship(deleteRule: .cascade, inverse: \TaskItem.list)
+    var tasks: [TaskItem]? = []
+
+    var kind: ListKind {
+        get { ListKind(rawValue: kindRaw) ?? .user }
+        set { kindRaw = newValue.rawValue }
+    }
+
+    init(name: String, kind: ListKind, icon: String? = nil, sortOrder: Int = 0) {
+        self.name = name
+        self.kindRaw = kind.rawValue
+        self.icon = icon
+        self.sortOrder = sortOrder
+    }
+}
+
+@Model
+final class TaskItem: TaskRecord {
+    var id: UUID = UUID()
+    var title: String = ""
+    var note: String = ""
+    var statusRaw: String = TaskStatus.open.rawValue
+    var startDate: Date?
+    var dueDate: Date?
+    var priorityRaw: Int = 0
+    var sortOrder: Int = 0
+    var createdAt: Date = Date()
+    var completedAt: Date?
+    var deletedAt: Date?
+    var deletedWithList: Bool = false
+
+    var list: TaskList?
+
+    var status: TaskStatus {
+        get { TaskStatus(rawValue: statusRaw) ?? .open }
+        set { statusRaw = newValue.rawValue }
+    }
+
+    init(title: String, sortOrder: Int) {
+        self.title = title
+        self.sortOrder = sortOrder
+    }
+}

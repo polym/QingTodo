@@ -35,8 +35,35 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
 
+  QingTodoTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - App/Tests
+    dependencies:
+      - target: QingTodo
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+
+  QingTodoUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - App/UITests
+    dependencies:
+      - target: QingTodo
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: QingTodo
+
 schemes:
   QingTodo:
     build:
       targets:
         QingTodo: all
+    test:
+      targets:
+        - QingTodoTests
+        - QingTodoUITests

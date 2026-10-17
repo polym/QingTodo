@@ -1,0 +1,60 @@
+import Foundation
+
+/// Lifecycle status of a task. Orthogonal to deletion (see ADR 0003).
+public enum TaskStatus: String, Codable, Sendable, CaseIterable {
+    case open
+    case completed
+    case wontDo = "wont_do"
+}
+
+/// Kind of a task container. Smart lists and system lists are views, not stored lists.
+public enum ListKind: String, Codable, Sendable {
+    case inbox
+    case user
+}
+
+/// The persistence-agnostic shape of a task that domain rules operate on.
+/// The SwiftData model conforms to it; tests use a plain class.
+public protocol TaskRecord: AnyObject {
+    var status: TaskStatus { get set }
+    var completedAt: Date? { get set }
+    var deletedAt: Date? { get set }
+    var sortOrder: Int { get }
+}
+
+extension TaskRecord {
+    /// Open and not in the trash: the only tasks that count toward badges.
+    public var isActiveOpen: Bool {
+        status == .open && deletedAt == nil
+    }
+
+    /// `open -> completed`. No-op for tasks in any other status.
+    public func complete(at date: Date) {
+        guard status == .open else { return }
+        status = .completed
+        completedAt = date
+    }
+
+    /// Back to `open` from `completed` or `wontDo` (used by undo and un-checking).
+    public func reopen() {
+        status = .open
+        completedAt = nil
+    }
+}
+
+public enum TaskQueries {
+    /// Badge count for a list: open tasks that are not deleted.
+    public static func openCount(_ tasks: some Sequence<some TaskRecord>) -> Int {
+        tasks.reduce(0) { $0 + ($1.isActiveOpen ? 1 : 0) }
+    }
+
+    /// Open, non-deleted tasks in manual order.
+    public static func openTasks<T: TaskRecord>(_ tasks: some Sequence<T>) -> [T] {
+        tasks.filter(\.isActiveOpen).sorted { $0.sortOrder < $1.sortOrder }
+    }
+
+    /// Sort order for a newly added task, which goes to the bottom of the list.
+    public static func nextSortOrder(after tasks: some Sequence<some TaskRecord>) -> Int {
+        (tasks.map(\.sortOrder).max() ?? -1) + 1
+    }
+}

@@ -7,10 +7,18 @@ struct RootView: View {
     var body: some View {
         TabView(selection: $selection) {
             ForEach(AppTab.allCases, id: \.self) { tab in
-                PlaceholderView(title: tab.title)
+                content(for: tab)
                     .tabItem { Label(tab.title, systemImage: tab.systemImage) }
                     .tag(tab)
             }
+        }
+    }
+
+    @ViewBuilder
+    private func content(for tab: AppTab) -> some View {
+        switch tab {
+        case .tasks: TasksTab()
+        default: PlaceholderView(title: tab.title)
         }
     }
 }
@@ -51,4 +59,5 @@ extension AppTab {
 
 #Preview {
     RootView()
+        .modelContainer(for: TaskStore.modelTypes, inMemory: true)
 }

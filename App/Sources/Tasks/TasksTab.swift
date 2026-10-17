@@ -79,9 +79,21 @@ struct TasksTab: View {
             try? TaskStore.purgeExpired(in: context)
         }
         .task { try? TaskStore.purgeExpired(in: context) }
+        .task(id: reminderKey) {
+            // UI tests skip reminders so the permission alert never blocks them.
+            guard !ProcessInfo.processInfo.arguments.contains("-uiTesting") else { return }
+            await ReminderScheduler.sync(tasks)
+        }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             now = .now
         }
+    }
+
+    /// Changes whenever anything that affects due-date reminders changes.
+    private var reminderKey: [String] {
+        tasks.map { task in
+            "\(task.id)|\(task.dueDate?.timeIntervalSince1970 ?? -1)|\(task.statusRaw)|\(task.title)"
+        } + ["\(Calendar.current.startOfDay(for: now).timeIntervalSince1970)"]
     }
 
     @ViewBuilder

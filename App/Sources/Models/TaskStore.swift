@@ -5,7 +5,7 @@ import SwiftData
 /// Persistence operations shared by views. Domain rules live in QingCore.
 @MainActor
 enum TaskStore {
-    static let modelTypes: [any PersistentModel.Type] = [TaskList.self, TaskItem.self]
+    static let modelTypes: [any PersistentModel.Type] = [TaskList.self, TaskItem.self, FocusSession.self]
 
     static func makeContainer(inMemory: Bool = false) throws -> ModelContainer {
         let config = ModelConfiguration(isStoredInMemoryOnly: inMemory, cloudKitDatabase: .none)

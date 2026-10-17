@@ -19,6 +19,7 @@ struct RootView: View {
         switch tab {
         case .tasks: TasksTab()
         case .calendar: CalendarTab()
+        case .focus: FocusTab()
         default: PlaceholderView(title: tab.title)
         }
     }

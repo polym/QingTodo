@@ -42,6 +42,23 @@ final class TaskList {
     }
 }
 
+/// A focus phase that ran to completion. Abandoned focus is not recorded.
+@Model
+final class FocusSession {
+    var id: UUID = UUID()
+    var taskId: UUID?
+    var startedAt: Date = Date()
+    var endedAt: Date = Date()
+    var durationSeconds: Int = 0
+
+    init(taskId: UUID?, startedAt: Date, endedAt: Date, durationSeconds: Int) {
+        self.taskId = taskId
+        self.startedAt = startedAt
+        self.endedAt = endedAt
+        self.durationSeconds = durationSeconds
+    }
+}
+
 @Model
 final class TaskItem: TaskRecord {
     var id: UUID = UUID()

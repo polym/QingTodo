@@ -12,8 +12,9 @@ struct Drawer: View {
     let selectedID: UUID?
     let now: Date
     let todayCount: Int
-    let isTodaySelected: Bool
-    let onSelectToday: () -> Void
+    /// Current selection, used to highlight smart and system rows.
+    let selection: TasksSelection?
+    let onSelectSmart: (TasksSelection) -> Void
     let onSelect: (TaskList) -> Void
     let onClose: () -> Void
 
@@ -89,6 +90,10 @@ struct Drawer: View {
                                 }
                         }
                     }
+
+                    Divider().padding(.vertical, 8)
+                    systemRow(.wontDo, title: "已放弃", icon: "xmark.circle")
+                    systemRow(.trash, title: "垃圾桶", icon: "trash")
                 }
                 .padding(.horizontal, 8)
             }
@@ -122,8 +127,15 @@ struct Drawer: View {
 
     /// The Today row; its icon shows the current day of month.
     private var todayRow: some View {
-        navRow(title: "今天", count: todayCount, isSelected: isTodaySelected, action: onSelectToday) {
+        navRow(title: "今天", count: todayCount, isSelected: selection == .today, action: { onSelectSmart(.today) }) {
             Image(systemName: "\(Calendar.current.component(.day, from: now)).square")
+        }
+    }
+
+    /// Fixed entries for status-based views; they show no count.
+    private func systemRow(_ target: TasksSelection, title: String, icon: String) -> some View {
+        navRow(title: title, count: 0, isSelected: selection == target, action: { onSelectSmart(target) }) {
+            Image(systemName: icon)
         }
     }
 

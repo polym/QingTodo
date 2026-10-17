@@ -59,6 +59,55 @@ enum TaskStore {
         return true
     }
 
+    /// Restores a trashed task. If its list is gone (deleted or missing) it goes to the Inbox.
+    static func restoreTask(_ task: TaskItem, in context: ModelContext) throws {
+        if task.list == nil || task.list?.deletedAt != nil {
+            task.list = try ensureInbox(in: context)
+        }
+        task.restore()
+    }
+
+    /// Restores a deleted list together with the tasks that were trashed with it.
+    static func restoreList(_ list: TaskList) {
+        list.deletedAt = nil
+        ListDeletion.restoreTasks(of: list.tasks ?? [])
+    }
+
+    /// Permanently deletes a trashed list (and its remaining tasks) or task.
+    static func purge(_ list: TaskList, in context: ModelContext) {
+        context.delete(list)
+    }
+
+    static func purge(_ task: TaskItem, in context: ModelContext) {
+        context.delete(task)
+    }
+
+    /// Permanently deletes everything in the trash.
+    static func emptyTrash(in context: ModelContext) throws {
+        for list in try trashedLists(in: context) { context.delete(list) }
+        for task in try trashedTasks(in: context) { context.delete(task) }
+        try context.save()
+    }
+
+    /// Permanently deletes trash items older than the retention period (ADR 0003).
+    static func purgeExpired(now: Date = .now, in context: ModelContext) throws {
+        for list in try trashedLists(in: context) where TrashRules.isExpired(deletedAt: list.deletedAt, now: now) {
+            context.delete(list)
+        }
+        for task in try trashedTasks(in: context) where TrashRules.isExpired(deletedAt: task.deletedAt, now: now) {
+            context.delete(task)
+        }
+        try context.save()
+    }
+
+    private static func trashedLists(in context: ModelContext) throws -> [TaskList] {
+        try context.fetch(FetchDescriptor<TaskList>(predicate: #Predicate { $0.deletedAt != nil }))
+    }
+
+    private static func trashedTasks(in context: ModelContext) throws -> [TaskItem] {
+        try context.fetch(FetchDescriptor<TaskItem>(predicate: #Predicate { $0.deletedAt != nil }))
+    }
+
     /// Applies an `onMove` to user lists given in their current display order.
     static func moveUserLists(_ lists: [TaskList], from offsets: IndexSet, to destination: Int) {
         for (index, list) in Reorder.move(lists, from: offsets, to: destination).enumerated() {

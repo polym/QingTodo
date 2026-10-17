@@ -82,6 +82,57 @@ struct TaskStoreTests {
         #expect([c, a, b].map(\.sortOrder) == [0, 1, 2])
     }
 
+    @Test func restoringListBringsBackOnlyTasksDeletedWithIt() throws {
+        let list = try #require(try TaskStore.addList(named: "购物", icon: nil, in: context))
+        let loose = try #require(TaskStore.addTask(titled: "旧", to: list, in: context))
+        let kept = try #require(TaskStore.addTask(titled: "新", to: list, in: context))
+        loose.trash(at: .now.addingTimeInterval(-60))
+        TaskStore.deleteList(list)
+
+        TaskStore.restoreList(list)
+        #expect(list.deletedAt == nil)
+        #expect(kept.deletedAt == nil)
+        #expect(loose.deletedAt != nil)
+    }
+
+    @Test func restoringTaskOfDeletedListMovesItToInbox() throws {
+        let inbox = try TaskStore.ensureInbox(in: context)
+        let list = try #require(try TaskStore.addList(named: "购物", icon: nil, in: context))
+        let task = try #require(TaskStore.addTask(titled: "牛奶", to: list, in: context))
+        task.trash(at: .now)
+        TaskStore.deleteList(list)
+
+        try TaskStore.restoreTask(task, in: context)
+        #expect(task.deletedAt == nil)
+        #expect(task.list?.id == inbox.id)
+    }
+
+    @Test func purgeExpiredDeletesOnlyOldTrash() throws {
+        let inbox = try TaskStore.ensureInbox(in: context)
+        let old = try #require(TaskStore.addTask(titled: "旧", to: inbox, in: context))
+        let recent = try #require(TaskStore.addTask(titled: "新", to: inbox, in: context))
+        let live = try #require(TaskStore.addTask(titled: "活", to: inbox, in: context))
+        old.trash(at: .now.addingTimeInterval(-31 * 86_400))
+        recent.trash(at: .now.addingTimeInterval(-86_400))
+
+        try TaskStore.purgeExpired(in: context)
+        let titles = try context.fetch(FetchDescriptor<TaskItem>()).map(\.title).sorted()
+        #expect(titles == [live.title, recent.title].sorted())
+    }
+
+    @Test func emptyTrashDeletesListsAndTasks() throws {
+        let inbox = try TaskStore.ensureInbox(in: context)
+        let list = try #require(try TaskStore.addList(named: "购物", icon: nil, in: context))
+        TaskStore.addTask(titled: "牛奶", to: list, in: context)
+        let loose = try #require(TaskStore.addTask(titled: "a", to: inbox, in: context))
+        loose.trash(at: .now)
+        TaskStore.deleteList(list)
+
+        try TaskStore.emptyTrash(in: context)
+        #expect(try context.fetchCount(FetchDescriptor<TaskItem>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<TaskList>()) == 1)
+    }
+
     @Test func completingUpdatesCountAndUndoRestoresIt() throws {
         let inbox = try TaskStore.ensureInbox(in: context)
         let task = try #require(TaskStore.addTask(titled: "a", to: inbox, in: context))

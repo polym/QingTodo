@@ -5,12 +5,15 @@ import SwiftUI
 /// What the Tasks tab is showing.
 enum TasksSelection: Hashable {
     case today
+    case wontDo
+    case trash
     case list(UUID)
 }
 
 /// The Tasks tab: the selected list or smart list plus the navigation drawer.
 struct TasksTab: View {
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.modelContext) private var context
 
     @Query(filter: #Predicate<TaskList> { $0.deletedAt == nil }, sort: \TaskList.sortOrder)
     private var lists: [TaskList]
@@ -29,7 +32,7 @@ struct TasksTab: View {
     /// or the selected list was deleted. Nil while Today is shown.
     private var selectedList: TaskList? {
         switch selection {
-        case .today: nil
+        case .today, .wontDo, .trash: nil
         case .list(let id): lists.first { $0.id == id } ?? inbox
         case nil: inbox
         }
@@ -58,9 +61,9 @@ struct TasksTab: View {
                 selectedID: selectedList?.id,
                 now: now,
                 todayCount: TodayQuery.groups(tasks, now: now).count,
-                isTodaySelected: selection == .today,
-                onSelectToday: {
-                    selection = .today
+                selection: selection,
+                onSelectSmart: { target in
+                    selection = target
                     setDrawer(open: false)
                 },
                 onSelect: { list in
@@ -71,8 +74,11 @@ struct TasksTab: View {
             )
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { now = .now }
+            guard phase == .active else { return }
+            now = .now
+            try? TaskStore.purgeExpired(in: context)
         }
+        .task { try? TaskStore.purgeExpired(in: context) }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             now = .now
         }
@@ -82,6 +88,10 @@ struct TasksTab: View {
     private var content: some View {
         if selection == .today {
             TodayView(now: now, inbox: inbox)
+        } else if selection == .wontDo {
+            WontDoView()
+        } else if selection == .trash {
+            TrashView(now: now)
         } else if let list = selectedList {
             TaskListView(list: list)
                 .id(list.id)

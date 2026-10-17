@@ -77,6 +77,33 @@ final class InboxUITests: XCTestCase {
     }
 
     @MainActor
+    func testDeletedTaskCanBeRestoredFromTrash() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting"]
+        app.launch()
+
+        app.buttons["addTask"].tap()
+        let field = app.textFields["quickAddField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.typeText("交水费\n")
+        app.swipeDown(velocity: .fast)
+
+        app.staticTexts["交水费"].swipeLeft()
+        app.buttons["删除"].tap()
+
+        app.buttons["openDrawer"].tap()
+        app.buttons["垃圾桶"].tap()
+        let row = app.staticTexts["交水费"]
+        XCTAssertTrue(row.waitForExistence(timeout: 2))
+        row.swipeRight()
+        app.buttons["恢复"].tap()
+
+        app.buttons["openDrawer"].tap()
+        app.buttons["收集箱，1 个未完成"].tap()
+        XCTAssertTrue(app.staticTexts["交水费"].waitForExistence(timeout: 2))
+    }
+
+    @MainActor
     func testCompletedGroupCollapsesAndReopens() {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting"]

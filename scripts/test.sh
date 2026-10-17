@@ -18,7 +18,7 @@ if [[ -n "$SIM_ID" ]]; then
   echo "==> App: xcodebuild test on $DEFAULT_DEVICE ($SIM_ID)"
   xcodebuild test -scheme QingTodo -destination "id=$SIM_ID" -quiet
 else
-  echo "==> App: runtime $SIM_RUNTIME_PREFIX not installed, build-for-testing only"
+  echo "==> App: no iOS runtime supporting iPhone 14-16 installed, build-for-testing only"
   xcodebuild build-for-testing -scheme QingTodo -destination 'generic/platform=iOS Simulator' \
     CODE_SIGNING_ALLOWED=NO -quiet
 fi

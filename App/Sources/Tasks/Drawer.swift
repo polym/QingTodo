@@ -24,26 +24,30 @@ struct Drawer: View {
     @State private var dragOffset: CGFloat = 0
 
     var body: some View {
+        // Scrim and panel exist only while open, so a closed drawer never covers
+        // the list for hit testing or accessibility. Sheets stay on the container.
         GeometryReader { proxy in
             let width = min(proxy.size.width * 0.82, 320)
             ZStack(alignment: .leading) {
-                Color.black
-                    .opacity(isOpen ? 0.4 : 0)
-                    .ignoresSafeArea()
-                    .onTapGesture(perform: onClose)
-                    .allowsHitTesting(isOpen)
-                    .accessibilityLabel("关闭清单导航")
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityHidden(!isOpen)
+                if isOpen {
+                    Color.black.opacity(0.4)
+                        .ignoresSafeArea()
+                        .onTapGesture(perform: onClose)
+                        .accessibilityLabel("关闭清单导航")
+                        .accessibilityAddTraits(.isButton)
+                        .transition(.opacity)
 
-                panel
-                    .frame(width: width)
-                    .background(Color(.systemBackground).ignoresSafeArea())
-                    .offset(x: isOpen ? min(dragOffset, 0) : -width - 8)
-                    .gesture(closeDrag(width: width))
-                    .accessibilityHidden(!isOpen)
+                    panel
+                        .frame(width: width)
+                        .background(Color(.systemBackground).ignoresSafeArea())
+                        .offset(x: min(dragOffset, 0))
+                        .gesture(closeDrag(width: width))
+                        .transition(.move(edge: .leading))
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }
+        .allowsHitTesting(isOpen)
         .sheet(item: $editing) { target in
             ListEditorSheet(target: target) { name, icon in
                 save(target, name: name, icon: icon)
@@ -168,7 +172,7 @@ struct Drawer: View {
         .buttonStyle(.plain)
         .accessibilityLabel(count > 0 ? "\(title)，\(count) 个未完成" : title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityIdentifier("drawerRow")
+        .accessibilityIdentifier("drawer.\(title)")
     }
 
     private func closeDrag(width: CGFloat) -> some Gesture {

@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 source scripts/devices.sh
 
 if [[ -z "$(sim_runtime)" ]]; then
-  echo "Runtime $SIM_RUNTIME_PREFIX is not installed." >&2
+  echo "No iOS runtime supporting all iPhone 14-16 models is installed." >&2
   exit 1
 fi
 

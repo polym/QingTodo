@@ -121,7 +121,6 @@ struct TaskRow: View {
                         Text(task.title)
                             .strikethrough(done)
                             .foregroundStyle(done ? .secondary : .primary)
-                            .accessibilityIdentifier(done ? "completedTaskRow" : "taskRow")
                         if let listName {
                             Text(listName)
                                 .font(.caption)
@@ -138,9 +137,22 @@ struct TaskRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            // Label is the title alone so the row can be found by it; extras go in the value.
+            .accessibilityLabel(task.title)
+            .accessibilityValue(accessibilityDetails)
             .accessibilityHint("打开任务详情")
+            .accessibilityIdentifier(done ? "completedTaskRow" : "taskRow")
         }
         .padding(.vertical, 4)
+    }
+
+    private var accessibilityDetails: String {
+        var parts: [String] = []
+        if task.status == .completed { parts.append("已完成") }
+        if let listName { parts.append(listName) }
+        if let due = task.dueDate { parts.append("截止 \(due.formatted(.dateTime.month().day()))") }
+        if task.priority != .none { parts.append("优先级\(task.priority.title)") }
+        return parts.joined(separator: "，")
     }
 
     private var priorityColor: Color {

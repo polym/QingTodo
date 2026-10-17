@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
 # Shared simulator configuration. Source this file; do not run it directly.
 
-# Runtime used for app tests. iOS 27 only supports the newest hardware, so we pin iOS 26.
-SIM_RUNTIME_PREFIX="com.apple.CoreSimulator.SimRuntime.iOS-26"
-
 # Device used by scripts/test.sh on every slice.
 DEFAULT_DEVICE="iPhone 16"
 
@@ -14,18 +11,26 @@ MATRIX_DEVICES=(
   "iPhone 16" "iPhone 16 Plus" "iPhone 16 Pro" "iPhone 16 Pro Max" "iPhone 16e"
 )
 
-# Newest installed runtime matching SIM_RUNTIME_PREFIX, or empty.
+# Newest installed iOS runtime that supports every device in MATRIX_DEVICES, or empty.
+# Runtimes that only support newer hardware (e.g. iOS 27.1 / iPhone Duo) are skipped.
 sim_runtime() {
   xcrun simctl list runtimes -j | python3 -c '
 import json, sys
-prefix = sys.argv[1]
-rs = [r["identifier"] for r in json.load(sys.stdin)["runtimes"]
-      if r["identifier"].startswith(prefix) and r["isAvailable"]]
-print(sorted(rs)[-1] if rs else "")
-' "$SIM_RUNTIME_PREFIX"
+wanted = set(sys.argv[1:])
+best = None
+for r in json.load(sys.stdin)["runtimes"]:
+    if r.get("platform") != "iOS" or not r["isAvailable"]:
+        continue
+    supported = {d["name"] for d in r.get("supportedDeviceTypes", [])}
+    if wanted <= supported:
+        key = tuple(int(p) for p in r["version"].split("."))
+        if best is None or key > best[0]:
+            best = (key, r["identifier"])
+print(best[1] if best else "")
+' "${MATRIX_DEVICES[@]}"
 }
 
-# UDID of the simulator named "$1" on the pinned runtime, creating it if needed.
+# UDID of the simulator named "$1" on the selected runtime, creating it if needed.
 # Prints nothing if the runtime is not installed.
 sim_udid() {
   local name="$1" runtime udid

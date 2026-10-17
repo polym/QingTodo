@@ -18,6 +18,7 @@ struct RootView: View {
     private func content(for tab: AppTab) -> some View {
         switch tab {
         case .tasks: TasksTab()
+        case .calendar: CalendarTab()
         default: PlaceholderView(title: tab.title)
         }
     }

@@ -3,6 +3,7 @@ import SwiftUI
 
 struct RootView: View {
     @State private var selection: AppTab = .initial
+    @AppStorage("appearance") private var appearance = AppearanceMode.system.rawValue
 
     var body: some View {
         TabView(selection: $selection) {
@@ -12,6 +13,7 @@ struct RootView: View {
                     .tag(tab)
             }
         }
+        .preferredColorScheme(AppearanceMode(storedValue: appearance).colorScheme)
     }
 
     @ViewBuilder
@@ -21,19 +23,7 @@ struct RootView: View {
         case .calendar: CalendarTab()
         case .focus: FocusTab()
         case .habits: HabitsTab()
-        default: PlaceholderView(title: tab.title)
-        }
-    }
-}
-
-/// Temporary content until each module's slice is implemented.
-private struct PlaceholderView: View {
-    let title: String
-
-    var body: some View {
-        NavigationStack {
-            ContentUnavailableView(title, systemImage: "hammer")
-                .navigationTitle(title)
+        case .more: SettingsView()
         }
     }
 }

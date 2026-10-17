@@ -24,6 +24,7 @@ struct TasksTab: View {
     @State private var isDrawerOpen = false
     /// Reference time for Today; refreshed when the app becomes active or the day changes.
     @State private var now = Date.now
+    @AppStorage("remindersEnabled") private var remindersEnabled = true
 
     private var inbox: TaskList? { lists.first { $0.kind == .inbox } }
     private var userLists: [TaskList] { lists.filter { $0.kind == .user } }
@@ -82,7 +83,8 @@ struct TasksTab: View {
         .task(id: reminderKey) {
             // UI tests skip reminders so the permission alert never blocks them.
             guard !ProcessInfo.processInfo.arguments.contains("-uiTesting") else { return }
-            await ReminderScheduler.sync(tasks)
+            // Syncing an empty set clears pending reminders when they are turned off.
+            await ReminderScheduler.sync(remindersEnabled ? tasks : [])
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             now = .now
@@ -93,7 +95,7 @@ struct TasksTab: View {
     private var reminderKey: [String] {
         tasks.map { task in
             "\(task.id)|\(task.dueDate?.timeIntervalSince1970 ?? -1)|\(task.statusRaw)|\(task.title)"
-        } + ["\(Calendar.current.startOfDay(for: now).timeIntervalSince1970)"]
+        } + ["\(Calendar.current.startOfDay(for: now).timeIntervalSince1970)", "\(remindersEnabled)"]
     }
 
     @ViewBuilder

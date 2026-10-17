@@ -2,7 +2,7 @@ import QingCore
 import SwiftData
 import SwiftUI
 
-/// Slide-in list navigation: Inbox, user lists, then add/manage actions.
+/// Slide-in list navigation: Today, Inbox, user lists, then add/manage actions.
 struct Drawer: View {
     @Environment(\.modelContext) private var context
 
@@ -10,6 +10,10 @@ struct Drawer: View {
     let inbox: TaskList?
     let userLists: [TaskList]
     let selectedID: UUID?
+    let now: Date
+    let todayCount: Int
+    let isTodaySelected: Bool
+    let onSelectToday: () -> Void
     let onSelect: (TaskList) -> Void
     let onClose: () -> Void
 
@@ -70,6 +74,7 @@ struct Drawer: View {
                         .padding(.horizontal, 16)
                         .padding(.vertical, 20)
 
+                    todayRow
                     if let inbox {
                         row(for: inbox, fallbackIcon: "tray")
                     }
@@ -101,16 +106,38 @@ struct Drawer: View {
     }
 
     private func row(for list: TaskList, fallbackIcon: String) -> some View {
-        let count = TaskQueries.openCount(list.tasks ?? [])
-        let isSelected = list.id == selectedID
-        return Button { onSelect(list) } label: {
+        navRow(
+            title: list.name,
+            count: TaskQueries.openCount(list.tasks ?? []),
+            isSelected: list.id == selectedID,
+            action: { onSelect(list) }
+        ) {
+            if let icon = list.icon {
+                Text(icon)
+            } else {
+                Image(systemName: fallbackIcon)
+            }
+        }
+    }
+
+    /// The Today row; its icon shows the current day of month.
+    private var todayRow: some View {
+        navRow(title: "今天", count: todayCount, isSelected: isTodaySelected, action: onSelectToday) {
+            Image(systemName: "\(Calendar.current.component(.day, from: now)).square")
+        }
+    }
+
+    private func navRow<Icon: View>(
+        title: String,
+        count: Int,
+        isSelected: Bool,
+        action: @escaping () -> Void,
+        @ViewBuilder icon: () -> Icon
+    ) -> some View {
+        Button(action: action) {
             HStack(spacing: 12) {
-                if let icon = list.icon {
-                    Text(icon).frame(width: 24)
-                } else {
-                    Image(systemName: fallbackIcon).frame(width: 24)
-                }
-                Text(list.name).lineLimit(1)
+                icon().frame(width: 24)
+                Text(title).lineLimit(1)
                 Spacer()
                 if count > 0 {
                     Text("\(count)")
@@ -127,7 +154,7 @@ struct Drawer: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(count > 0 ? "\(list.name)，\(count) 个未完成" : list.name)
+        .accessibilityLabel(count > 0 ? "\(title)，\(count) 个未完成" : title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("drawerRow")
     }

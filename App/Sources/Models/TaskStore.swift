@@ -68,9 +68,15 @@ enum TaskStore {
 
     /// Creates a task at the bottom of `list`. Returns nil for blank input.
     @discardableResult
-    static func addTask(titled input: String, to list: TaskList, in context: ModelContext) -> TaskItem? {
+    static func addTask(
+        titled input: String,
+        to list: TaskList,
+        in context: ModelContext,
+        dueDate: Date? = nil
+    ) -> TaskItem? {
         guard let title = QuickAdd.title(from: input) else { return nil }
         let task = TaskItem(title: title, sortOrder: TaskQueries.nextSortOrder(after: list.tasks ?? []))
+        task.dueDate = dueDate
         context.insert(task)
         task.list = list
         return task

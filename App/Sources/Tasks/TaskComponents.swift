@@ -1,0 +1,261 @@
+import QingCore
+import SwiftData
+import SwiftUI
+
+// Building blocks shared by list pages (user lists, Inbox, Today).
+
+/// Completion animation and "done · undo" toast state for one task page.
+@MainActor
+@Observable
+final class CompletionFeedback {
+    /// Tasks just checked off, kept visible briefly so the completion animation can play.
+    private(set) var fadingIDs: Set<UUID> = []
+    private(set) var toast: UndoToast?
+    @ObservationIgnored private var lastCompleted: TaskItem?
+
+    func complete(_ task: TaskItem) {
+        let id = task.id
+        fadingIDs.insert(id)
+        task.complete(at: .now)
+        lastCompleted = task
+        withAnimation { toast = UndoToast(message: "已完成", now: .now) }
+        Task {
+            try? await Task.sleep(for: .milliseconds(300))
+            _ = withAnimation(.easeOut(duration: 0.25)) { fadingIDs.remove(id) }
+        }
+    }
+
+    func undo() {
+        lastCompleted?.reopen()
+        lastCompleted = nil
+        withAnimation { toast = nil }
+    }
+
+    func dismissWhenExpired(_ shown: UndoToast) async {
+        let remaining = shown.expiresAt.timeIntervalSinceNow
+        try? await Task.sleep(for: .seconds(max(remaining, 0)))
+        guard !Task.isCancelled, toast?.id == shown.id else { return }
+        withAnimation { toast = nil }
+        lastCompleted = nil
+    }
+}
+
+struct UndoToastOverlay: ViewModifier {
+    let feedback: CompletionFeedback
+
+    func body(content: Content) -> some View {
+        content.overlay(alignment: .bottom) {
+            if let toast = feedback.toast {
+                ToastView(message: toast.message, actionTitle: "撤销") { feedback.undo() }
+                    .padding(.bottom, 96)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .task(id: toast.id) { await feedback.dismissWhenExpired(toast) }
+            }
+        }
+    }
+}
+
+extension View {
+    /// Trailing: delete, won't do. Leading: set date. Status-changing actions only for open tasks.
+    func taskSwipeActions(_ task: TaskItem, onSetDate: @escaping () -> Void) -> some View {
+        self
+            .swipeActions(edge: .trailing) {
+                Button("删除", systemImage: "trash", role: .destructive) {
+                    withAnimation { task.trash(at: .now) }
+                }
+                if task.status == .open {
+                    Button("放弃", systemImage: "xmark.circle") {
+                        withAnimation { task.markWontDo() }
+                    }
+                    .tint(.gray)
+                }
+            }
+            .swipeActions(edge: .leading) {
+                if task.status == .open {
+                    Button("设置日期", systemImage: "calendar", action: onSetDate)
+                        .tint(.accentColor)
+                }
+            }
+    }
+
+    /// Due-date presets for the "set date" swipe action.
+    func quickDateDialog(for target: Binding<TaskItem?>) -> some View {
+        confirmationDialog(
+            "设置截止日期",
+            isPresented: Binding(get: { target.wrappedValue != nil }, set: { if !$0 { target.wrappedValue = nil } }),
+            titleVisibility: .visible
+        ) {
+            ForEach(QuickDate.allCases, id: \.self) { preset in
+                Button(preset.title) {
+                    target.wrappedValue?.dueDate = preset.date(relativeTo: .now)
+                    target.wrappedValue = nil
+                }
+            }
+        }
+    }
+}
+
+struct TaskRow: View {
+    let task: TaskItem
+    /// Shown under the title on pages that mix lists, e.g. Today.
+    var listName: String?
+    /// Called on checkbox tap: completes an open task or reopens a completed one.
+    let onToggle: () -> Void
+    /// Called on tapping the rest of the row: opens the task detail.
+    let onOpen: () -> Void
+
+    var body: some View {
+        let done = task.status == .completed
+        HStack(spacing: 12) {
+            Button(action: onToggle) {
+                Image(systemName: done ? "checkmark.square.fill" : "square")
+                    .font(.title3)
+                    .foregroundStyle(done ? Color.accentColor : priorityColor)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(done ? "标记为未完成" : "标记为完成")
+
+            Button(action: onOpen) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(task.title)
+                            .strikethrough(done)
+                            .foregroundStyle(done ? .secondary : .primary)
+                            .accessibilityIdentifier(done ? "completedTaskRow" : "taskRow")
+                        if let listName {
+                            Text(listName)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                    if let due = task.dueDate {
+                        Text(due, format: .dateTime.month().day())
+                            .font(.footnote)
+                            .foregroundStyle(!done && due < Calendar.current.startOfDay(for: .now) ? .red : .secondary)
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("打开任务详情")
+        }
+        .padding(.vertical, 4)
+    }
+
+    private var priorityColor: Color {
+        switch task.priority {
+        case .none: .secondary
+        case .low: .blue
+        case .medium: .orange
+        case .high: .red
+        }
+    }
+}
+
+/// Open-task count shown in the navigation bar; hidden at zero.
+struct CountBadge: View {
+    let count: Int
+
+    var body: some View {
+        if count > 0 {
+            Text("\(count)")
+                .font(.subheadline.monospacedDigit())
+                .foregroundStyle(.secondary)
+                .accessibilityLabel("\(count) 个未完成")
+                .accessibilityIdentifier("openCount")
+        }
+    }
+}
+
+struct AddButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "plus")
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(.white)
+                .frame(width: 56, height: 56)
+                .background(Circle().fill(Color.accentColor))
+                .shadow(color: .black.opacity(0.15), radius: 8, y: 4)
+        }
+        .accessibilityLabel("添加任务")
+        .accessibilityIdentifier("addTask")
+    }
+}
+
+struct ToastView: View {
+    let message: String
+    let actionTitle: String
+    let action: () -> Void
+
+    var body: some View {
+        HStack(spacing: 16) {
+            Text(message)
+            Button(actionTitle, action: action)
+                .fontWeight(.semibold)
+                .accessibilityIdentifier("undo")
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 12)
+        .foregroundStyle(.white)
+        .background(Capsule().fill(Color.black.opacity(0.85)))
+    }
+}
+
+/// Bottom sheet for adding tasks in a row; stays open after each submit.
+struct QuickAddSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let onSubmit: (String) -> Void
+
+    @State private var text = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        HStack(spacing: 12) {
+            TextField("准备做什么？", text: $text)
+                .focused($focused)
+                .submitLabel(.done)
+                .onSubmit(submit)
+                .accessibilityIdentifier("quickAddField")
+            Button("添加", action: submit)
+                .disabled(QuickAdd.title(from: text) == nil)
+        }
+        .padding()
+        .presentationDetents([.height(80)])
+        .onAppear { focused = true }
+    }
+
+    private func submit() {
+        guard QuickAdd.title(from: text) != nil else {
+            dismiss()
+            return
+        }
+        onSubmit(text)
+        text = ""
+        focused = true
+    }
+}
+
+extension QuickDate {
+    var title: String {
+        switch self {
+        case .today: "今天"
+        case .tomorrow: "明天"
+        case .nextMonday: "下周一"
+        case .none: "清除日期"
+        }
+    }
+}
+
+extension TaskPriority {
+    var title: String {
+        switch self {
+        case .none: "无"
+        case .low: "低"
+        case .medium: "中"
+        case .high: "高"
+        }
+    }
+}

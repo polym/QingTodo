@@ -30,6 +30,14 @@ struct TaskStoreTests {
         #expect(TaskQueries.openCount(inbox.tasks ?? []) == 2)
     }
 
+    @Test func taskAddedFromTodayLandsInInboxAndShowsInToday() throws {
+        let inbox = try TaskStore.ensureInbox(in: context)
+        let today = Calendar.current.startOfDay(for: .now)
+        let task = try #require(TaskStore.addTask(titled: "a", to: inbox, in: context, dueDate: today))
+        #expect(task.list?.kind == .inbox)
+        #expect(TodayQuery.groups([task], now: .now).today.count == 1)
+    }
+
     @Test func blankInputAddsNothing() throws {
         let inbox = try TaskStore.ensureInbox(in: context)
         #expect(TaskStore.addTask(titled: "  ", to: inbox, in: context) == nil)

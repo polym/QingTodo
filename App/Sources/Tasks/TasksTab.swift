@@ -2,37 +2,52 @@ import QingCore
 import SwiftData
 import SwiftUI
 
-/// The Tasks tab: the selected list plus the navigation drawer.
+/// What the Tasks tab is showing.
+enum TasksSelection: Hashable {
+    case today
+    case list(UUID)
+}
+
+/// The Tasks tab: the selected list or smart list plus the navigation drawer.
 struct TasksTab: View {
+    @Environment(\.scenePhase) private var scenePhase
+
     @Query(filter: #Predicate<TaskList> { $0.deletedAt == nil }, sort: \TaskList.sortOrder)
     private var lists: [TaskList]
+    @Query(filter: #Predicate<TaskItem> { $0.deletedAt == nil })
+    private var tasks: [TaskItem]
 
-    @State private var selectedID: UUID?
+    @State private var selection: TasksSelection?
     @State private var isDrawerOpen = false
+    /// Reference time for Today; refreshed when the app becomes active or the day changes.
+    @State private var now = Date.now
 
     private var inbox: TaskList? { lists.first { $0.kind == .inbox } }
     private var userLists: [TaskList] { lists.filter { $0.kind == .user } }
-    /// Falls back to the Inbox when nothing is selected or the selected list was deleted.
-    private var selected: TaskList? { lists.first { $0.id == selectedID } ?? inbox }
+
+    /// The list being shown, falling back to the Inbox when nothing is selected
+    /// or the selected list was deleted. Nil while Today is shown.
+    private var selectedList: TaskList? {
+        switch selection {
+        case .today: nil
+        case .list(let id): lists.first { $0.id == id } ?? inbox
+        case nil: inbox
+        }
+    }
 
     var body: some View {
         ZStack(alignment: .leading) {
             NavigationStack {
-                if let list = selected {
-                    TaskListView(list: list)
-                        .id(list.id)
-                        .toolbar {
-                            ToolbarItem(placement: .topBarLeading) {
-                                Button { setDrawer(open: true) } label: {
-                                    Image(systemName: "line.3.horizontal")
-                                }
-                                .accessibilityLabel("打开清单导航")
-                                .accessibilityIdentifier("openDrawer")
+                content
+                    .toolbar {
+                        ToolbarItem(placement: .topBarLeading) {
+                            Button { setDrawer(open: true) } label: {
+                                Image(systemName: "line.3.horizontal")
                             }
+                            .accessibilityLabel("打开清单导航")
+                            .accessibilityIdentifier("openDrawer")
                         }
-                } else {
-                    ProgressView()
-                }
+                    }
             }
             .overlay(alignment: .leading) { edgeSwipeArea }
 
@@ -40,13 +55,38 @@ struct TasksTab: View {
                 isOpen: isDrawerOpen,
                 inbox: inbox,
                 userLists: userLists,
-                selectedID: selected?.id,
+                selectedID: selectedList?.id,
+                now: now,
+                todayCount: TodayQuery.groups(tasks, now: now).count,
+                isTodaySelected: selection == .today,
+                onSelectToday: {
+                    selection = .today
+                    setDrawer(open: false)
+                },
                 onSelect: { list in
-                    selectedID = list.id
+                    selection = .list(list.id)
                     setDrawer(open: false)
                 },
                 onClose: { setDrawer(open: false) }
             )
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { now = .now }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            now = .now
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if selection == .today {
+            TodayView(now: now, inbox: inbox)
+        } else if let list = selectedList {
+            TaskListView(list: list)
+                .id(list.id)
+        } else {
+            ProgressView()
         }
     }
 

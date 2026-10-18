@@ -157,6 +157,68 @@ struct TaskStoreTests {
         #expect(try context.fetchCount(FetchDescriptor<HabitCheckIn>()) == 0)
     }
 
+    @Test func addSubtaskAppendsToBottomAndIgnoresBlankInput() throws {
+        let inbox = try TaskStore.ensureInbox(in: context)
+        let task = try #require(TaskStore.addTask(titled: "搬家", to: inbox, in: context))
+        TaskStore.addSubtask(titled: "打包", to: task, in: context)
+        let second = TaskStore.addSubtask(titled: " 约车 ", to: task, in: context)
+        #expect(TaskStore.addSubtask(titled: "  ", to: task, in: context) == nil)
+        #expect(second?.title == "约车")
+        #expect(SubtaskRules.visible(task.subtasks ?? []).map(\.title) == ["打包", "约车"])
+        #expect(SubtaskRules.progress(task.subtasks ?? []) == SubtaskProgress(done: 0, total: 2))
+    }
+
+    @Test func subtasksCannotBeAddedToFinishedTasks() throws {
+        let inbox = try TaskStore.ensureInbox(in: context)
+        let task = try #require(TaskStore.addTask(titled: "搬家", to: inbox, in: context))
+        task.complete(at: .now)
+        #expect(TaskStore.addSubtask(titled: "打包", to: task, in: context) == nil)
+        #expect(task.subtasks?.isEmpty ?? true)
+    }
+
+    @Test func subtasksDoNotCountTowardBadges() throws {
+        let inbox = try TaskStore.ensureInbox(in: context)
+        let task = try #require(TaskStore.addTask(titled: "搬家", to: inbox, in: context))
+        TaskStore.addSubtask(titled: "打包", to: task, in: context)
+        TaskStore.addSubtask(titled: "约车", to: task, in: context)
+        #expect(TaskQueries.openCount(inbox.tasks ?? []) == 1)
+    }
+
+    @Test func purgingTaskDeletesItsSubtasks() throws {
+        let inbox = try TaskStore.ensureInbox(in: context)
+        let task = try #require(TaskStore.addTask(titled: "搬家", to: inbox, in: context))
+        TaskStore.addSubtask(titled: "打包", to: task, in: context)
+        task.trash(at: .now)
+        try TaskStore.emptyTrash(in: context)
+        #expect(try context.fetchCount(FetchDescriptor<Subtask>()) == 0)
+    }
+
+    @Test func purgeExpiredDeletesOnlyLongDeletedSubtasks() throws {
+        let inbox = try TaskStore.ensureInbox(in: context)
+        let task = try #require(TaskStore.addTask(titled: "搬家", to: inbox, in: context))
+        let old = try #require(TaskStore.addSubtask(titled: "旧", to: task, in: context))
+        let recent = try #require(TaskStore.addSubtask(titled: "新", to: task, in: context))
+        TaskStore.addSubtask(titled: "活", to: task, in: context)
+        old.softDelete(at: .now.addingTimeInterval(-31 * 86_400))
+        recent.softDelete(at: .now.addingTimeInterval(-86_400))
+
+        try TaskStore.purgeExpired(in: context)
+        let titles = try context.fetch(FetchDescriptor<Subtask>()).map(\.title).sorted()
+        #expect(titles == ["新", "活"].sorted())
+    }
+
+    @Test func restoringDeletedListKeepsSubtasksAsTheyWere() throws {
+        let list = try #require(try TaskStore.addList(named: "生活", icon: nil, in: context))
+        let task = try #require(TaskStore.addTask(titled: "搬家", to: list, in: context))
+        let done = try #require(TaskStore.addSubtask(titled: "打包", to: task, in: context))
+        TaskStore.addSubtask(titled: "约车", to: task, in: context)
+        done.toggle()
+
+        TaskStore.deleteList(list)
+        TaskStore.restoreList(list)
+        #expect(SubtaskRules.progress(task.subtasks ?? []) == SubtaskProgress(done: 1, total: 2))
+    }
+
     @Test func completingUpdatesCountAndUndoRestoresIt() throws {
         let inbox = try TaskStore.ensureInbox(in: context)
         let task = try #require(TaskStore.addTask(titled: "a", to: inbox, in: context))

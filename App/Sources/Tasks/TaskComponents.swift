@@ -11,24 +11,34 @@ final class CompletionFeedback {
     /// Tasks just checked off, kept visible briefly so the completion animation can play.
     private(set) var fadingIDs: Set<UUID> = []
     private(set) var toast: UndoToast?
-    @ObservationIgnored private var lastCompleted: TaskItem?
+    /// Undo for the action behind the current toast. A newer toast replaces it.
+    @ObservationIgnored private var pendingUndo: (() -> Void)?
 
     func complete(_ task: TaskItem) {
         let id = task.id
         fadingIDs.insert(id)
         task.complete(at: .now)
-        lastCompleted = task
-        withAnimation { toast = UndoToast(message: "已完成", now: .now) }
+        show("已完成") { task.reopen() }
         Task {
             try? await Task.sleep(for: .milliseconds(300))
             _ = withAnimation(.easeOut(duration: 0.25)) { fadingIDs.remove(id) }
         }
     }
 
+    func delete(_ subtask: Subtask) {
+        withAnimation { subtask.softDelete(at: .now) }
+        show("已删除") { subtask.restore() }
+    }
+
     func undo() {
-        lastCompleted?.reopen()
-        lastCompleted = nil
+        withAnimation { pendingUndo?() }
+        pendingUndo = nil
         withAnimation { toast = nil }
+    }
+
+    private func show(_ message: String, undo: @escaping () -> Void) {
+        pendingUndo = undo
+        withAnimation { toast = UndoToast(message: message, now: .now) }
     }
 
     func dismissWhenExpired(_ shown: UndoToast) async {
@@ -36,7 +46,7 @@ final class CompletionFeedback {
         try? await Task.sleep(for: .seconds(max(remaining, 0)))
         guard !Task.isCancelled, toast?.id == shown.id else { return }
         withAnimation { toast = nil }
-        lastCompleted = nil
+        pendingUndo = nil
     }
 }
 
@@ -56,8 +66,13 @@ struct UndoToastOverlay: ViewModifier {
 }
 
 extension View {
-    /// Trailing: delete, won't do. Leading: set date. Status-changing actions only for open tasks.
-    func taskSwipeActions(_ task: TaskItem, onSetDate: @escaping () -> Void) -> some View {
+    /// Trailing: delete, won't do. Leading: set date, and subtasks where the page can expand rows.
+    /// Status-changing actions only for open tasks.
+    func taskSwipeActions(
+        _ task: TaskItem,
+        onAddSubtask: (() -> Void)? = nil,
+        onSetDate: @escaping () -> Void
+    ) -> some View {
         self
             .swipeActions(edge: .trailing) {
                 Button("删除", systemImage: "trash", role: .destructive) {
@@ -74,6 +89,10 @@ extension View {
                 if task.status == .open {
                     Button("设置日期", systemImage: "calendar", action: onSetDate)
                         .tint(.accentColor)
+                    if let onAddSubtask {
+                        Button("子任务", systemImage: "checklist", action: onAddSubtask)
+                            .tint(.indigo)
+                    }
                 }
             }
     }
@@ -103,6 +122,16 @@ struct TaskRow: View {
     let onToggle: () -> Void
     /// Called on tapping the rest of the row: opens the task detail.
     let onOpen: () -> Void
+    /// Set on pages where open tasks can show their subtasks under the row.
+    var onToggleExpanded: (() -> Void)?
+
+    private var progress: SubtaskProgress { SubtaskRules.progress(task.subtasks ?? []) }
+    /// Kept during the completion fade so the row's layout does not jump before it leaves.
+    private var canExpand: Bool { onToggleExpanded != nil }
+    /// An expanded row with no subtasks left must still be collapsible.
+    private var showsChevron: Bool {
+        SubtaskRules.isEditable(parent: task) && (progress.isShown || task.subtasksExpanded)
+    }
 
     var body: some View {
         let done = task.status == .completed
@@ -135,6 +164,12 @@ struct TaskRow: View {
                         }
                     }
                     Spacer(minLength: 0)
+                    if progress.isShown {
+                        Label(progress.text, systemImage: "checklist")
+                            .labelStyle(.titleAndIcon)
+                            .font(.footnote.monospacedDigit())
+                            .foregroundStyle(progress.isComplete ? Color.accentColor : Color.textSecondary)
+                    }
                     if let due = task.dueDate {
                         Text(due, format: .dateTime.month().day())
                             .font(.footnote)
@@ -149,6 +184,25 @@ struct TaskRow: View {
             .accessibilityValue(accessibilityDetails)
             .accessibilityHint("打开任务详情")
             .accessibilityIdentifier(done ? "completedTaskRow" : "taskRow")
+
+            if canExpand {
+                // Reserve the slot on rows without subtasks so the date column stays aligned.
+                Button { onToggleExpanded?() } label: {
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Color.textSecondary)
+                        .rotationEffect(.degrees(task.subtasksExpanded ? 90 : 0))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, -12)
+                .opacity(showsChevron ? 1 : 0)
+                .disabled(!showsChevron)
+                .accessibilityHidden(!showsChevron)
+                .accessibilityLabel(task.subtasksExpanded ? "收起子任务" : "展开子任务")
+                .accessibilityIdentifier("expandSubtasks")
+            }
         }
         .padding(.vertical, 4)
     }
@@ -158,6 +212,7 @@ struct TaskRow: View {
         if task.status == .completed { parts.append("已完成") }
         if let listName { parts.append(listName) }
         if let due = task.dueDate { parts.append("截止 \(due.formatted(.dateTime.month().day()))") }
+        if progress.isShown { parts.append(progress.accessibilityText) }
         if task.priority != .none { parts.append("优先级\(task.priority.title)") }
         return parts.joined(separator: "，")
     }

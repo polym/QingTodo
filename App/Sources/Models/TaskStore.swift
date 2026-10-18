@@ -6,7 +6,7 @@ import SwiftData
 @MainActor
 enum TaskStore {
     static let modelTypes: [any PersistentModel.Type] = [
-        TaskList.self, TaskItem.self, FocusSession.self, Habit.self, HabitCheckIn.self,
+        TaskList.self, TaskItem.self, Subtask.self, FocusSession.self, Habit.self, HabitCheckIn.self,
     ]
 
     static func makeContainer(inMemory: Bool = false) throws -> ModelContainer {
@@ -89,6 +89,7 @@ enum TaskStore {
         for list in try trashedLists(in: context) { context.delete(list) }
         for task in try trashedTasks(in: context) { context.delete(task) }
         for habit in try trashedHabits(in: context) { context.delete(habit) }
+        for subtask in try deletedSubtasks(in: context) { context.delete(subtask) }
         try context.save()
     }
 
@@ -103,7 +104,14 @@ enum TaskStore {
         for habit in try trashedHabits(in: context) where TrashRules.isExpired(deletedAt: habit.deletedAt, now: now) {
             context.delete(habit)
         }
+        for subtask in try deletedSubtasks(in: context) where TrashRules.isExpired(deletedAt: subtask.deletedAt, now: now) {
+            context.delete(subtask)
+        }
         try context.save()
+    }
+
+    private static func deletedSubtasks(in context: ModelContext) throws -> [Subtask] {
+        try context.fetch(FetchDescriptor<Subtask>(predicate: #Predicate { $0.deletedAt != nil }))
     }
 
     private static func trashedHabits(in context: ModelContext) throws -> [Habit] {
@@ -139,5 +147,15 @@ enum TaskStore {
         context.insert(task)
         task.list = list
         return task
+    }
+
+    /// Adds a subtask at the bottom of `task`. Returns nil for blank input or a finished task.
+    @discardableResult
+    static func addSubtask(titled input: String, to task: TaskItem, in context: ModelContext) -> Subtask? {
+        guard SubtaskRules.isEditable(parent: task), let title = QuickAdd.title(from: input) else { return nil }
+        let subtask = Subtask(title: title, sortOrder: SubtaskRules.nextSortOrder(after: task.subtasks ?? []))
+        context.insert(subtask)
+        subtask.task = task
+        return subtask
     }
 }

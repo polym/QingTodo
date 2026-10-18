@@ -110,8 +110,13 @@ final class TaskItem: TaskRecord {
     var completedAt: Date?
     var deletedAt: Date?
     var deletedWithList: Bool = false
+    /// Whether this task's subtasks are shown under its row on list pages.
+    var subtasksExpanded: Bool = false
 
     var list: TaskList?
+
+    @Relationship(deleteRule: .cascade, inverse: \Subtask.task)
+    var subtasks: [Subtask]? = []
 
     var status: TaskStatus {
         get { TaskStatus(rawValue: statusRaw) ?? .open }
@@ -122,6 +127,25 @@ final class TaskItem: TaskRecord {
         get { TaskPriority(storedValue: priorityRaw) }
         set { priorityRaw = newValue.rawValue }
     }
+
+    init(title: String, sortOrder: Int) {
+        self.title = title
+        self.sortOrder = sortOrder
+    }
+}
+
+/// A checklist item under a task. Its visibility follows the task's; its own
+/// `deletedAt` is only set when the subtask itself is deleted.
+@Model
+final class Subtask: SubtaskRecord {
+    var id: UUID = UUID()
+    var title: String = ""
+    var isDone: Bool = false
+    var sortOrder: Int = 0
+    var createdAt: Date = Date()
+    var deletedAt: Date?
+
+    var task: TaskItem?
 
     init(title: String, sortOrder: Int) {
         self.title = title

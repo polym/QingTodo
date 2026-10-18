@@ -20,6 +20,7 @@ struct CalendarTab: View {
     @State private var isCompletedExpanded = false
     @State private var detailTask: TaskItem?
     @State private var dateTarget: TaskItem?
+    @FocusState private var subtaskFocus: UUID?
 
     private var calendar: Calendar { .current }
 
@@ -148,8 +149,14 @@ struct CalendarTab: View {
                 List {
                     Section {
                         ForEach(open) { task in
-                            TaskRow(task: task, listName: task.list?.name, onToggle: { feedback.complete(task) }, onOpen: { detailTask = task })
-                                .taskSwipeActions(task) { dateTarget = task }
+                            ExpandableTaskRows(
+                                task: task,
+                                listName: task.list?.name,
+                                feedback: feedback,
+                                focus: $subtaskFocus,
+                                onOpen: { detailTask = task },
+                                onSetDate: { dateTarget = task }
+                            )
                         }
                     } header: {
                         Text(selectedDay, format: .dateTime.month().day().weekday(.wide))

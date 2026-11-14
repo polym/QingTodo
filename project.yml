@@ -1,6 +1,6 @@
 name: QingTodo
 options:
-  bundleIdPrefix: com.example
+  bundleIdPrefix: io.github.polym
   deploymentTarget:
     iOS: "17.0"
   createIntermediateGroups: true
@@ -12,6 +12,8 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "6.0"
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: K5TWZ3GKMX
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
 
@@ -26,7 +28,7 @@ targets:
       - package: QingCore
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.qingtodo
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.polym.qingtodo
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: 轻待办
         INFOPLIST_KEY_UILaunchScreen_Generation: YES

@@ -164,8 +164,13 @@ struct CalendarTab: View {
                     if !completed.isEmpty {
                         Section(isExpanded: $isCompletedExpanded) {
                             ForEach(completed) { task in
-                                TaskRow(task: task, listName: task.list?.name, onToggle: { withAnimation { task.reopen() } }, onOpen: { detailTask = task })
-                                    .taskSwipeActions(task) { dateTarget = task }
+                                if task.isGenerated {
+                                    TaskRow(task: task, onToggle: { feedback.undoGenerated(task, in: context) }, onOpen: { detailTask = task })
+                                        .generatedTaskSwipeActions(task, feedback: feedback, context: context)
+                                } else {
+                                    TaskRow(task: task, listName: task.list?.name, onToggle: { withAnimation { task.reopen() } }, onOpen: { detailTask = task })
+                                        .taskSwipeActions(task) { dateTarget = task }
+                                }
                             }
                         } header: {
                             Text("已完成 \(completed.count)")

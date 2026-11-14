@@ -268,4 +268,69 @@ struct TaskStoreTests {
         let groups = TodayQuery.taskCenter([a, b], now: .now)
         #expect(groups.isEmpty)
     }
+
+    // MARK: Counter check-ins
+
+    private func counterGoal(target: String = "100") throws -> TaskItem {
+        try #require(try TaskStore.addGoal(named: "跑步", type: .counter, targetInput: target, in: context))
+    }
+
+    private func generatedTasks() throws -> [TaskItem] {
+        try context.fetch(FetchDescriptor<TaskItem>()).filter(\.isGenerated)
+    }
+
+    @Test func checkInAddsProgressAndACompletedTaskForToday() throws {
+        let goal = try counterGoal()
+        let now = Date.now
+        let checkIn = try #require(try TaskStore.checkIn(goal, amount: 5, at: now, in: context))
+        #expect(goal.goalProgress == GoalProgress(done: 5, total: 100))
+        let task = try #require(try generatedTasks().first)
+        #expect(task.title == "跑步 +5")
+        #expect(task.status == .completed)
+        #expect(task.completedAt == now)
+        #expect(task.dueDate == Calendar.current.startOfDay(for: now))
+        #expect(task.sourceGoalId == goal.id)
+        #expect(task.sourceCheckInId == checkIn.id)
+        #expect(TaskStore.checkIn(generating: task)?.id == checkIn.id)
+        #expect(TodayQuery.taskCenter([goal, task], now: now).completedToday.map(\.id) == [task.id])
+    }
+
+    @Test func twoCheckInsTheSameDayMakeTwoTasks() throws {
+        let goal = try counterGoal()
+        try TaskStore.checkIn(goal, amount: 3, in: context)
+        try TaskStore.checkIn(goal, amount: 2, in: context)
+        #expect(try generatedTasks().count == 2)
+        #expect(goal.goalProgress.done == 5)
+    }
+
+    @Test func undoCheckInRemovesTaskAndProgressAndRestoreBringsThemBack() throws {
+        let goal = try counterGoal()
+        let checkIn = try #require(try TaskStore.checkIn(goal, amount: 30, in: context))
+        try TaskStore.undoCheckIn(checkIn, in: context)
+        try context.save()
+        #expect(goal.goalProgress.done == 0)
+        #expect(try generatedTasks().isEmpty)
+
+        try TaskStore.restoreCheckIn(checkIn, in: context)
+        #expect(goal.goalProgress.done == 30)
+        #expect(try generatedTasks().map(\.sourceCheckInId) == [checkIn.id])
+    }
+
+    @Test func checkInsOnlyWorkOnOpenCounterGoals() throws {
+        let goal = try counterGoal()
+        #expect(try TaskStore.checkIn(goal, amount: 0, in: context) == nil)
+        goal.complete(at: .now)
+        #expect(try TaskStore.checkIn(goal, amount: 1, in: context) == nil)
+        let checklist = try #require(try TaskStore.addGoal(named: "装修", type: .checklist, targetInput: "", in: context))
+        #expect(try TaskStore.checkIn(checklist, amount: 1, in: context) == nil)
+    }
+
+    @Test func expiredUndoneCheckInsArePurged() throws {
+        let goal = try counterGoal()
+        let checkIn = try #require(try TaskStore.checkIn(goal, amount: 1, in: context))
+        let old = Date.now.addingTimeInterval(-40 * 86_400)
+        try TaskStore.undoCheckIn(checkIn, in: context, at: old)
+        try TaskStore.purgeExpired(in: context)
+        #expect(try context.fetchCount(FetchDescriptor<GoalCheckIn>()) == 0)
+    }
 }

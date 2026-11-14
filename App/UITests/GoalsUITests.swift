@@ -61,4 +61,70 @@ final class GoalsUITests: XCTestCase {
         app.tabBars.buttons["任务"].tap()
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label == '跑步'")).firstMatch.waitForExistence(timeout: 1))
     }
+
+    private func createCounterGoal(_ name: String, target: String) {
+        app.buttons["addGoal"].tap()
+        let field = app.textFields["goalNameField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 2))
+        field.typeText(name)
+        let targetField = app.textFields["goalTargetField"]
+        targetField.tap()
+        targetField.typeText(target)
+        app.buttons["createGoal"].tap()
+        XCTAssertTrue(goal(name).waitForExistence(timeout: 2))
+    }
+
+    private func checkIn(_ amount: String, expectingDefault expected: String) {
+        app.buttons["checkInButton"].firstMatch.tap()
+        let field = app.textFields["checkInAmountField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 2), "Check-in sheet did not open")
+        XCTAssertEqual(field.value as? String, expected)
+        field.tap()
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4) + amount)
+        app.buttons["confirmCheckIn"].tap()
+        XCTAssertFalse(field.waitForExistence(timeout: 2) && field.isHittable)
+    }
+
+    private func waitForValue(_ element: XCUIElement, _ value: String) {
+        let predicate = NSPredicate(format: "value == %@", value)
+        wait(for: [expectation(for: predicate, evaluatedWith: element)], timeout: 3)
+    }
+
+    @MainActor
+    func testCounterCheckInsLinkWithGeneratedTasks() {
+        openGoals()
+        createCounterGoal("跑步", target: "10")
+        checkIn("3", expectingDefault: "1")
+        waitForValue(goal("跑步"), "已完成 3，目标 10")
+        // The sheet remembers the last amount.
+        checkIn("2", expectingDefault: "3")
+        waitForValue(goal("跑步"), "已完成 5，目标 10")
+
+        // Both check-ins show up as completed tasks today.
+        app.tabBars.buttons["任务"].tap()
+        let header = app.buttons["completedHeader"]
+        XCTAssertTrue(header.waitForExistence(timeout: 2))
+        XCTAssertEqual(header.label, "今天已完成，2 个")
+        header.tap()
+        let generated = app.cells.containing(.button, identifier: "completedTaskRow")
+            .containing(NSPredicate(format: "label == '跑步 +3'")).firstMatch
+        XCTAssertTrue(generated.waitForExistence(timeout: 2), "Generated task not listed")
+
+        // Unchecking it undoes that check-in.
+        generated.buttons["标记为未完成"].tap()
+        XCTAssertTrue(app.staticTexts["已撤销打卡"].waitForExistence(timeout: 2))
+        app.tabBars.buttons["目标进度"].tap()
+        waitForValue(goal("跑步"), "已完成 2，目标 10")
+
+        // The log in detail lists the remaining check-in; deleting it removes its task.
+        goal("跑步").tap()
+        let log = app.cells.containing(.any, identifier: "checkInLogRow").firstMatch
+        XCTAssertTrue(log.waitForExistence(timeout: 2), "Check-in log row not shown")
+        log.swipeLeft()
+        app.buttons["删除"].tap()
+        waitForValue(app.descendants(matching: .any)["goalHero"], "已完成 0，目标 10")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.tabBars.buttons["任务"].tap()
+        XCTAssertFalse(app.buttons["completedHeader"].waitForExistence(timeout: 1))
+    }
 }

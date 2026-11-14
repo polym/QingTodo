@@ -30,6 +30,21 @@ final class CompletionFeedback {
         show("已删除") { subtask.restore() }
     }
 
+    /// Unchecking or deleting a task a check-in generated undoes the check-in (with undo).
+    func undoGenerated(_ task: TaskItem, in context: ModelContext) {
+        guard let checkIn = TaskStore.checkIn(generating: task) else {
+            withAnimation { task.reopen() }
+            return
+        }
+        undo(checkIn, in: context)
+    }
+
+    /// Deletes a check-in from the log together with its generated task (with undo).
+    func undo(_ checkIn: GoalCheckIn, in context: ModelContext) {
+        withAnimation { try? TaskStore.undoCheckIn(checkIn, in: context) }
+        show("已撤销打卡") { try? TaskStore.restoreCheckIn(checkIn, in: context) }
+    }
+
     func undo() {
         withAnimation { pendingUndo?() }
         pendingUndo = nil
@@ -95,6 +110,15 @@ extension View {
                     }
                 }
             }
+    }
+
+    /// Generated tasks are read-only: the only swipe is delete, which undoes their source.
+    func generatedTaskSwipeActions(_ task: TaskItem, feedback: CompletionFeedback, context: ModelContext) -> some View {
+        swipeActions(edge: .trailing) {
+            Button("删除", systemImage: "trash", role: .destructive) {
+                feedback.undoGenerated(task, in: context)
+            }
+        }
     }
 
     /// Due-date presets for the "set date" swipe action.

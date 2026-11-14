@@ -10,6 +10,8 @@ struct GoalsTab: View {
 
     @AppStorage("goalsCompletedCollapsed") private var completedCollapsed = true
     @State private var isNewGoalPresented = false
+    @State private var detailGoal: TaskItem?
+    @State private var checkInGoal: TaskItem?
 
     var body: some View {
         let active = GoalRules.active(goals)
@@ -28,13 +30,13 @@ struct GoalsTab: View {
                     List {
                         if !active.isEmpty {
                             Section("进行中 · \(active.count)") {
-                                ForEach(active) { GoalRow(goal: $0) }
+                                ForEach(active) { row($0) }
                             }
                         }
                         if !completed.isEmpty {
                             Section {
                                 if !completedCollapsed {
-                                    ForEach(completed) { GoalRow(goal: $0) }
+                                    ForEach(completed) { row($0) }
                                 }
                             } header: {
                                 CompletedHeader(count: completed.count, isCollapsed: completedCollapsed) {
@@ -58,50 +60,87 @@ struct GoalsTab: View {
                     try? TaskStore.addGoal(named: name, type: type, targetInput: target, in: context)
                 }
             }
+            .sheet(item: $checkInGoal) { goal in
+                CheckInSheet(goal: goal)
+            }
+            .navigationDestination(item: $detailGoal) { goal in
+                GoalDetailView(goal: goal)
+            }
         }
+    }
+
+    private func row(_ goal: TaskItem) -> some View {
+        GoalRow(goal: goal, onOpen: { detailGoal = goal }, onCheckIn: { checkInGoal = goal })
     }
 }
 
 extension TaskItem {
-    /// Progress for a goal row. Counter goals count check-ins (added with check-ins).
+    /// Progress for a goal row: check-in total for counters, checked items for checklists.
     var goalProgress: GoalProgress {
         switch goalType {
         case .checklist: GoalProgress(SubtaskRules.progress(subtasks ?? []))
-        case .counter, nil: GoalProgress(done: 0, total: goalTarget ?? 0)
+        case .counter, nil: CheckInRules.progress(checkIns ?? [], target: goalTarget ?? 0)
         }
     }
 }
 
-/// Two lines: the name (with the type icon), then a thin progress bar and its numbers.
+/// Two lines: the name with its action (check-in for counters, type icon for checklists),
+/// then a thin progress bar and its numbers. Tapping the row opens the goal.
 struct GoalRow: View {
     let goal: TaskItem
+    let onOpen: () -> Void
+    let onCheckIn: () -> Void
 
     var body: some View {
         let progress = goal.goalProgress
         let finished = goal.status == .completed
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(goal.title)
-                    .font(.body.weight(.medium))
-                    .foregroundStyle(finished ? Color.textSecondary : .primary)
-                Spacer(minLength: 8)
-                if goal.goalType == .checklist {
-                    Image(systemName: "checklist")
-                        .foregroundStyle(Color.textSecondary)
+        HStack(alignment: .top, spacing: 12) {
+            Button(action: onOpen) {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text(goal.title)
+                            .font(.body.weight(.medium))
+                            .foregroundStyle(finished ? Color.textSecondary : .primary)
+                        Spacer(minLength: 8)
+                        if goal.goalType == .checklist {
+                            Image(systemName: "checklist")
+                                .foregroundStyle(Color.textSecondary)
+                        }
+                    }
+                    HStack(spacing: 10) {
+                        GoalProgressBar(fraction: progress.fraction)
+                        Text(progress.text)
+                            .font(.footnote.monospacedDigit())
+                            .foregroundStyle(Color.textSecondary)
+                    }
                 }
+                .contentShape(Rectangle())
             }
-            HStack(spacing: 10) {
-                GoalProgressBar(fraction: progress.fraction)
-                Text(progress.text)
-                    .font(.footnote.monospacedDigit())
-                    .foregroundStyle(Color.textSecondary)
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(goal.title)
+            .accessibilityValue(progress.accessibilityText)
+            .accessibilityHint("打开目标详情")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier("goalRow")
+
+            if goal.goalType == .counter && goal.isActiveOpen {
+                Button(action: onCheckIn) {
+                    Image(systemName: "plus")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(Color.accentColor)
+                        .frame(width: 30, height: 30)
+                        .overlay(Circle().stroke(Color.accentColor, lineWidth: 1.8))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.vertical, -6)
+                .accessibilityLabel("打卡")
+                .accessibilityIdentifier("checkInButton")
             }
         }
         .padding(.vertical, 6)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(goal.title)
-        .accessibilityValue(progress.accessibilityText)
-        .accessibilityIdentifier("goalRow")
     }
 }
 

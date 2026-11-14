@@ -1,0 +1,66 @@
+import Foundation
+
+/// One check-in of a counter goal. Undoing a check-in soft-deletes it so the undo toast
+/// can bring it back; expired ones are purged like other soft-deleted records.
+public protocol CheckInRecord: AnyObject {
+    var amount: Int { get }
+    var createdAt: Date { get }
+    var deletedAt: Date? { get set }
+}
+
+/// A row of the check-in log: the amount and how it moved the total.
+public struct CheckInLogEntry<C: CheckInRecord> {
+    public let record: C
+    public let before: Int
+    public var amount: Int { record.amount }
+    public var after: Int { before + record.amount }
+}
+
+public enum CheckInRules {
+    public static func visible<C: CheckInRecord>(_ checkIns: some Sequence<C>) -> [C] {
+        checkIns.filter { $0.deletedAt == nil }.sorted { $0.createdAt < $1.createdAt }
+    }
+
+    public static func total(_ checkIns: some Sequence<some CheckInRecord>) -> Int {
+        checkIns.reduce(0) { $0 + ($1.deletedAt == nil ? $1.amount : 0) }
+    }
+
+    public static func progress(_ checkIns: some Sequence<some CheckInRecord>, target: Int) -> GoalProgress {
+        GoalProgress(done: total(checkIns), total: target)
+    }
+
+    /// Newest first, each with the total before and after it.
+    public static func log<C: CheckInRecord>(_ checkIns: some Sequence<C>) -> [CheckInLogEntry<C>] {
+        var running = 0
+        var entries: [CheckInLogEntry<C>] = []
+        for checkIn in visible(checkIns) {
+            entries.append(CheckInLogEntry(record: checkIn, before: running))
+            running += checkIn.amount
+        }
+        return entries.reversed()
+    }
+
+    /// Pre-filled amount in the check-in sheet: the latest check-in's, or 1.
+    public static func defaultAmount(_ checkIns: some Sequence<some CheckInRecord>) -> Int {
+        visible(checkIns).last?.amount ?? 1
+    }
+
+    public static func amount(from input: String) -> Int? {
+        GoalRules.target(from: input)
+    }
+
+    /// Title of the completed task a check-in adds to today, e.g. "跑步 +5".
+    public static func generatedTitle(goal: String, amount: Int) -> String {
+        "\(goal) +\(amount)"
+    }
+}
+
+extension CheckInRecord {
+    public func softDelete(at date: Date) {
+        deletedAt = date
+    }
+
+    public func restore() {
+        deletedAt = nil
+    }
+}

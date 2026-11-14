@@ -6,7 +6,7 @@ import SwiftData
 @MainActor
 enum TaskStore {
     static let modelTypes: [any PersistentModel.Type] = [
-        TaskList.self, TaskItem.self, Subtask.self, FocusSession.self, Habit.self, HabitCheckIn.self,
+        TaskList.self, TaskItem.self, Subtask.self, GoalCheckIn.self, FocusSession.self, Habit.self, HabitCheckIn.self,
     ]
 
     static func makeContainer(inMemory: Bool = false) throws -> ModelContainer {
@@ -63,6 +63,57 @@ enum TaskStore {
         context.insert(goal)
         goal.list = list
         return goal
+    }
+
+    // MARK: Counter check-ins
+
+    /// Records a check-in and adds a matching completed task to today, in one step.
+    /// Returns nil when the goal is not an open counter goal or the amount is not positive.
+    @discardableResult
+    static func checkIn(_ goal: TaskItem, amount: Int, at date: Date = .now, in context: ModelContext) throws -> GoalCheckIn? {
+        guard goal.goalType == .counter, goal.isActiveOpen, amount > 0 else { return nil }
+        let checkIn = GoalCheckIn(amount: amount, createdAt: date)
+        context.insert(checkIn)
+        checkIn.goal = goal
+        try addGeneratedTask(for: checkIn, of: goal, in: context)
+        return checkIn
+    }
+
+    /// Undoes a check-in: soft-deletes it and deletes its generated task.
+    static func undoCheckIn(_ checkIn: GoalCheckIn, in context: ModelContext, at date: Date = .now) throws {
+        checkIn.softDelete(at: date)
+        let id = checkIn.id
+        let generated = try context.fetch(FetchDescriptor<TaskItem>(predicate: #Predicate { $0.sourceCheckInId == id }))
+        for task in generated { context.delete(task) }
+    }
+
+    /// Brings an undone check-in back together with a fresh generated task.
+    static func restoreCheckIn(_ checkIn: GoalCheckIn, in context: ModelContext) throws {
+        guard let goal = checkIn.goal else { return }
+        checkIn.restore()
+        try addGeneratedTask(for: checkIn, of: goal, in: context)
+    }
+
+    /// The check-in behind a generated task, if any.
+    static func checkIn(generating task: TaskItem) -> GoalCheckIn? {
+        guard let id = task.sourceCheckInId, let goalID = task.sourceGoalId else { return nil }
+        let goal = task.list?.tasks?.first { $0.id == goalID }
+        return goal?.checkIns?.first { $0.id == id }
+    }
+
+    private static func addGeneratedTask(for checkIn: GoalCheckIn, of goal: TaskItem, in context: ModelContext) throws {
+        let list = try ensureGoalsList(in: context)
+        let task = TaskItem(
+            title: CheckInRules.generatedTitle(goal: goal.title, amount: checkIn.amount),
+            sortOrder: TaskQueries.nextSortOrder(after: list.tasks ?? [])
+        )
+        task.status = .completed
+        task.completedAt = checkIn.createdAt
+        task.dueDate = Calendar.current.startOfDay(for: checkIn.createdAt)
+        task.sourceGoalId = goal.id
+        task.sourceCheckInId = checkIn.id
+        context.insert(task)
+        task.list = list
     }
 
     /// Creates a user list at the bottom of the user lists. Returns nil for a blank name.
@@ -140,6 +191,10 @@ enum TaskStore {
         }
         for subtask in try deletedSubtasks(in: context) where TrashRules.isExpired(deletedAt: subtask.deletedAt, now: now) {
             context.delete(subtask)
+        }
+        let deletedCheckIns = try context.fetch(FetchDescriptor<GoalCheckIn>(predicate: #Predicate { $0.deletedAt != nil }))
+        for checkIn in deletedCheckIns where TrashRules.isExpired(deletedAt: checkIn.deletedAt, now: now) {
+            context.delete(checkIn)
         }
         try context.save()
     }

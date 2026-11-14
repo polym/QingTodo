@@ -51,13 +51,23 @@ struct TaskCenterView: View {
                         Section {
                             if !completedCollapsed {
                                 ForEach(completed) { task in
-                                    TaskRow(
-                                        task: task,
-                                        onToggle: { withAnimation { task.reopen() } },
-                                        onOpen: { detailTask = task },
-                                        isCompact: true
-                                    )
-                                    .taskSwipeActions(task) { dateTarget = task }
+                                    if task.isGenerated {
+                                        TaskRow(
+                                            task: task,
+                                            onToggle: { feedback.undoGenerated(task, in: context) },
+                                            onOpen: { detailTask = task },
+                                            isCompact: true
+                                        )
+                                        .generatedTaskSwipeActions(task, feedback: feedback, context: context)
+                                    } else {
+                                        TaskRow(
+                                            task: task,
+                                            onToggle: { withAnimation { task.reopen() } },
+                                            onOpen: { detailTask = task },
+                                            isCompact: true
+                                        )
+                                        .taskSwipeActions(task) { dateTarget = task }
+                                    }
                                 }
                             }
                         } header: {

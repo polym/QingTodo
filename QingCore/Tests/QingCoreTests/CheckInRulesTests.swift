@@ -1,0 +1,62 @@
+import Foundation
+import Testing
+@testable import QingCore
+
+final class FakeCheckIn: CheckInRecord {
+    var amount: Int
+    var createdAt: Date
+    var deletedAt: Date?
+
+    init(_ amount: Int, at seconds: TimeInterval, deleted: Bool = false) {
+        self.amount = amount
+        self.createdAt = Date(timeIntervalSince1970: seconds)
+        self.deletedAt = deleted ? Date(timeIntervalSince1970: seconds + 1) : nil
+    }
+}
+
+struct CheckInRulesTests {
+    @Test func totalSkipsDeletedCheckIns() {
+        let items = [FakeCheckIn(5, at: 1), FakeCheckIn(3, at: 2, deleted: true), FakeCheckIn(8, at: 3)]
+        #expect(CheckInRules.total(items) == 13)
+        #expect(CheckInRules.total([FakeCheckIn]()) == 0)
+    }
+
+    @Test func logIsNewestFirstWithRunningProgress() {
+        let items = [FakeCheckIn(8, at: 2), FakeCheckIn(20, at: 1), FakeCheckIn(9, at: 3, deleted: true), FakeCheckIn(5, at: 4)]
+        let log = CheckInRules.log(items)
+        #expect(log.map(\.amount) == [5, 8, 20])
+        #expect(log.map(\.before) == [28, 20, 0])
+        #expect(log.map(\.after) == [33, 28, 20])
+        #expect(log.first?.record === items[3])
+    }
+
+    @Test func defaultAmountIsLastCheckInOrOne() {
+        #expect(CheckInRules.defaultAmount([FakeCheckIn]()) == 1)
+        let items = [FakeCheckIn(5, at: 1), FakeCheckIn(30, at: 2), FakeCheckIn(7, at: 3, deleted: true)]
+        #expect(CheckInRules.defaultAmount(items) == 30)
+    }
+
+    @Test func amountMustBeAPositiveInteger() {
+        #expect(CheckInRules.amount(from: " 5 ") == 5)
+        #expect(CheckInRules.amount(from: "0") == nil)
+        #expect(CheckInRules.amount(from: "x") == nil)
+    }
+
+    @Test func generatedTitleIsGoalNamePlusAmount() {
+        #expect(CheckInRules.generatedTitle(goal: "跑步", amount: 5) == "跑步 +5")
+    }
+
+    @Test func counterProgressSumsCheckIns() {
+        let p = CheckInRules.progress([FakeCheckIn(60, at: 1), FakeCheckIn(60, at: 2)], target: 100)
+        #expect(p == GoalProgress(done: 120, total: 100))
+        #expect(p.fraction == 1)
+    }
+
+    @Test func softDeleteAndRestore() {
+        let c = FakeCheckIn(5, at: 1)
+        c.softDelete(at: Date(timeIntervalSince1970: 9))
+        #expect(CheckInRules.total([c]) == 0)
+        c.restore()
+        #expect(CheckInRules.total([c]) == 5)
+    }
+}

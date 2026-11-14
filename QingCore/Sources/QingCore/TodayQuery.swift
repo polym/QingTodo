@@ -103,7 +103,7 @@ extension TodayQuery {
         calendar: Calendar = .current,
         include: (T) -> Bool = { $0.isActiveOpen }
     ) -> TaskCenterGroups<T> {
-        let all = Array(tasks)
+        let all = tasks.filter { !$0.isGoal }
         let todayGroups = groups(all, now: now, calendar: calendar, include: include)
         let tomorrow = all
             .filter { include($0) && isTomorrow($0, now: now, calendar: calendar) }

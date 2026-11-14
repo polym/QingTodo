@@ -227,4 +227,45 @@ struct TaskStoreTests {
         task.reopen()
         #expect(TaskQueries.openCount(inbox.tasks ?? []) == 1)
     }
+
+    // MARK: Goals
+
+    @Test func goalsListIsCreatedOnceAndIsNotAUserList() throws {
+        let first = try TaskStore.ensureGoalsList(in: context)
+        let second = try TaskStore.ensureGoalsList(in: context)
+        #expect(first.id == second.id)
+        #expect(first.kind == .goals)
+        #expect(!ListRules.isEditable(first.kind))
+    }
+
+    @Test func addCounterGoalStoresTypeAndTarget() throws {
+        let goal = try #require(try TaskStore.addGoal(named: " 跑步 ", type: .counter, targetInput: "100", in: context))
+        #expect(goal.title == "跑步")
+        #expect(goal.isGoal)
+        #expect(goal.goalType == .counter)
+        #expect(goal.goalTarget == 100)
+        #expect(goal.list?.kind == .goals)
+        #expect(goal.dueDate == nil && goal.startDate == nil)
+    }
+
+    @Test func addChecklistGoalHasNoTarget() throws {
+        let goal = try #require(try TaskStore.addGoal(named: "装修", type: .checklist, targetInput: "5", in: context))
+        #expect(goal.goalType == .checklist)
+        #expect(goal.goalTarget == nil)
+    }
+
+    @Test func invalidGoalsAreNotCreated() throws {
+        #expect(try TaskStore.addGoal(named: " ", type: .checklist, targetInput: "", in: context) == nil)
+        #expect(try TaskStore.addGoal(named: "跑步", type: .counter, targetInput: "0", in: context) == nil)
+        #expect(try context.fetchCount(FetchDescriptor<TaskItem>()) == 0)
+    }
+
+    @Test func goalsAppendInOrderAndStayOutOfTaskCenter() throws {
+        let a = try #require(try TaskStore.addGoal(named: "a", type: .checklist, targetInput: "", in: context))
+        let b = try #require(try TaskStore.addGoal(named: "b", type: .checklist, targetInput: "", in: context))
+        #expect(b.sortOrder == a.sortOrder + 1)
+        a.complete(at: .now)
+        let groups = TodayQuery.taskCenter([a, b], now: .now)
+        #expect(groups.isEmpty)
+    }
 }

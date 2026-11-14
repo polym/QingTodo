@@ -265,6 +265,8 @@ struct CountBadge: View {
 }
 
 struct AddButton: View {
+    var label = "添加任务"
+    var identifier = "addTask"
     let action: () -> Void
 
     var body: some View {
@@ -278,8 +280,8 @@ struct AddButton: View {
                 .shadow(color: Color(red: 80 / 255, green: 120 / 255, blue: 70 / 255).opacity(0.25), radius: 10, y: 6)
         }
         .buttonStyle(PressScaleStyle())
-        .accessibilityLabel("添加任务")
-        .accessibilityIdentifier("addTask")
+        .accessibilityLabel(label)
+        .accessibilityIdentifier(identifier)
     }
 }
 

@@ -8,7 +8,7 @@ import UserNotifications
 struct FocusTab: View {
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
-    @Query(filter: #Predicate<TaskItem> { $0.statusRaw == "open" && $0.deletedAt == nil }, sort: \TaskItem.sortOrder)
+    @Query(filter: #Predicate<TaskItem> { $0.statusRaw == "open" && $0.deletedAt == nil && $0.kindRaw == "task" }, sort: \TaskItem.sortOrder)
     private var openTasks: [TaskItem]
 
     // Durations are shared with the Settings page.

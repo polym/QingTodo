@@ -171,4 +171,14 @@ struct TodayQueryTests {
         done.completedAt = at(17, hour: 9)
         #expect(!center([done]).isEmpty)
     }
+
+    @Test func taskCenterExcludesGoalsThemselves() {
+        let goal = task(.completed)
+        goal.isGoal = true
+        goal.completedAt = at(17, hour: 9)
+        let generated = task(due: at(17), .completed)
+        generated.completedAt = at(17, hour: 9)
+        let groups = center([goal, generated])
+        #expect(groups.completedToday.map(ObjectIdentifier.init) == [ObjectIdentifier(generated)])
+    }
 }

@@ -112,6 +112,12 @@ final class TaskItem: TaskRecord {
     var deletedWithList: Bool = false
     /// Whether this task's subtasks are shown under its row on list pages.
     var subtasksExpanded: Bool = false
+    /// "task" or "goal" (see `TaskKind`). Goals live in the hidden goals list.
+    var kindRaw: String = TaskKind.task.rawValue
+    /// Goal type ("counter" / "checklist"), set once at creation. Nil for tasks.
+    var goalTypeRaw: String?
+    /// Target total of a counter goal.
+    var goalTarget: Int?
 
     var list: TaskList?
 
@@ -127,6 +133,9 @@ final class TaskItem: TaskRecord {
         get { TaskPriority(storedValue: priorityRaw) }
         set { priorityRaw = newValue.rawValue }
     }
+
+    var isGoal: Bool { kindRaw == TaskKind.goal.rawValue }
+    var goalType: GoalType? { goalTypeRaw.flatMap(GoalType.init(rawValue:)) }
 
     init(title: String, sortOrder: Int) {
         self.title = title

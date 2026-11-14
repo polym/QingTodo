@@ -12,6 +12,7 @@ final class FakeTask: TaskRecord {
     var startDate: Date?
     var dueDate: Date?
     var sortOrder: Int
+    var isGoal = false
 
     init(_ status: TaskStatus = .open, sortOrder: Int = 0, deletedAt: Date? = nil) {
         self.status = status

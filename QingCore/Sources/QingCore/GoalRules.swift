@@ -1,0 +1,65 @@
+import Foundation
+
+/// Whether a `TaskItem` is a regular task or a goal on the Goals tab.
+public enum TaskKind: String, Codable, Sendable {
+    case task
+    case goal
+}
+
+/// A goal is either a counter (a target total reached by check-ins) or a checklist.
+/// The type is chosen at creation and never changes.
+public enum GoalType: String, Codable, Sendable, CaseIterable {
+    case counter
+    case checklist
+}
+
+/// Progress shown on goal rows and in goal detail, e.g. "45/100".
+public struct GoalProgress: Equatable, Sendable {
+    public let done: Int
+    public let total: Int
+
+    public init(done: Int, total: Int) {
+        self.done = done
+        self.total = total
+    }
+
+    public init(_ subtasks: SubtaskProgress) {
+        self.init(done: subtasks.done, total: subtasks.total)
+    }
+
+    /// Bar fill in 0...1; going past the target keeps the bar full.
+    public var fraction: Double {
+        guard total > 0 else { return 0 }
+        return min(Double(done) / Double(total), 1)
+    }
+
+    public var text: String { "\(done)/\(total)" }
+    public var accessibilityText: String { "已完成 \(done)，目标 \(total)" }
+}
+
+public enum GoalRules {
+    public static func name(from input: String) -> String? {
+        QuickAdd.title(from: input)
+    }
+
+    /// A counter target: a positive whole number.
+    public static func target(from input: String) -> Int? {
+        guard let value = Int(input.trimmingCharacters(in: .whitespaces)), value > 0 else { return nil }
+        return value
+    }
+
+    public static func canCreate(name: String, type: GoalType, targetInput: String) -> Bool {
+        guard self.name(from: name) != nil else { return false }
+        return type == .checklist || target(from: targetInput) != nil
+    }
+
+    /// Goals in progress, in manual order.
+    public static func active<T: TaskRecord>(_ tasks: some Sequence<T>) -> [T] {
+        TaskQueries.openTasks(tasks.filter(\.isGoal))
+    }
+
+    /// Finished goals, most recently completed first.
+    public static func completed<T: TaskRecord>(_ tasks: some Sequence<T>) -> [T] {
+        TaskQueries.completedTasks(tasks.filter(\.isGoal))
+    }
+}

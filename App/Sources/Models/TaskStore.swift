@@ -31,6 +31,40 @@ enum TaskStore {
         return inbox
     }
 
+    /// Returns the hidden list that holds goals and the tasks they generate, creating it once.
+    @discardableResult
+    static func ensureGoalsList(in context: ModelContext) throws -> TaskList {
+        let goalsKind = ListKind.goals.rawValue
+        let descriptor = FetchDescriptor<TaskList>(
+            predicate: #Predicate { $0.kindRaw == goalsKind },
+            sortBy: [SortDescriptor(\.createdAt)]
+        )
+        if let existing = try context.fetch(descriptor).first {
+            return existing
+        }
+        let list = TaskList(name: "目标", kind: .goals)
+        context.insert(list)
+        try context.save()
+        return list
+    }
+
+    /// Creates a goal at the bottom of the active goals. Returns nil when the name is blank
+    /// or a counter goal has no valid target.
+    @discardableResult
+    static func addGoal(named input: String, type: GoalType, targetInput: String, in context: ModelContext) throws -> TaskItem? {
+        guard GoalRules.canCreate(name: input, type: type, targetInput: targetInput),
+              let name = GoalRules.name(from: input) else { return nil }
+        let list = try ensureGoalsList(in: context)
+        let goals = (list.tasks ?? []).filter(\.isGoal)
+        let goal = TaskItem(title: name, sortOrder: TaskQueries.nextSortOrder(after: goals))
+        goal.kindRaw = TaskKind.goal.rawValue
+        goal.goalTypeRaw = type.rawValue
+        goal.goalTarget = type == .counter ? GoalRules.target(from: targetInput) : nil
+        context.insert(goal)
+        goal.list = list
+        return goal
+    }
+
     /// Creates a user list at the bottom of the user lists. Returns nil for a blank name.
     @discardableResult
     static func addList(named input: String, icon: String?, in context: ModelContext) throws -> TaskList? {

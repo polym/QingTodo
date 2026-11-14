@@ -11,6 +11,8 @@ public enum TaskStatus: String, Codable, Sendable, CaseIterable {
 public enum ListKind: String, Codable, Sendable {
     case inbox
     case user
+    /// Hidden container for goals and the tasks they generate.
+    case goals
 }
 
 /// The persistence-agnostic shape of a task that domain rules operate on.
@@ -26,6 +28,8 @@ public protocol TaskRecord: AnyObject {
     var startDate: Date? { get }
     var dueDate: Date? { get }
     var sortOrder: Int { get }
+    /// Goals live on the Goals tab and are never shown as tasks.
+    var isGoal: Bool { get }
 }
 
 extension TaskRecord {

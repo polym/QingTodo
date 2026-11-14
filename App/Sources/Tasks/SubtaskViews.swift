@@ -1,0 +1,183 @@
+import QingCore
+import SwiftData
+import SwiftUI
+
+// Subtask building blocks: the expandable rows on list pages and the section in task detail.
+
+/// Checkbox for a subtask, one size smaller than the task checkbox, with the same 44pt hit area.
+struct SubtaskCheckbox: View {
+    let subtask: Subtask
+    var isEnabled = true
+
+    var body: some View {
+        Button {
+            withAnimation { subtask.toggle() }
+        } label: {
+            Image(systemName: subtask.isDone ? "checkmark.square.fill" : "square")
+                .font(.body)
+                .foregroundStyle(subtask.isDone ? Color.accentColor : Color.textSecondary)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!isEnabled)
+        .sensoryFeedback(.impact(weight: .light), trigger: subtask.isDone) { _, isDone in isDone }
+        .padding(.horizontal, -12)
+        .accessibilityLabel(subtask.isDone ? "标记为未完成" : "标记为完成")
+        .accessibilityIdentifier("subtaskCheckbox")
+    }
+}
+
+/// Text field that adds subtasks in a row: it stays focused after each submit.
+struct SubtaskAddField: View {
+    @Environment(\.modelContext) private var context
+    let task: TaskItem
+    let identifier: String
+    var focus: FocusState<UUID?>.Binding
+
+    @State private var text = ""
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "plus")
+                .foregroundStyle(Color.accentColor)
+                .frame(width: 20)
+            TextField("添加子任务", text: $text)
+                .focused(focus, equals: task.id)
+                .submitLabel(.done)
+                .onSubmit(submit)
+                .accessibilityIdentifier(identifier)
+        }
+    }
+
+    private func submit() {
+        guard TaskStore.addSubtask(titled: text, to: task, in: context) != nil else { return }
+        text = ""
+        focus.wrappedValue = task.id
+    }
+}
+
+/// A task row plus, when expanded, its subtasks and an inline add field as separate list rows,
+/// so each subtask can be swiped on its own. Used on list, Today and Calendar pages.
+struct ExpandableTaskRows: View {
+    let task: TaskItem
+    var listName: String?
+    let feedback: CompletionFeedback
+    var focus: FocusState<UUID?>.Binding
+    let onOpen: () -> Void
+    let onSetDate: () -> Void
+
+    /// Expanded rows stay while the completion animation plays, then leave with the task.
+    private var showsSubtasks: Bool {
+        task.subtasksExpanded
+            && (SubtaskRules.isEditable(parent: task) || feedback.fadingIDs.contains(task.id))
+    }
+
+    var body: some View {
+        TaskRow(
+            task: task,
+            listName: listName,
+            onToggle: { feedback.complete(task) },
+            onOpen: onOpen,
+            onToggleExpanded: { withAnimation { task.subtasksExpanded.toggle() } }
+        )
+        .taskSwipeActions(task, onAddSubtask: expandAndFocus, onSetDate: onSetDate)
+
+        if showsSubtasks {
+            ForEach(SubtaskRules.visible(task.subtasks ?? [])) { subtask in
+                HStack(spacing: 12) {
+                    SubtaskCheckbox(subtask: subtask, isEnabled: SubtaskRules.isEditable(parent: task))
+                    Button(action: onOpen) {
+                        Text(subtask.title)
+                            .font(.subheadline)
+                            .strikethrough(subtask.isDone)
+                            .foregroundStyle(subtask.isDone ? Color.textSecondary : .primary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("打开任务详情")
+                }
+                .padding(.leading, 32)
+                .swipeActions(edge: .trailing) {
+                    Button("删除", systemImage: "trash", role: .destructive) { feedback.delete(subtask) }
+                }
+            }
+            SubtaskAddField(task: task, identifier: "subtaskInlineAddField", focus: focus)
+                .padding(.leading, 32)
+        }
+    }
+
+    private func expandAndFocus() {
+        withAnimation { task.subtasksExpanded = true }
+        // The add field is inserted by this update; focus it once it is in the hierarchy.
+        let focus = focus
+        let id = task.id
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(350))
+            focus.wrappedValue = id
+        }
+    }
+}
+
+/// The "Subtasks" section of task detail. Read-only unless the task is open (spec Q3).
+struct SubtaskSection: View {
+    let task: TaskItem
+    let feedback: CompletionFeedback
+    var focus: FocusState<UUID?>.Binding
+
+    var body: some View {
+        let subtasks = SubtaskRules.visible(task.subtasks ?? [])
+        let editable = SubtaskRules.isEditable(parent: task)
+
+        if editable || !subtasks.isEmpty {
+            Section {
+                ForEach(subtasks) { subtask in
+                    HStack(spacing: 12) {
+                        SubtaskCheckbox(subtask: subtask, isEnabled: editable)
+                        SubtaskTitleField(subtask: subtask)
+                            .disabled(!editable)
+                    }
+                    .deleteDisabled(!editable)
+                    .moveDisabled(!editable)
+                }
+                .onDelete { offsets in
+                    for index in offsets { feedback.delete(subtasks[index]) }
+                }
+                .onMove { SubtaskRules.move(subtasks, from: $0, to: $1) }
+
+                if editable {
+                    SubtaskAddField(task: task, identifier: "subtaskAddField", focus: focus)
+                }
+            } header: {
+                let progress = SubtaskRules.progress(subtasks)
+                Text(progress.isShown ? "子任务 · \(progress.text)" : "子任务")
+            }
+        }
+    }
+}
+
+/// Inline title editor; a blank title reverts to the previous one, as for tasks.
+private struct SubtaskTitleField: View {
+    let subtask: Subtask
+    @State private var title = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        TextField("子任务", text: $title)
+            .strikethrough(subtask.isDone)
+            .foregroundStyle(subtask.isDone ? Color.textSecondary : .primary)
+            .focused($focused)
+            .onSubmit(commit)
+            .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
+            .onAppear { title = subtask.title }
+            .onDisappear(perform: commit)
+    }
+
+    private func commit() {
+        if let normalized = QuickAdd.title(from: title) {
+            subtask.title = normalized
+        }
+        title = subtask.title
+    }
+}

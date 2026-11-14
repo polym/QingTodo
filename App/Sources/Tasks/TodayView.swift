@@ -17,6 +17,7 @@ struct TodayView: View {
     @State private var isQuickAddPresented = false
     @State private var detailTask: TaskItem?
     @State private var dateTarget: TaskItem?
+    @FocusState private var subtaskFocus: UUID?
 
     var body: some View {
         // Keep just-completed tasks visible while their animation plays.
@@ -77,8 +78,14 @@ struct TodayView: View {
 
     private func rows(_ tasks: [TaskItem]) -> some View {
         ForEach(tasks) { task in
-            TaskRow(task: task, listName: task.list?.name, onToggle: { feedback.complete(task) }, onOpen: { detailTask = task })
-                .taskSwipeActions(task) { dateTarget = task }
+            ExpandableTaskRows(
+                task: task,
+                listName: task.list?.name,
+                feedback: feedback,
+                focus: $subtaskFocus,
+                onOpen: { detailTask = task },
+                onSetDate: { dateTarget = task }
+            )
         }
     }
 }

@@ -12,6 +12,8 @@ struct TaskListView: View {
     @State private var detailTask: TaskItem?
     /// Task whose "set date" swipe action is showing the preset dialog.
     @State private var dateTarget: TaskItem?
+    /// Task whose inline "add subtask" field has focus.
+    @FocusState private var subtaskFocus: UUID?
 
     @State private var isEditingList = false
     @State private var isConfirmingDelete = false
@@ -43,8 +45,13 @@ struct TaskListView: View {
             } else {
                 List {
                     ForEach(open) { task in
-                        TaskRow(task: task, onToggle: { feedback.complete(task) }, onOpen: { detailTask = task })
-                            .taskSwipeActions(task) { dateTarget = task }
+                        ExpandableTaskRows(
+                            task: task,
+                            feedback: feedback,
+                            focus: $subtaskFocus,
+                            onOpen: { detailTask = task },
+                            onSetDate: { dateTarget = task }
+                        )
                     }
                     if !completed.isEmpty {
                         Section {

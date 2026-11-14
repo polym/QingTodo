@@ -8,6 +8,8 @@ struct TaskDetailView: View {
     @Bindable var task: TaskItem
 
     @State private var title: String = ""
+    @State private var feedback = CompletionFeedback()
+    @FocusState private var subtaskFocus: UUID?
 
     var body: some View {
         Form {
@@ -19,6 +21,8 @@ struct TaskDetailView: View {
                 TextField("备注", text: $task.note, axis: .vertical)
                     .lineLimit(3...10)
             }
+
+            SubtaskSection(task: task, feedback: feedback, focus: $subtaskFocus)
 
             Section {
                 OptionalDateRow(title: "开始日期", date: $task.startDate)
@@ -52,6 +56,7 @@ struct TaskDetailView: View {
                 .accessibilityLabel("更多操作")
             }
         }
+        .modifier(UndoToastOverlay(feedback: feedback))
         .onAppear { title = task.title }
         .onDisappear(perform: commitTitle)
     }

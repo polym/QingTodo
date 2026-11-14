@@ -6,12 +6,17 @@ import SwiftUI
 /// checklist items (checklist goals).
 struct GoalDetailView: View {
     @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
     let goal: TaskItem
+    /// Deletes the goal on the presenting page, which shows the undo toast after the pop.
+    let onDelete: (TaskItem) -> Void
 
     @State private var feedback = CompletionFeedback()
     @State private var isCheckInPresented = false
     @State private var isEditingTarget = false
     @State private var targetInput = ""
+    @State private var isRenaming = false
+    @State private var nameInput = ""
     @FocusState private var itemFocus: UUID?
 
     var body: some View {
@@ -66,11 +71,28 @@ struct GoalDetailView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
+                    Button("修改名称", systemImage: "pencil") {
+                        nameInput = goal.title
+                        isRenaming = true
+                    }
                     if goal.goalType == .counter {
                         Button("修改总数", systemImage: "number") {
                             targetInput = "\(goal.goalTarget ?? 0)"
                             isEditingTarget = true
                         }
+                    }
+                    if goal.status == .completed {
+                        Button("恢复为进行中", systemImage: "arrow.uturn.backward") {
+                            feedback.reopen(goal, in: context)
+                        }
+                    } else {
+                        Button("完成目标", systemImage: "checkmark.circle") {
+                            feedback.complete(goal: goal, in: context)
+                        }
+                    }
+                    Button("删除目标", systemImage: "trash", role: .destructive) {
+                        dismiss()
+                        onDelete(goal)
                     }
                 } label: {
                     Image(systemName: "ellipsis.circle")
@@ -78,6 +100,13 @@ struct GoalDetailView: View {
                 .accessibilityLabel("更多操作")
                 .accessibilityIdentifier("goalMenu")
             }
+        }
+        .alert("修改名称", isPresented: $isRenaming) {
+            TextField("目标名称", text: $nameInput)
+                .accessibilityIdentifier("editNameField")
+            Button("取消", role: .cancel) {}
+            Button("保存") { TaskStore.renameGoal(goal, to: nameInput) }
+                .accessibilityIdentifier("saveName")
         }
         .alert("修改总数", isPresented: $isEditingTarget) {
             TextField("正整数", text: $targetInput)

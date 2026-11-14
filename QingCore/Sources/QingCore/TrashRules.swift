@@ -22,10 +22,11 @@ public enum TrashRules {
         return max(retentionDays - elapsed, 0)
     }
 
-    /// Tasks trashed on their own, i.e. not as part of deleting their list.
+    /// Tasks trashed on their own, i.e. not as part of deleting their list. Deleted goals
+    /// are not listed: they come back only through the undo toast.
     public static func looseTasks<T: TaskRecord>(_ tasks: some Sequence<T>) -> [T] {
         tasks
-            .filter { $0.deletedAt != nil && !$0.deletedWithList }
+            .filter { $0.deletedAt != nil && !$0.deletedWithList && !$0.isGoal }
             .sorted { ($0.deletedAt ?? .distantPast) > ($1.deletedAt ?? .distantPast) }
     }
 }

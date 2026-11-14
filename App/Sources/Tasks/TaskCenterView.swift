@@ -18,6 +18,7 @@ struct TaskCenterView: View {
     @State private var feedback = CompletionFeedback()
     @State private var isQuickAddPresented = false
     @State private var detailTask: TaskItem?
+    @State private var detailGoal: TaskItem?
     @State private var dateTarget: TaskItem?
     @FocusState private var subtaskFocus: UUID?
 
@@ -55,7 +56,7 @@ struct TaskCenterView: View {
                                         TaskRow(
                                             task: task,
                                             onToggle: { feedback.undoGenerated(task, in: context) },
-                                            onOpen: { detailTask = task },
+                                            onOpen: { openGoal(of: task) },
                                             isCompact: true
                                         )
                                         .generatedTaskSwipeActions(task, feedback: feedback, context: context)
@@ -103,6 +104,9 @@ struct TaskCenterView: View {
         .navigationDestination(item: $detailTask) { task in
             TaskDetailView(task: task)
         }
+        .navigationDestination(item: $detailGoal) { goal in
+            GoalDetailView(goal: goal) { feedback.delete(goal: $0, in: context) }
+        }
         .quickDateDialog(for: $dateTarget)
     }
 
@@ -117,6 +121,13 @@ struct TaskCenterView: View {
                 onOpen: { detailTask = task },
                 onSetDate: { dateTarget = task }
             )
+        }
+    }
+
+    /// Generated tasks are read-only: they open the goal they came from.
+    private func openGoal(of task: TaskItem) {
+        if let goal = TaskStore.sourceGoal(of: task) {
+            detailGoal = goal
         }
     }
 }

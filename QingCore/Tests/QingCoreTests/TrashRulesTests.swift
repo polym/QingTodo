@@ -80,4 +80,11 @@ struct RestoreTests {
         let trashed = FakeTask(.wontDo, deletedAt: now)
         #expect(WontDo.tasks([a, trashed, FakeTask()]).count == 1)
     }
+
+    @Test func deletedGoalsAreNotListedInTheTrash() {
+        let goal = FakeTask(deletedAt: .now)
+        goal.isGoal = true
+        let task = FakeTask(deletedAt: .now)
+        #expect(TrashRules.looseTasks([goal, task]).map(ObjectIdentifier.init) == [ObjectIdentifier(task)])
+    }
 }

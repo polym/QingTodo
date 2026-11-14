@@ -174,4 +174,61 @@ final class GoalsUITests: XCTestCase {
         XCTAssertTrue(goal("装修").waitForExistence(timeout: 2))
         XCTAssertEqual(goal("装修").value as? String, "已完成 2，目标 2")
     }
+
+    private func goalMenu(_ item: String) {
+        app.buttons["goalMenu"].tap()
+        let button = app.buttons[item]
+        XCTAssertTrue(button.waitForExistence(timeout: 2), "Menu item \(item) not found")
+        button.tap()
+    }
+
+    @MainActor
+    func testGoalMenuRenamesFinishesAndReopens() {
+        openGoals()
+        createCounterGoal("读书", target: "50")
+        goal("读书").tap()
+        XCTAssertTrue(app.buttons["detailCheckIn"].waitForExistence(timeout: 2))
+
+        goalMenu("修改名称")
+        let nameField = app.alerts["修改名称"].textFields.firstMatch
+        XCTAssertTrue(nameField.waitForExistence(timeout: 2))
+        nameField.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4) + "阅读")
+        app.alerts["修改名称"].buttons["保存"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["阅读"].waitForExistence(timeout: 2))
+
+        goalMenu("完成目标")
+        XCTAssertTrue(app.staticTexts["目标已完成"].waitForExistence(timeout: 2))
+        XCTAssertFalse(app.buttons["detailCheckIn"].exists, "Finished goals cannot check in")
+
+        goalMenu("恢复为进行中")
+        XCTAssertTrue(app.buttons["detailCheckIn"].waitForExistence(timeout: 2))
+    }
+
+    @MainActor
+    func testGeneratedTaskOpensGoalAndDeletingGoalKeepsTheTask() {
+        openGoals()
+        createCounterGoal("跳绳", target: "100")
+        checkIn("20", expectingDefault: "1")
+
+        app.tabBars.buttons["任务"].tap()
+        let header = app.buttons["completedHeader"]
+        XCTAssertTrue(header.waitForExistence(timeout: 2))
+        header.tap()
+        let row = app.buttons.matching(NSPredicate(format: "identifier == 'completedTaskRow' AND label == '跳绳 +20'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 2))
+
+        // A generated task opens its goal instead of the task editor.
+        row.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["goalHero"].waitForExistence(timeout: 2), "Goal detail did not open")
+        XCTAssertFalse(app.descendants(matching: .any)["detailTitle"].exists)
+
+        goalMenu("删除目标")
+        XCTAssertTrue(app.staticTexts["已删除目标"].waitForExistence(timeout: 2))
+        // The task stays as a plain completed task.
+        XCTAssertTrue(row.waitForExistence(timeout: 2))
+
+        app.tabBars.buttons["目标进度"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["goalsEmpty"].waitForExistence(timeout: 2))
+        XCTAssertFalse(app.staticTexts["已删除目标"].exists)
+    }
 }

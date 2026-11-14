@@ -48,6 +48,12 @@ final class CompletionFeedback {
         show("目标已完成") { try? TaskStore.reopenGoal(goal, in: context) }
     }
 
+    /// Deletes a goal; undo brings it back with its generated tasks linked again.
+    func delete(goal: TaskItem, in context: ModelContext) {
+        guard let links = try? TaskStore.deleteGoal(goal, in: context) else { return }
+        show("已删除目标") { TaskStore.restoreGoal(goal, links: links) }
+    }
+
     /// Puts a finished goal back in progress; undo finishes it again.
     func reopen(_ goal: TaskItem, in context: ModelContext) {
         withAnimation { try? TaskStore.reopenGoal(goal, in: context) }

@@ -19,6 +19,7 @@ struct CalendarTab: View {
     @State private var isQuickAddPresented = false
     @State private var isCompletedExpanded = false
     @State private var detailTask: TaskItem?
+    @State private var detailGoal: TaskItem?
     @State private var dateTarget: TaskItem?
     @FocusState private var subtaskFocus: UUID?
 
@@ -60,6 +61,9 @@ struct CalendarTab: View {
             }
             .navigationDestination(item: $detailTask) { task in
                 TaskDetailView(task: task)
+            }
+            .navigationDestination(item: $detailGoal) { goal in
+                GoalDetailView(goal: goal) { feedback.delete(goal: $0, in: context) }
             }
             .quickDateDialog(for: $dateTarget)
         }
@@ -165,7 +169,7 @@ struct CalendarTab: View {
                         Section(isExpanded: $isCompletedExpanded) {
                             ForEach(completed) { task in
                                 if task.isGenerated {
-                                    TaskRow(task: task, onToggle: { feedback.undoGenerated(task, in: context) }, onOpen: { detailTask = task })
+                                    TaskRow(task: task, onToggle: { feedback.undoGenerated(task, in: context) }, onOpen: { openGoal(of: task) })
                                         .generatedTaskSwipeActions(task, feedback: feedback, context: context)
                                 } else {
                                     TaskRow(task: task, listName: task.list?.name, onToggle: { withAnimation { task.reopen() } }, onOpen: { detailTask = task })
@@ -179,6 +183,13 @@ struct CalendarTab: View {
                 }
                 .listStyle(.sidebar)
             }
+        }
+    }
+
+    /// Generated tasks are read-only: they open the goal they came from.
+    private func openGoal(of task: TaskItem) {
+        if let goal = TaskStore.sourceGoal(of: task) {
+            detailGoal = goal
         }
     }
 }

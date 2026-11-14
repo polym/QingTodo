@@ -126,6 +126,51 @@ enum TaskStore {
         for task in try completionTasks(of: goal, in: context) { context.delete(task) }
     }
 
+    /// Links of the tasks a goal generated, saved at delete so undo can put them back.
+    struct GeneratedLink {
+        let task: TaskItem
+        let checkInID: UUID?
+    }
+
+    /// Soft-deletes a goal. The tasks it generated stay as plain completed tasks, so their
+    /// links to the goal are cleared; the returned links let undo restore them.
+    @discardableResult
+    static func deleteGoal(_ goal: TaskItem, at date: Date = .now, in context: ModelContext) throws -> [GeneratedLink] {
+        guard goal.isGoal else { return [] }
+        let id: UUID? = goal.id
+        let generated = try context.fetch(FetchDescriptor<TaskItem>(predicate: #Predicate { $0.sourceGoalId == id }))
+        let links = generated.map { GeneratedLink(task: $0, checkInID: $0.sourceCheckInId) }
+        for task in generated {
+            task.sourceGoalId = nil
+            task.sourceCheckInId = nil
+        }
+        goal.trash(at: date)
+        return links
+    }
+
+    /// Undo of `deleteGoal`.
+    static func restoreGoal(_ goal: TaskItem, links: [GeneratedLink]) {
+        goal.restore()
+        for link in links where link.task.modelContext != nil {
+            link.task.sourceGoalId = goal.id
+            link.task.sourceCheckInId = link.checkInID
+        }
+    }
+
+    /// Renames a goal. Returns false for a blank name. Past generated tasks keep their titles.
+    @discardableResult
+    static func renameGoal(_ goal: TaskItem, to input: String) -> Bool {
+        guard let name = GoalRules.name(from: input) else { return false }
+        goal.title = name
+        return true
+    }
+
+    /// The goal a generated task came from, if it still exists.
+    static func sourceGoal(of task: TaskItem) -> TaskItem? {
+        guard let id = task.sourceGoalId else { return nil }
+        return task.list?.tasks?.first { $0.id == id && $0.isGoal && $0.deletedAt == nil }
+    }
+
     /// The goal behind a task its completion generated (not a check-in task).
     static func goal(completedBy task: TaskItem) -> TaskItem? {
         guard task.sourceCheckInId == nil, let goalID = task.sourceGoalId else { return nil }

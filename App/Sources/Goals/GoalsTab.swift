@@ -10,6 +10,7 @@ struct GoalsTab: View {
 
     @AppStorage("goalsCompletedCollapsed") private var completedCollapsed = true
     @State private var isNewGoalPresented = false
+    @State private var feedback = CompletionFeedback()
     @State private var detailGoal: TaskItem?
     @State private var checkInGoal: TaskItem?
     /// A just-created checklist goal, opened once the new goal sheet has closed.
@@ -67,8 +68,9 @@ struct GoalsTab: View {
                 CheckInSheet(goal: goal)
             }
             .navigationDestination(item: $detailGoal) { goal in
-                GoalDetailView(goal: goal)
+                GoalDetailView(goal: goal) { feedback.delete(goal: $0, in: context) }
             }
+            .modifier(UndoToastOverlay(feedback: feedback))
         }
     }
 

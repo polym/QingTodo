@@ -367,4 +367,42 @@ struct TaskStoreTests {
         try TaskStore.reopenGoal(goal, in: context)
         #expect(try generatedTasks().count == 1)
     }
+
+    // MARK: Deleting and renaming goals
+
+    @Test func deletingAGoalKeepsItsTasksAsPlainCompletedTasks() throws {
+        let goal = try counterGoal()
+        let checkIn = try #require(try TaskStore.checkIn(goal, amount: 2, in: context))
+        let links = try TaskStore.deleteGoal(goal, in: context)
+        #expect(goal.deletedAt != nil)
+        let tasks = try context.fetch(FetchDescriptor<TaskItem>()).filter { !$0.isGoal }
+        #expect(tasks.count == 1)
+        #expect(tasks.first?.status == .completed)
+        #expect(tasks.first?.sourceGoalId == nil && tasks.first?.sourceCheckInId == nil)
+        #expect(TrashRules.looseTasks([goal]).isEmpty)
+
+        TaskStore.restoreGoal(goal, links: links)
+        #expect(goal.deletedAt == nil)
+        #expect(tasks.first?.sourceGoalId == goal.id)
+        #expect(tasks.first?.sourceCheckInId == checkIn.id)
+        #expect(TaskStore.sourceGoal(of: try #require(tasks.first))?.id == goal.id)
+    }
+
+    @Test func deletedGoalIsNotTheSourceOfAnything() throws {
+        let goal = try counterGoal()
+        try TaskStore.checkIn(goal, amount: 1, in: context)
+        let task = try #require(try generatedTasks().first)
+        #expect(TaskStore.sourceGoal(of: task)?.id == goal.id)
+        try TaskStore.deleteGoal(goal, in: context)
+        #expect(TaskStore.sourceGoal(of: task) == nil)
+        #expect(!task.isGenerated)
+    }
+
+    @Test func renameGoalIgnoresBlankNames() throws {
+        let goal = try counterGoal()
+        #expect(!TaskStore.renameGoal(goal, to: "  "))
+        #expect(goal.title == "跑步")
+        #expect(TaskStore.renameGoal(goal, to: " 晨跑 "))
+        #expect(goal.title == "晨跑")
+    }
 }

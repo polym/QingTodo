@@ -55,6 +55,9 @@ final class GoalsUITests: XCTestCase {
         app.buttons["清单"].tap()
         XCTAssertFalse(app.textFields["goalTargetField"].exists)
         create.tap()
+        // Checklist goals open their detail right away.
+        XCTAssertTrue(app.textFields["subtaskAddField"].waitForExistence(timeout: 3))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(goal("装修").waitForExistence(timeout: 2), "Checklist goal not listed")
 
         // Goals do not show up as tasks.
@@ -126,5 +129,49 @@ final class GoalsUITests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.tabBars.buttons["任务"].tap()
         XCTAssertFalse(app.buttons["completedHeader"].waitForExistence(timeout: 1))
+    }
+
+    @MainActor
+    func testFinishingChecklistGoalAddsTaskAndUncheckingReopensIt() {
+        openGoals()
+        app.buttons["addGoal"].tap()
+        let name = app.textFields["goalNameField"]
+        XCTAssertTrue(name.waitForExistence(timeout: 2))
+        name.typeText("装修")
+        app.buttons["清单"].tap()
+        app.buttons["createGoal"].tap()
+
+        // A new checklist goal opens straight into its detail.
+        let field = app.textFields["subtaskAddField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 3), "Checklist detail did not open")
+        field.tap()
+        field.typeText("刷墙\n铺地板\n")
+        let unchecked = app.buttons.matching(NSPredicate(format: "identifier == 'subtaskCheckbox' AND label == '标记为完成'"))
+        XCTAssertTrue(unchecked.firstMatch.waitForExistence(timeout: 2))
+        unchecked.firstMatch.tap()
+        XCTAssertFalse(app.buttons["completeGoalBanner"].exists, "Banner shown before all items are checked")
+        unchecked.firstMatch.tap()
+
+        let banner = app.buttons["completeGoalBanner"]
+        XCTAssertTrue(banner.waitForExistence(timeout: 2), "Completion banner not shown")
+        banner.tap()
+        XCTAssertTrue(app.staticTexts["目标已完成"].waitForExistence(timeout: 2))
+        XCTAssertFalse(field.exists, "Items stay editable after finishing")
+
+        // Finishing added a completed task named after the goal.
+        app.tabBars.buttons["任务"].tap()
+        let header = app.buttons["completedHeader"]
+        XCTAssertTrue(header.waitForExistence(timeout: 2))
+        header.tap()
+        let generated = app.cells.containing(.button, identifier: "completedTaskRow")
+            .containing(NSPredicate(format: "label == '装修'")).firstMatch
+        XCTAssertTrue(generated.waitForExistence(timeout: 2))
+        generated.buttons["标记为未完成"].tap()
+        XCTAssertTrue(app.staticTexts["目标已恢复为进行中"].waitForExistence(timeout: 2))
+
+        app.tabBars.buttons["目标进度"].tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(goal("装修").waitForExistence(timeout: 2))
+        XCTAssertEqual(goal("装修").value as? String, "已完成 2，目标 2")
     }
 }

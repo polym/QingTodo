@@ -30,13 +30,28 @@ final class CompletionFeedback {
         show("已删除") { subtask.restore() }
     }
 
-    /// Unchecking or deleting a task a check-in generated undoes the check-in (with undo).
+    /// Unchecking or deleting a generated task undoes what made it (with undo): a check-in,
+    /// or finishing a checklist goal, which goes back to in progress.
     func undoGenerated(_ task: TaskItem, in context: ModelContext) {
-        guard let checkIn = TaskStore.checkIn(generating: task) else {
+        if let checkIn = TaskStore.checkIn(generating: task) {
+            undo(checkIn, in: context)
+        } else if let goal = TaskStore.goal(completedBy: task) {
+            reopen(goal, in: context)
+        } else {
             withAnimation { task.reopen() }
-            return
         }
-        undo(checkIn, in: context)
+    }
+
+    /// Finishes a goal; undo puts it back in progress.
+    func complete(goal: TaskItem, in context: ModelContext) {
+        withAnimation { try? TaskStore.completeGoal(goal, in: context) }
+        show("目标已完成") { try? TaskStore.reopenGoal(goal, in: context) }
+    }
+
+    /// Puts a finished goal back in progress; undo finishes it again.
+    func reopen(_ goal: TaskItem, in context: ModelContext) {
+        withAnimation { try? TaskStore.reopenGoal(goal, in: context) }
+        show("目标已恢复为进行中") { try? TaskStore.completeGoal(goal, in: context) }
     }
 
     /// Deletes a check-in from the log together with its generated task (with undo).

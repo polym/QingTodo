@@ -12,6 +12,8 @@ struct GoalsTab: View {
     @State private var isNewGoalPresented = false
     @State private var detailGoal: TaskItem?
     @State private var checkInGoal: TaskItem?
+    /// A just-created checklist goal, opened once the new goal sheet has closed.
+    @State private var createdChecklist: TaskItem?
 
     var body: some View {
         let active = GoalRules.active(goals)
@@ -55,9 +57,10 @@ struct GoalsTab: View {
                 AddButton(label: "新建目标", identifier: "addGoal") { isNewGoalPresented = true }
                     .padding(20)
             }
-            .sheet(isPresented: $isNewGoalPresented) {
+            .sheet(isPresented: $isNewGoalPresented, onDismiss: openCreatedChecklist) {
                 NewGoalSheet { name, type, target in
-                    try? TaskStore.addGoal(named: name, type: type, targetInput: target, in: context)
+                    let goal = try? TaskStore.addGoal(named: name, type: type, targetInput: target, in: context)
+                    if type == .checklist { createdChecklist = goal }
                 }
             }
             .sheet(item: $checkInGoal) { goal in
@@ -67,6 +70,12 @@ struct GoalsTab: View {
                 GoalDetailView(goal: goal)
             }
         }
+    }
+
+    private func openCreatedChecklist() {
+        guard let goal = createdChecklist else { return }
+        createdChecklist = nil
+        detailGoal = goal
     }
 
     private func row(_ goal: TaskItem) -> some View {

@@ -62,4 +62,16 @@ public enum GoalRules {
     public static func completed<T: TaskRecord>(_ tasks: some Sequence<T>) -> [T] {
         TaskQueries.completedTasks(tasks.filter(\.isGoal))
     }
+
+    /// Only checklist goals add a completed task when finished; counter goals already
+    /// added one per check-in.
+    public static func generatesTaskOnCompletion(_ type: GoalType) -> Bool {
+        type == .checklist
+    }
+
+    /// Show the "all done, finish the goal?" banner: an open checklist goal whose items
+    /// are all checked. Goals never finish on their own.
+    public static func suggestsCompletion(_ goal: some TaskRecord, type: GoalType, progress: SubtaskProgress) -> Bool {
+        type == .checklist && goal.isActiveOpen && progress.isComplete
+    }
 }

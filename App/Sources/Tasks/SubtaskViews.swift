@@ -33,6 +33,7 @@ struct SubtaskAddField: View {
     @Environment(\.modelContext) private var context
     let task: TaskItem
     let identifier: String
+    var placeholder = "添加子任务"
     var focus: FocusState<UUID?>.Binding
 
     @State private var text = ""
@@ -42,7 +43,7 @@ struct SubtaskAddField: View {
             Image(systemName: "plus")
                 .foregroundStyle(Color.accentColor)
                 .frame(width: 20)
-            TextField("添加子任务", text: $text)
+            TextField(placeholder, text: $text)
                 .focused(focus, equals: task.id)
                 .submitLabel(.done)
                 .onSubmit(submit)
@@ -126,6 +127,8 @@ struct ExpandableTaskRows: View {
 
 /// The "Subtasks" section of task detail. Read-only unless the task is open (spec Q3).
 struct SubtaskSection: View {
+    /// Goal detail calls the same items "检查项".
+    var title = "子任务"
     let task: TaskItem
     let feedback: CompletionFeedback
     var focus: FocusState<UUID?>.Binding
@@ -151,11 +154,11 @@ struct SubtaskSection: View {
                 .onMove { SubtaskRules.move(subtasks, from: $0, to: $1) }
 
                 if editable {
-                    SubtaskAddField(task: task, identifier: "subtaskAddField", focus: focus)
+                    SubtaskAddField(task: task, identifier: "subtaskAddField", placeholder: "添加\(title)", focus: focus)
                 }
             } header: {
                 let progress = SubtaskRules.progress(subtasks)
-                Text(progress.isShown ? "子任务 · \(progress.text)" : "子任务")
+                Text(progress.isShown ? "\(title) · \(progress.text)" : title)
             }
         }
     }

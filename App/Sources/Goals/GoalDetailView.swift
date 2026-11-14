@@ -2,7 +2,8 @@ import QingCore
 import SwiftData
 import SwiftUI
 
-/// Goal detail: a large progress block, then the check-in log (counter goals).
+/// Goal detail: a large progress block, then the check-in log (counter goals) or the
+/// checklist items (checklist goals).
 struct GoalDetailView: View {
     @Environment(\.modelContext) private var context
     let goal: TaskItem
@@ -11,12 +12,21 @@ struct GoalDetailView: View {
     @State private var isCheckInPresented = false
     @State private var isEditingTarget = false
     @State private var targetInput = ""
+    @FocusState private var itemFocus: UUID?
 
     var body: some View {
         let progress = goal.goalProgress
         List {
             Section {
                 GoalHero(goal: goal, progress: progress)
+            }
+            if goal.goalType == .checklist {
+                if GoalRules.suggestsCompletion(goal, type: .checklist, progress: SubtaskRules.progress(goal.subtasks ?? [])) {
+                    Section {
+                        CompletionBanner { feedback.complete(goal: goal, in: context) }
+                    }
+                }
+                SubtaskSection(title: "检查项", task: goal, feedback: feedback, focus: $itemFocus)
             }
             if goal.goalType == .counter {
                 if goal.isActiveOpen {
@@ -83,6 +93,24 @@ struct GoalDetailView: View {
             CheckInSheet(goal: goal)
         }
         .modifier(UndoToastOverlay(feedback: feedback))
+    }
+}
+
+/// Shown when every checklist item is checked; the goal still waits for the user.
+struct CompletionBanner: View {
+    let onComplete: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text("全部完成，标记目标为已完成？")
+                .font(.subheadline)
+            Spacer(minLength: 8)
+            Button("完成目标", action: onComplete)
+                .font(.subheadline.weight(.semibold))
+                .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("completeGoalBanner")
+        }
+        .listRowBackground(Color.brandTint)
     }
 }
 

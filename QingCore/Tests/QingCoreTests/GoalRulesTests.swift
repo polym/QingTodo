@@ -64,4 +64,19 @@ struct GoalRulesTests {
         let p = GoalProgress(SubtaskProgress(done: 3, total: 5))
         #expect(p == GoalProgress(done: 3, total: 5))
     }
+
+    @Test func onlyChecklistGoalsGenerateATaskWhenFinished() {
+        #expect(GoalRules.generatesTaskOnCompletion(.checklist))
+        #expect(!GoalRules.generatesTaskOnCompletion(.counter))
+    }
+
+    @Test func completionIsSuggestedOnlyForOpenFullyCheckedChecklists() {
+        let open = goal()
+        let full = SubtaskProgress(done: 3, total: 3)
+        #expect(GoalRules.suggestsCompletion(open, type: .checklist, progress: full))
+        #expect(!GoalRules.suggestsCompletion(open, type: .checklist, progress: SubtaskProgress(done: 2, total: 3)))
+        #expect(!GoalRules.suggestsCompletion(open, type: .checklist, progress: SubtaskProgress(done: 0, total: 0)))
+        #expect(!GoalRules.suggestsCompletion(open, type: .counter, progress: full))
+        #expect(!GoalRules.suggestsCompletion(goal(.completed, completedAt: .now), type: .checklist, progress: full))
+    }
 }

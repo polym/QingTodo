@@ -333,4 +333,38 @@ struct TaskStoreTests {
         try TaskStore.purgeExpired(in: context)
         #expect(try context.fetchCount(FetchDescriptor<GoalCheckIn>()) == 0)
     }
+
+    // MARK: Finishing goals
+
+    @Test func finishingAChecklistGoalAddsATaskForTodayAndReopeningRemovesIt() throws {
+        let goal = try #require(try TaskStore.addGoal(named: "装修", type: .checklist, targetInput: "", in: context))
+        let item = try #require(TaskStore.addSubtask(titled: "刷墙", to: goal, in: context))
+        item.toggle()
+        // Checking every item does not finish the goal.
+        #expect(goal.status == .open)
+
+        try TaskStore.completeGoal(goal, in: context)
+        #expect(goal.status == .completed)
+        let task = try #require(try generatedTasks().first)
+        #expect(task.title == "装修")
+        #expect(task.status == .completed)
+        #expect(task.sourceGoalId == goal.id && task.sourceCheckInId == nil)
+        #expect(TaskStore.goal(completedBy: task)?.id == goal.id)
+        #expect(!SubtaskRules.isEditable(parent: goal))
+
+        try TaskStore.reopenGoal(goal, in: context)
+        try context.save()
+        #expect(goal.status == .open)
+        #expect(try generatedTasks().isEmpty)
+    }
+
+    @Test func finishingACounterGoalAddsNoExtraTask() throws {
+        let goal = try counterGoal()
+        try TaskStore.checkIn(goal, amount: 4, in: context)
+        try TaskStore.completeGoal(goal, in: context)
+        #expect(goal.status == .completed)
+        #expect(try generatedTasks().count == 1)
+        try TaskStore.reopenGoal(goal, in: context)
+        #expect(try generatedTasks().count == 1)
+    }
 }

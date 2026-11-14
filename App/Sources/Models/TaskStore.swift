@@ -101,6 +101,43 @@ enum TaskStore {
         return goal?.checkIns?.first { $0.id == id }
     }
 
+    // MARK: Finishing goals
+
+    /// Marks a goal finished. Checklist goals also add a completed task to today, titled
+    /// with the goal's name; counter goals already added one per check-in.
+    static func completeGoal(_ goal: TaskItem, at date: Date = .now, in context: ModelContext) throws {
+        guard goal.isGoal, goal.isActiveOpen, let type = goal.goalType else { return }
+        goal.complete(at: date)
+        guard GoalRules.generatesTaskOnCompletion(type) else { return }
+        let list = try ensureGoalsList(in: context)
+        let task = TaskItem(title: goal.title, sortOrder: TaskQueries.nextSortOrder(after: list.tasks ?? []))
+        task.status = .completed
+        task.completedAt = date
+        task.dueDate = Calendar.current.startOfDay(for: date)
+        task.sourceGoalId = goal.id
+        context.insert(task)
+        task.list = list
+    }
+
+    /// Back to in progress; the task its completion generated is deleted.
+    static func reopenGoal(_ goal: TaskItem, in context: ModelContext) throws {
+        guard goal.isGoal, goal.status == .completed else { return }
+        goal.reopen()
+        for task in try completionTasks(of: goal, in: context) { context.delete(task) }
+    }
+
+    /// The goal behind a task its completion generated (not a check-in task).
+    static func goal(completedBy task: TaskItem) -> TaskItem? {
+        guard task.sourceCheckInId == nil, let goalID = task.sourceGoalId else { return nil }
+        return task.list?.tasks?.first { $0.id == goalID }
+    }
+
+    private static func completionTasks(of goal: TaskItem, in context: ModelContext) throws -> [TaskItem] {
+        let id: UUID? = goal.id
+        let tasks = try context.fetch(FetchDescriptor<TaskItem>(predicate: #Predicate { $0.sourceGoalId == id }))
+        return tasks.filter { $0.sourceCheckInId == nil }
+    }
+
     private static func addGeneratedTask(for checkIn: GoalCheckIn, of goal: TaskItem, in context: ModelContext) throws {
         let list = try ensureGoalsList(in: context)
         let task = TaskItem(

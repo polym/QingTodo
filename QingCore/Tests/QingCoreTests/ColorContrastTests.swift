@@ -41,4 +41,9 @@ struct ColorContrastTests {
         // In dark mode the FAB glyph is dark on the light green brand.
         #expect(ColorContrast.ratio(D.page, D.brand) >= ColorContrast.graphicAA)
     }
+
+    @Test func overdueBadgeTextMeetsAA() {
+        #expect(ColorContrast.ratio(L.overdueBadgeText, L.overdueBadgeFill) >= ColorContrast.textAA)
+        #expect(ColorContrast.ratio(D.overdueBadgeText, D.overdueBadgeFill) >= ColorContrast.textAA)
+    }
 }

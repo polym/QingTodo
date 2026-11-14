@@ -154,7 +154,8 @@ extension TaskSort {
     }
 }
 
-private struct CompletedHeader: View {
+struct CompletedHeader: View {
+    var title = "已完成"
     let count: Int
     let isCollapsed: Bool
     let onToggle: () -> Void
@@ -162,7 +163,7 @@ private struct CompletedHeader: View {
     var body: some View {
         Button(action: onToggle) {
             HStack {
-                Text("已完成 \(count)")
+                Text("\(title) \(count)")
                 Spacer()
                 Image(systemName: "chevron.right")
                     .rotationEffect(.degrees(isCollapsed ? 0 : 90))
@@ -172,7 +173,7 @@ private struct CompletedHeader: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("已完成，\(count) 个")
+        .accessibilityLabel("\(title)，\(count) 个")
         .accessibilityValue(isCollapsed ? "已折叠" : "已展开")
         .accessibilityIdentifier("completedHeader")
     }

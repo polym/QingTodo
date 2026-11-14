@@ -10,6 +10,8 @@ extension Color {
     static let textSecondary = Color(light: ColorTokens.Light.textSecondary, dark: ColorTokens.Dark.textSecondary)
     static let pageTop = Color(light: ColorTokens.Light.pageTop, dark: ColorTokens.Dark.page)
     static let pageBottom = Color(light: ColorTokens.Light.pageBottom, dark: ColorTokens.Dark.page)
+    static let overdueBadgeText = Color(light: ColorTokens.Light.overdueBadgeText, dark: ColorTokens.Dark.overdueBadgeText)
+    static let overdueBadgeFill = Color(light: ColorTokens.Light.overdueBadgeFill, dark: ColorTokens.Dark.overdueBadgeFill)
     /// Glyph drawn on top of the brand color (FAB "+", selected day number).
     static let onBrand = Color(light: 0xFFFFFF, dark: ColorTokens.Dark.page)
 

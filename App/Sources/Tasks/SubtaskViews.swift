@@ -62,6 +62,8 @@ struct SubtaskAddField: View {
 struct ExpandableTaskRows: View {
     let task: TaskItem
     var listName: String?
+    var isCompact = false
+    var isOverdue = false
     let feedback: CompletionFeedback
     var focus: FocusState<UUID?>.Binding
     let onOpen: () -> Void
@@ -79,7 +81,9 @@ struct ExpandableTaskRows: View {
             listName: listName,
             onToggle: { feedback.complete(task) },
             onOpen: onOpen,
-            onToggleExpanded: { withAnimation { task.subtasksExpanded.toggle() } }
+            onToggleExpanded: { withAnimation { task.subtasksExpanded.toggle() } },
+            isCompact: isCompact,
+            isOverdue: isOverdue
         )
         .taskSwipeActions(task, onAddSubtask: expandAndFocus, onSetDate: onSetDate)
 

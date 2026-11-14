@@ -2,7 +2,7 @@ import QingCore
 import SwiftData
 import SwiftUI
 
-/// Slide-in list navigation: Today, Inbox, user lists, then add/manage actions.
+/// Slide-in list navigation: task center, Inbox, user lists, then add/manage actions.
 struct Drawer: View {
     @Environment(\.modelContext) private var context
 
@@ -143,9 +143,9 @@ struct Drawer: View {
         }
     }
 
-    /// The Today row; its icon shows the current day of month.
+    /// The task center row; its icon shows the current day of month.
     private var todayRow: some View {
-        navRow(title: "今天", count: todayCount, isSelected: selection == .today, action: { onSelectSmart(.today) }) {
+        navRow(title: "任务中心", count: todayCount, isSelected: selection == .today, action: { onSelectSmart(.today) }) {
             Image(systemName: "\(Calendar.current.component(.day, from: now)).square")
         }
     }

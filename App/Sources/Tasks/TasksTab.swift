@@ -20,7 +20,8 @@ struct TasksTab: View {
     @Query(filter: #Predicate<TaskItem> { $0.deletedAt == nil })
     private var tasks: [TaskItem]
 
-    @State private var selection: TasksSelection?
+    /// Starts on the task center; nil (e.g. a deleted list) falls back to the Inbox.
+    @State private var selection: TasksSelection? = .today
     @State private var isDrawerOpen = false
     /// Reference time for Today; refreshed when the app becomes active or the day changes.
     @State private var now = Date.now
@@ -101,7 +102,7 @@ struct TasksTab: View {
     @ViewBuilder
     private var content: some View {
         if selection == .today {
-            TodayView(now: now, inbox: inbox)
+            TaskCenterView(now: now, inbox: inbox)
         } else if selection == .wontDo {
             WontDoView()
         } else if selection == .trash {

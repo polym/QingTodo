@@ -102,4 +102,73 @@ struct TodayQueryTests {
         let tomorrow = at(18, hour: 0, minute: 1)
         #expect(TodayQuery.bucket(of: t, now: tomorrow, calendar: calendar) == .overdue)
     }
+
+    // MARK: Task center
+
+    func center(_ tasks: [FakeTask], include: ((FakeTask) -> Bool)? = nil) -> TaskCenterGroups<FakeTask> {
+        if let include {
+            return TodayQuery.taskCenter(tasks, now: now, calendar: calendar, include: include)
+        }
+        return TodayQuery.taskCenter(tasks, now: now, calendar: calendar)
+    }
+
+    @Test func taskCenterTodayPutsOverdueFirst() {
+        let today = task(due: at(17, hour: 9))
+        let overdue = task(due: at(15))
+        let groups = center([today, overdue])
+        #expect(groups.today.map(ObjectIdentifier.init) == [overdue, today].map(ObjectIdentifier.init))
+        #expect(groups.isOverdue(overdue))
+        #expect(!groups.isOverdue(today))
+    }
+
+    @Test func tomorrowHoldsTasksDueOrStartingTomorrow() {
+        let due = task(due: at(18, hour: 20))
+        let start = task(start: at(18), due: at(25))
+        let later = task(due: at(19))
+        let groups = center([due, start, later])
+        #expect(Set(groups.tomorrow.map(ObjectIdentifier.init)) == Set([due, start].map(ObjectIdentifier.init)))
+        #expect(groups.today.isEmpty)
+    }
+
+    @Test func taskInTodayIsNotAlsoInTomorrow() {
+        let t = task(start: at(16), due: at(18))
+        let groups = center([t])
+        #expect(groups.today.count == 1)
+        #expect(groups.tomorrow.isEmpty)
+    }
+
+    @Test func tomorrowIsSortedByDueThenManualOrder() {
+        let b = task(start: at(18), sortOrder: 0)
+        let a = task(due: at(18, hour: 9), sortOrder: 5)
+        #expect(center([b, a]).tomorrow.map(ObjectIdentifier.init) == [a, b].map(ObjectIdentifier.init))
+    }
+
+    @Test func completedTodayIgnoresDatesAndIsNewestFirst() {
+        let undated = task(.completed)
+        undated.completedAt = at(17, hour: 8)
+        let oldDue = task(due: at(3), .completed)
+        oldDue.completedAt = at(17, hour: 10)
+        let yesterday = task(due: at(17), .completed)
+        yesterday.completedAt = at(16, hour: 23)
+        let deleted = task(.completed)
+        deleted.completedAt = at(17, hour: 9)
+        deleted.deletedAt = at(17, hour: 9)
+        let groups = center([undated, oldDue, yesterday, deleted])
+        #expect(groups.completedToday.map(ObjectIdentifier.init) == [oldDue, undated].map(ObjectIdentifier.init))
+    }
+
+    @Test func openGroupsSkipCompletedUnlessIncluded() {
+        let done = task(due: at(17), .completed)
+        done.completedAt = at(17, hour: 9)
+        #expect(center([done]).today.isEmpty)
+        let fading = center([done]) { _ in true }
+        #expect(fading.today.count == 1)
+    }
+
+    @Test func taskCenterIsEmptyOnlyWhenAllGroupsAre() {
+        #expect(center([]).isEmpty)
+        let done = task(.completed)
+        done.completedAt = at(17, hour: 9)
+        #expect(!center([done]).isEmpty)
+    }
 }

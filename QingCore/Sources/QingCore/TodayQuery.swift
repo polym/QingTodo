@@ -61,3 +61,69 @@ public enum TodayQuery {
         return TodayGroups(overdue: overdue, today: today)
     }
 }
+
+/// The three groups of the task center: today (overdue first), tomorrow, and completed today.
+public struct TaskCenterGroups<T: TaskRecord> {
+    public let today: [T]
+    public let tomorrow: [T]
+    public let completedToday: [T]
+    private let overdueIDs: Set<ObjectIdentifier>
+
+    init(overdue: [T], today: [T], tomorrow: [T], completedToday: [T]) {
+        self.today = overdue + today
+        self.tomorrow = tomorrow
+        self.completedToday = completedToday
+        self.overdueIDs = Set(overdue.map(ObjectIdentifier.init))
+    }
+
+    /// Whether a task in the today group is overdue and gets the "overdue" badge.
+    public func isOverdue(_ task: T) -> Bool {
+        overdueIDs.contains(ObjectIdentifier(task))
+    }
+
+    public var isEmpty: Bool { today.isEmpty && tomorrow.isEmpty && completedToday.isEmpty }
+}
+
+extension TodayQuery {
+    /// Whether a task belongs to tomorrow: not in Today, and due or starting tomorrow.
+    public static func isTomorrow(_ task: some TaskRecord, now: Date, calendar: Calendar = .current) -> Bool {
+        guard bucket(of: task, now: now, calendar: calendar) == nil else { return false }
+        let startOfToday = calendar.startOfDay(for: now)
+        guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: startOfToday) else { return false }
+        if let due = task.dueDate, calendar.isDate(due, inSameDayAs: tomorrow) { return true }
+        if let start = task.startDate, calendar.isDate(start, inSameDayAs: tomorrow) { return true }
+        return false
+    }
+
+    /// Groups for the task center. Open groups use `include` (default: active open tasks);
+    /// completed today is every non-deleted task completed today, whatever its dates.
+    public static func taskCenter<T: TaskRecord>(
+        _ tasks: some Sequence<T>,
+        now: Date,
+        calendar: Calendar = .current,
+        include: (T) -> Bool = { $0.isActiveOpen }
+    ) -> TaskCenterGroups<T> {
+        let all = Array(tasks)
+        let todayGroups = groups(all, now: now, calendar: calendar, include: include)
+        let tomorrow = all
+            .filter { include($0) && isTomorrow($0, now: now, calendar: calendar) }
+            .sorted { a, b in
+                switch (a.dueDate, b.dueDate) {
+                case let (x?, y?) where x != y: x < y
+                case (_?, nil): true
+                case (nil, _?): false
+                default: a.sortOrder < b.sortOrder
+                }
+            }
+        let completed = TaskQueries.completedTasks(all).filter { task in
+            guard let done = task.completedAt else { return false }
+            return calendar.isDate(done, inSameDayAs: now)
+        }
+        return TaskCenterGroups(
+            overdue: todayGroups.overdue,
+            today: todayGroups.today,
+            tomorrow: tomorrow,
+            completedToday: completed
+        )
+    }
+}

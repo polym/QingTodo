@@ -35,6 +35,9 @@ public enum ColorTokens {
         public static let textPrimary: UInt32 = 0x1C1C1C
         /// Spec suggests 0x6B7068 in section 9.
         public static let textSecondary: UInt32 = 0x6B7068
+        /// Soft "overdue" badge in the task center: warm, not red.
+        public static let overdueBadgeText: UInt32 = 0x7A5418
+        public static let overdueBadgeFill: UInt32 = 0xF5E9D6
     }
 
     public enum Dark {
@@ -44,5 +47,7 @@ public enum ColorTokens {
         public static let brandTint: UInt32 = 0x34442D
         public static let textPrimary: UInt32 = 0xF2F2F2
         public static let textSecondary: UInt32 = 0xA3A89F
+        public static let overdueBadgeText: UInt32 = 0xE8C48A
+        public static let overdueBadgeFill: UInt32 = 0x3A2E1C
     }
 }

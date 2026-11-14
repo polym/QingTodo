@@ -124,6 +124,9 @@ struct TaskRow: View {
     let onOpen: () -> Void
     /// Set on pages where open tasks can show their subtasks under the row.
     var onToggleExpanded: (() -> Void)?
+    /// Task center style: no list name or date, only an "overdue" badge when `isOverdue`.
+    var isCompact = false
+    var isOverdue = false
 
     private var progress: SubtaskProgress { SubtaskRules.progress(task.subtasks ?? []) }
     /// Kept during the completion fade so the row's layout does not jump before it leaves.
@@ -157,7 +160,7 @@ struct TaskRow: View {
                         Text(task.title)
                             .strikethrough(done)
                             .foregroundStyle(done ? .secondary : .primary)
-                        if let listName {
+                        if let listName, !isCompact {
                             Text(listName)
                                 .font(.caption)
                                 .foregroundStyle(Color.textSecondary)
@@ -170,7 +173,9 @@ struct TaskRow: View {
                             .font(.footnote.monospacedDigit())
                             .foregroundStyle(progress.isComplete ? Color.accentColor : Color.textSecondary)
                     }
-                    if let due = task.dueDate {
+                    if isCompact {
+                        if isOverdue { OverdueBadge() }
+                    } else if let due = task.dueDate {
                         Text(due, format: .dateTime.month().day())
                             .font(.footnote)
                             .foregroundStyle(!done && due < Calendar.current.startOfDay(for: .now) ? Color.red : Color.textSecondary)
@@ -210,8 +215,12 @@ struct TaskRow: View {
     private var accessibilityDetails: String {
         var parts: [String] = []
         if task.status == .completed { parts.append("已完成") }
-        if let listName { parts.append(listName) }
-        if let due = task.dueDate { parts.append("截止 \(due.formatted(.dateTime.month().day()))") }
+        if isCompact {
+            if isOverdue { parts.append("逾期") }
+        } else {
+            if let listName { parts.append(listName) }
+            if let due = task.dueDate { parts.append("截止 \(due.formatted(.dateTime.month().day()))") }
+        }
         if progress.isShown { parts.append(progress.accessibilityText) }
         if task.priority != .none { parts.append("优先级\(task.priority.title)") }
         return parts.joined(separator: "，")
@@ -224,6 +233,19 @@ struct TaskRow: View {
         case .medium: .orange
         case .high: .red
         }
+    }
+}
+
+/// Soft badge for overdue tasks in the task center: warm color, no day count.
+struct OverdueBadge: View {
+    var body: some View {
+        Text("逾期")
+            .font(.caption.weight(.medium))
+            .foregroundStyle(Color.overdueBadgeText)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 2)
+            .background(Color.overdueBadgeFill, in: RoundedRectangle(cornerRadius: 6))
+            .accessibilityHidden(true)
     }
 }
 

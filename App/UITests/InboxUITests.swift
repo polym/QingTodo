@@ -54,6 +54,7 @@ final class InboxUITests: XCTestCase {
 
     @MainActor
     func testQuickAddCompleteAndUndo() {
+        openDrawerRow("收集箱")
         addTasks("买牛奶", "交水费")
         XCTAssertTrue(task("买牛奶").waitForExistence(timeout: 2))
         XCTAssertTrue(task("交水费").exists)
@@ -68,6 +69,7 @@ final class InboxUITests: XCTestCase {
 
     @MainActor
     func testEditTitleInDetailAndSwipeToDelete() {
+        openDrawerRow("收集箱")
         addTasks("买牛奶")
         task("买牛奶").tap()
 
@@ -86,9 +88,9 @@ final class InboxUITests: XCTestCase {
     }
 
     @MainActor
-    func testTaskAddedFromTodayAppearsInTodayAndInbox() {
-        openDrawerRow("今天")
-        XCTAssertTrue(app.navigationBars["今天"].waitForExistence(timeout: 2))
+    func testTaskAddedFromTaskCenterAppearsInTaskCenterAndInbox() {
+        // The Tasks tab opens on the task center.
+        XCTAssertTrue(app.navigationBars["任务中心"].waitForExistence(timeout: 2))
 
         addTasks("写周报")
         XCTAssertTrue(task("写周报").waitForExistence(timeout: 2))
@@ -101,6 +103,7 @@ final class InboxUITests: XCTestCase {
 
     @MainActor
     func testDeletedTaskCanBeRestoredFromTrash() {
+        openDrawerRow("收集箱")
         addTasks("交水费")
         task("交水费").swipeLeft()
         app.buttons["删除"].tap()
@@ -118,6 +121,7 @@ final class InboxUITests: XCTestCase {
 
     @MainActor
     func testCompletedGroupCollapsesAndReopens() {
+        openDrawerRow("收集箱")
         addTasks("买牛奶")
         app.buttons["标记为完成"].firstMatch.tap()
 
@@ -126,6 +130,26 @@ final class InboxUITests: XCTestCase {
         // Collapsed by default: the completed task is hidden.
         XCTAssertFalse(app.buttons["completedTaskRow"].exists)
 
+        header.tap()
+        XCTAssertTrue(app.buttons["completedTaskRow"].waitForExistence(timeout: 2))
+
+        app.buttons["标记为未完成"].firstMatch.tap()
+        XCTAssertTrue(task("买牛奶").waitForExistence(timeout: 2))
+        XCTAssertEqual(openCountLabel(), "1 个未完成")
+    }
+
+    @MainActor
+    func testTaskCenterShowsCompletedTodayGroup() {
+        XCTAssertTrue(app.navigationBars["任务中心"].waitForExistence(timeout: 2))
+        addTasks("买牛奶")
+        XCTAssertTrue(task("买牛奶").waitForExistence(timeout: 2))
+        app.buttons["标记为完成"].firstMatch.tap()
+
+        let header = app.buttons["completedHeader"]
+        XCTAssertTrue(header.waitForExistence(timeout: 3), "Completed today header did not appear")
+        XCTAssertEqual(header.label, "今天已完成，1 个")
+        // Collapsed by default.
+        XCTAssertFalse(app.buttons["completedTaskRow"].exists)
         header.tap()
         XCTAssertTrue(app.buttons["completedTaskRow"].waitForExistence(timeout: 2))
 

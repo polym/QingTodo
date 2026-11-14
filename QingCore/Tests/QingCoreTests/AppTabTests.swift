@@ -3,7 +3,7 @@ import Testing
 
 struct AppTabTests {
     @Test func tabsAreInDisplayOrder() {
-        #expect(AppTab.allCases == [.tasks, .calendar, .focus, .habits, .more])
+        #expect(AppTab.allCases == [.calendar, .tasks, .goals, .ideas])
     }
 
     @Test func tasksIsInitialTab() {

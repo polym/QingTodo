@@ -21,6 +21,7 @@ struct Drawer: View {
     @State private var editing: ListEditorTarget?
     @State private var pendingDelete: TaskList?
     @State private var isManaging = false
+    @State private var isSettingsPresented = false
     @State private var dragOffset: CGFloat = 0
 
     var body: some View {
@@ -55,6 +56,9 @@ struct Drawer: View {
         }
         .sheet(isPresented: $isManaging) {
             ManageListsSheet(lists: userLists)
+        }
+        .sheet(isPresented: $isSettingsPresented) {
+            SettingsView()
         }
         .confirmationDialog(
             "删除清单“\(pendingDelete?.name ?? "")”？",
@@ -102,6 +106,16 @@ struct Drawer: View {
                 .padding(.horizontal, 8)
             }
 
+            Divider()
+            Button { isSettingsPresented = true } label: {
+                Label("设置", systemImage: "gearshape")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .accessibilityIdentifier("openSettings")
             Divider()
             HStack {
                 Button("添加清单", systemImage: "plus") { editing = .new }

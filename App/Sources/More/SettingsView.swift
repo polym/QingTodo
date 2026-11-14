@@ -1,7 +1,7 @@
 import QingCore
 import SwiftUI
 
-/// The More tab: appearance, week start, pomodoro durations, notifications, about.
+/// Settings, opened as a sheet from the bottom of the Tasks drawer: appearance, week start, pomodoro durations, notifications, about.
 /// Values are shared through `@AppStorage` keys read by the other tabs.
 struct SettingsView: View {
     @AppStorage("appearance") private var appearance = AppearanceMode.system.rawValue
@@ -10,6 +10,7 @@ struct SettingsView: View {
     @AppStorage("shortBreakMinutes") private var shortBreakMinutes = 5
     @AppStorage("longBreakMinutes") private var longBreakMinutes = 15
     @AppStorage("remindersEnabled") private var remindersEnabled = true
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
@@ -44,8 +45,14 @@ struct SettingsView: View {
                     LabeledContent("版本", value: Self.version)
                 }
             }
-            .navigationTitle("更多")
+            .navigationTitle("设置")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("完成") { dismiss() }
+                        .accessibilityIdentifier("closeSettings")
+                }
+            }
         }
     }
 

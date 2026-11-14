@@ -1,6 +1,6 @@
 import XCTest
 
-/// Smoke tests for the Calendar, Focus, Habits and More tabs.
+/// Smoke tests for the top-level tabs and the Settings entry in the drawer.
 final class ModulesUITests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -26,45 +26,28 @@ final class ModulesUITests: XCTestCase {
 
     @MainActor
     func testEveryTabOpens() {
+        let labels = app.tabBars.buttons.allElementsBoundByIndex.map(\.label)
+        XCTAssertEqual(labels, ["日历", "任务", "目标进度", "闪念"])
+
         openTab("日历")
         XCTAssertTrue(app.buttons["calendarToday"].waitForExistence(timeout: 2))
 
-        openTab("专注")
-        XCTAssertTrue(app.descendants(matching: .any)["focusRemaining"].waitForExistence(timeout: 2))
-        XCTAssertTrue(app.buttons["focusPrimary"].exists)
+        openTab("目标进度")
+        XCTAssertTrue(app.navigationBars["目标进度"].waitForExistence(timeout: 2))
 
-        openTab("习惯")
-        XCTAssertTrue(app.buttons["addHabit"].waitForExistence(timeout: 2))
-
-        openTab("更多")
-        XCTAssertTrue(app.navigationBars["更多"].waitForExistence(timeout: 2))
+        openTab("闪念")
+        XCTAssertTrue(app.staticTexts["闪念即将推出"].waitForExistence(timeout: 2))
     }
 
     @MainActor
-    func testAddHabitAndCheckInToday() {
-        openTab("习惯")
-        app.buttons["addHabit"].tap()
-
-        let name = app.textFields["habitNameField"]
-        XCTAssertTrue(name.waitForExistence(timeout: 2), "Habit name field not found")
-        name.typeText("早起")
-        app.buttons["saveHabit"].tap()
-
-        let check = app.buttons["今天打卡"]
-        XCTAssertTrue(check.waitForExistence(timeout: 2), "Check-in button not found")
-        check.tap()
-        XCTAssertTrue(app.buttons["取消今天的打卡"].waitForExistence(timeout: 2))
-        XCTAssertEqual(app.buttons["habitRow"].value as? String, "连续 1 天")
-    }
-
-    @MainActor
-    func testStartAndAbandonFocus() {
-        openTab("专注")
-        let primary = app.buttons["focusPrimary"]
-        XCTAssertTrue(primary.waitForExistence(timeout: 2))
-        primary.tap()
-        XCTAssertTrue(app.buttons["abandonFocus"].waitForExistence(timeout: 2), "Timer did not start")
-        app.buttons["abandonFocus"].tap()
-        XCTAssertFalse(app.buttons["abandonFocus"].waitForExistence(timeout: 1))
+    func testSettingsOpensFromDrawer() {
+        openTab("任务")
+        app.buttons["openDrawer"].tap()
+        let settings = app.buttons["openSettings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 2), "Settings entry not found in drawer")
+        settings.tap()
+        XCTAssertTrue(app.navigationBars["设置"].waitForExistence(timeout: 2))
+        app.buttons["closeSettings"].tap()
+        XCTAssertFalse(app.navigationBars["设置"].waitForExistence(timeout: 1))
     }
 }

@@ -1,6 +1,6 @@
 # Backlog
 
-需求：[docs/spec.md](docs/spec.md)、[docs/spec-modules.md](docs/spec-modules.md)。决策：[docs/adr/](docs/adr/)。
+需求：[docs/spec.md](docs/spec.md)、[docs/spec-modules.md](docs/spec-modules.md)、[docs/spec-goal-progress.md](docs/spec-goal-progress.md)。决策：[docs/adr/](docs/adr/)。
 
 ## 工作约定（loop 每轮遵守）
 
@@ -29,6 +29,15 @@
 - [x] 14 设置：外观、一周起始日、番茄钟时长、通知开关、关于
 - [x] 15 视觉与无障碍打磨：对照 spec 第 8、9 节，动态字体、VoiceOver 标签、深色模式
 - [x] 16 子任务：轻量检查项、详情页增删改排序与勾选、任务行进度与展开、随父任务进垃圾桶（[docs/spec-subtasks.md](docs/spec-subtasks.md)）
+
+切片 17 到 22 的需求与交互见 [docs/spec-goal-progress.md](docs/spec-goal-progress.md)，原型见 [docs/prototype-goal-progress.html](docs/prototype-goal-progress.html)。
+
+- [x] 17 导航调整：底部 Tab 改为日历、任务、目标进度、闪念（默认任务）；闪念占位页；设置移到抽屉底部；移除专注和习惯入口，保留其数据和代码
+- [ ] 18 任务中心：替换「今天」成为任务 Tab 默认首页；今天（含逾期，逾期在前带「逾期」徽章）、明天、今天已完成三组；精简行（不显示清单名和日期）；Quick Add 默认今天；空状态；更新 ADR 0004
+- [ ] 19 目标模型与目标列表：TaskItem 的 kind、goalType、goalTarget 等字段；隐藏的「目标」清单；新建目标 sheet（类型创建后锁定）；目标列表行与已完成分组；目标不进清单计数、任务中心和专注关联任务
+- [ ] 20 计数型打卡：GoalCheckIn 模型；打卡面板（默认上次数量）；每次打卡生成已完成任务「目标名 +数量」；打卡与生成任务双向联动和撤销 Toast；详情页倒序记录；修改总数
+- [ ] 21 清单型目标：复用 Subtask 作为检查项；全部勾完时的提示条；手动完成目标生成同名已完成任务，恢复时删除，取消勾选该任务时目标恢复；完成后检查项只读
+- [ ] 22 目标详情菜单与删除：「···」菜单（改名、改总数、完成/恢复、删除）；删除目标时保留已生成任务并清空关联；生成任务只读，点击跳转目标详情
 
 ## 暂不做
 

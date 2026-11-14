@@ -19,11 +19,10 @@ struct RootView: View {
     @ViewBuilder
     private func content(for tab: AppTab) -> some View {
         switch tab {
-        case .tasks: TasksTab()
         case .calendar: CalendarTab()
-        case .focus: FocusTab()
-        case .habits: HabitsTab()
-        case .more: SettingsView()
+        case .tasks: TasksTab()
+        case .goals: GoalsTab()
+        case .ideas: IdeasTab()
         }
     }
 }
@@ -31,21 +30,19 @@ struct RootView: View {
 extension AppTab {
     var title: String {
         switch self {
-        case .tasks: "任务"
         case .calendar: "日历"
-        case .focus: "专注"
-        case .habits: "习惯"
-        case .more: "更多"
+        case .tasks: "任务"
+        case .goals: "目标进度"
+        case .ideas: "闪念"
         }
     }
 
     var systemImage: String {
         switch self {
-        case .tasks: "checkmark.square"
         case .calendar: "calendar"
-        case .focus: "timer"
-        case .habits: "circle.dashed"
-        case .more: "ellipsis"
+        case .tasks: "checkmark.square"
+        case .goals: "target"
+        case .ideas: "lightbulb"
         }
     }
 }

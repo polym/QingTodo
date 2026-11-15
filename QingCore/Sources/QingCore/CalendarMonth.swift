@@ -27,67 +27,18 @@ public enum CalendarMonth {
         return Array(symbols[shift...] + symbols[..<shift])
     }
 
+    /// The seven days of the week containing `date`, starting on `firstWeekday`
+    /// (1 = Sunday, 2 = Monday). Each day is its start of day.
+    public static func week(containing date: Date, firstWeekday: Int, calendar: Calendar = .current) -> [Date] {
+        let day = calendar.startOfDay(for: date)
+        let offset = (calendar.component(.weekday, from: day) - firstWeekday + 7) % 7
+        guard let start = calendar.date(byAdding: .day, value: -offset, to: day) else { return [] }
+        return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
+    }
+
     /// First day of the month `value` months away from the month containing `date`.
     public static func month(byAdding value: Int, to date: Date, calendar: Calendar = .current) -> Date? {
         guard let start = calendar.dateInterval(of: .month, for: date)?.start else { return nil }
         return calendar.date(byAdding: .month, value: value, to: start)
-    }
-}
-
-public enum DayMarker: Sendable {
-    case none
-    /// Has tasks due that day.
-    case normal
-    /// Has an open task due on a day before today.
-    case overdue
-}
-
-public struct DayTasks<T: TaskRecord> {
-    public let open: [T]
-    public let completed: [T]
-}
-
-/// Per-day task queries for the Calendar tab. Tasks are placed by due date.
-public enum CalendarDay {
-    /// Shown on the calendar: not deleted and not won't-do.
-    static func isShown(_ task: some TaskRecord) -> Bool {
-        task.deletedAt == nil && task.status != .wontDo && task.dueDate != nil
-    }
-
-    public static func tasks<T: TaskRecord>(on day: Date, from tasks: some Sequence<T>, calendar: Calendar = .current) -> DayTasks<T> {
-        let onDay = tasks.filter { task in
-            guard isShown(task), let due = task.dueDate else { return false }
-            return calendar.isDate(due, inSameDayAs: day)
-        }
-        return DayTasks(
-            open: onDay.filter { $0.status == .open }.sorted { $0.sortOrder < $1.sortOrder },
-            completed: TaskQueries.completedTasks(onDay)
-        )
-    }
-
-    public static func marker(for day: Date, tasks: some Sequence<some TaskRecord>, now: Date, calendar: Calendar = .current) -> DayMarker {
-        markers(in: [day], tasks: tasks, now: now, calendar: calendar)[calendar.startOfDay(for: day)] ?? .none
-    }
-
-    /// Markers for the given days, keyed by start of day. Days without tasks are omitted.
-    public static func markers(
-        in days: some Sequence<Date>,
-        tasks: some Sequence<some TaskRecord>,
-        now: Date,
-        calendar: Calendar = .current
-    ) -> [Date: DayMarker] {
-        let today = calendar.startOfDay(for: now)
-        var byDay: [Date: DayMarker] = [:]
-        for task in tasks where isShown(task) {
-            guard let due = task.dueDate else { continue }
-            let day = calendar.startOfDay(for: due)
-            if task.status == .open && day < today {
-                byDay[day] = .overdue
-            } else if byDay[day] == nil {
-                byDay[day] = .normal
-            }
-        }
-        let wanted = Set(days.map { calendar.startOfDay(for: $0) })
-        return byDay.filter { wanted.contains($0.key) }
     }
 }

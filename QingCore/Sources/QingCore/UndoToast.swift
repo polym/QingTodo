@@ -4,6 +4,8 @@ import Foundation
 /// is not dismissed by an older one's timer.
 public struct UndoToast: Equatable, Sendable, Identifiable {
     public static let duration: TimeInterval = 3
+    /// While VoiceOver or Switch Control runs (WCAG 2.2.1 asks for at least 10x longer).
+    public static let assistedDuration: TimeInterval = 30
 
     public let id: UUID
     public let message: String

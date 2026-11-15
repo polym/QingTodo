@@ -3,6 +3,7 @@ import SwiftUI
 
 struct RootView: View {
     @State private var selection: AppTab = .initial
+    @State private var taskCenterRequest = 0
     @AppStorage("appearance") private var appearance = AppearanceMode.system.rawValue
 
     var body: some View {
@@ -13,6 +14,11 @@ struct RootView: View {
                     .tag(tab)
             }
         }
+        .environment(\.taskCenterRequest, taskCenterRequest)
+        .environment(\.openTaskCenter, OpenTaskCenterAction {
+            selection = .tasks
+            taskCenterRequest += 1
+        })
         .preferredColorScheme(AppearanceMode(storedValue: appearance).colorScheme)
     }
 

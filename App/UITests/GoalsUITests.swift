@@ -82,7 +82,9 @@ final class GoalsUITests: XCTestCase {
         let field = app.textFields["checkInAmountField"]
         XCTAssertTrue(field.waitForExistence(timeout: 2), "Check-in sheet did not open")
         XCTAssertEqual(field.value as? String, expected)
-        field.tap()
+        // Tap the trailing edge so the cursor lands after the pre-filled amount on every
+        // screen width; a centered tap can put it before the digits.
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4) + amount)
         app.buttons["confirmCheckIn"].tap()
         XCTAssertFalse(field.waitForExistence(timeout: 2) && field.isHittable)

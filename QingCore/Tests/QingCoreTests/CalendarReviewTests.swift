@@ -83,6 +83,56 @@ struct CalendarReviewTests {
         #expect(CalendarReview.dueOpenCount(on: at(15), from: [due, startedOnly, doneTask, trashed, goal, otherDay], calendar: calendar) == 1)
     }
 
+    func planned(_ title: String, due: Date, priority: TaskPriority = .none, order: Int = 0) -> FakeTask {
+        let t = FakeTask(.open, sortOrder: order)
+        t.title = title
+        t.dueDate = due
+        t.priority = priority
+        return t
+    }
+
+    @Test func plannedListsOpenTasksDueOnAFutureDayByPriorityThenOrder() {
+        let today = at(15)
+        let low = planned("低", due: at(18, 9), priority: .low, order: 0)
+        let high = planned("高", due: at(18), priority: .high, order: 5)
+        let plainFirst = planned("先", due: at(18), order: 1)
+        let plainSecond = planned("后", due: at(18), order: 2)
+        let result = CalendarReview.planned(on: at(18), from: [plainSecond, low, plainFirst, high], today: today, calendar: calendar)
+        #expect(result.map(\.title) == ["高", "低", "先", "后"])
+    }
+
+    @Test func plannedIsEmptyForTodayAndPastDays() {
+        let today = at(15)
+        let dueToday = planned("今天", due: at(15, 18))
+        let overdue = planned("过去", due: at(12))
+        let tasks = [dueToday, overdue]
+        #expect(CalendarReview.planned(on: at(15), from: tasks, today: today, calendar: calendar).isEmpty)
+        #expect(CalendarReview.planned(on: at(12), from: tasks, today: today, calendar: calendar).isEmpty)
+    }
+
+    @Test func plannedLeavesOutDoneDeletedAndGoals() {
+        let today = at(15)
+        let doneTask = done(at(15, 9))
+        doneTask.dueDate = at(18)
+        let trashed = planned("删", due: at(18))
+        trashed.deletedAt = at(15)
+        let goal = planned("目标", due: at(18))
+        goal.isGoal = true
+        let kept = planned("留", due: at(18))
+        let result = CalendarReview.planned(on: at(18), from: [doneTask, trashed, goal, kept], today: today, calendar: calendar)
+        #expect(result.map(\.title) == ["留"])
+    }
+
+    @Test func plannedCountsMarkOnlyFutureDays() {
+        let today = at(15)
+        let tasks = [
+            planned("a", due: at(18, 9)), planned("b", due: at(18, 20)), planned("c", due: at(20)),
+            planned("今天", due: at(15)), planned("过去", due: at(10)),
+        ]
+        let counts = CalendarReview.plannedCounts(from: tasks, today: today, calendar: calendar)
+        #expect(counts == [at(18): 2, at(20): 1])
+    }
+
     @Test func summaryOrdersByCountThenListOrderThenInboxWithGoalsLast() {
         let groups: [SummaryGroup] = [
             .goals, .goals, .goals,

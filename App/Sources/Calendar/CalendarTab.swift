@@ -33,9 +33,11 @@ struct CalendarTab: View {
 
     var body: some View {
         let counts = CalendarReview.counts(from: tasks, calendar: calendar)
+        let plannedCounts = CalendarReview.plannedCounts(from: tasks, today: today, calendar: calendar)
         NavigationStack(path: $path) {
             MonthView(
                 counts: counts,
+                plannedCounts: plannedCounts,
                 earliest: tasks.lazy.filter { CalendarReview.isRecorded($0) }.compactMap(\.completedAt).min(),
                 today: today,
                 selectedDay: selectedDay,
@@ -57,6 +59,7 @@ struct CalendarTab: View {
                         selectedDay: $selectedDay,
                         tasks: tasks,
                         counts: counts,
+                        plannedCounts: plannedCounts,
                         today: today,
                         firstWeekday: firstWeekday,
                         feedback: feedback,
@@ -111,6 +114,7 @@ struct CalendarTab: View {
 /// Continuous months of heat cells. Only for jumping to a day; it has no selection.
 private struct MonthView: View {
     let counts: [Date: Int]
+    let plannedCounts: [Date: Int]
     let earliest: Date?
     let today: Date
     let selectedDay: Date
@@ -129,7 +133,7 @@ private struct MonthView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 20) {
                     ForEach(months, id: \.self) { month in
-                        MonthSection(month: month, counts: counts, today: today, firstWeekday: firstWeekday, onSelect: onSelect)
+                        MonthSection(month: month, counts: counts, plannedCounts: plannedCounts, today: today, firstWeekday: firstWeekday, onSelect: onSelect)
                             .id(month)
                             .onAppear { setVisible(month, true) }
                             .onDisappear { setVisible(month, false) }
@@ -169,6 +173,7 @@ private struct MonthView: View {
 private struct MonthSection: View {
     let month: Date
     let counts: [Date: Int]
+    let plannedCounts: [Date: Int]
     let today: Date
     let firstWeekday: Int
     let onSelect: (Date) -> Void
@@ -232,11 +237,12 @@ private struct MonthSection: View {
 
     private func cell(_ day: Date) -> some View {
         let count = counts[day] ?? 0
+        let planned = plannedCounts[day] ?? 0
         let isFuture = day > today
         let isToday = day == today
         return Button { onSelect(day) } label: {
             VStack(spacing: 2) {
-                HeatCell(day: day, count: count, isFuture: isFuture, size: 40)
+                HeatCell(day: day, count: count, isFuture: isFuture, plannedCount: planned, size: 40)
                 TodayDot(visible: isToday)
             }
             .frame(maxWidth: .infinity, minHeight: 48)
@@ -244,10 +250,10 @@ private struct MonthSection: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(DayAccessibility.label(day, isToday: isToday))
-        .accessibilityValue(DayAccessibility.value(count: count, isFuture: isFuture))
+        .accessibilityValue(DayAccessibility.value(count: count, isFuture: isFuture, plannedCount: planned))
         .accessibilityHint("打开这一天")
         .accessibilityShowsLargeContentViewer {
-            Text(DayAccessibility.largeContent(day, count: count, isFuture: isFuture))
+            Text(DayAccessibility.largeContent(day, count: count, isFuture: isFuture, plannedCount: planned))
         }
         .accessibilityIdentifier("monthDay")
     }

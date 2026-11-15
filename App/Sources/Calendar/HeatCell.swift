@@ -8,6 +8,8 @@ struct HeatCell: View {
     let count: Int
     var isSelected = false
     var isFuture = false
+    /// Open tasks due on this (future) day; shown as a small dot inside the cell.
+    var plannedCount = 0
     var size: CGFloat = 36
 
     @Environment(\.colorScheme) private var colorScheme
@@ -35,6 +37,15 @@ struct HeatCell: View {
         .frame(width: size, height: size)
         .background(shape.fill(fill))
         .overlay(shape.strokeBorder(strokeColor, lineWidth: strokeWidth))
+        .overlay(alignment: .bottom) {
+            if isFuture && plannedCount > 0 {
+                Circle()
+                    .fill(Color.textSecondary)
+                    .frame(width: 4, height: 4)
+                    .padding(.bottom, 4)
+                    .accessibilityHidden(true)
+            }
+        }
         .overlay {
             if isSelected && showsRing {
                 shape.inset(by: -3.5).stroke(Color.brand, lineWidth: 1.5)
@@ -73,14 +84,15 @@ enum DayAccessibility {
         return isToday ? "今天，\(title)" : title
     }
 
-    static func value(count: Int, isFuture: Bool) -> String {
-        if isFuture { return "还没到" }
+    static func value(count: Int, isFuture: Bool, plannedCount: Int = 0) -> String {
+        if isFuture { return plannedCount > 0 ? "已安排 \(plannedCount) 项" : "还没到" }
         return count == 0 ? "没有完成记录" : "完成 \(count) 件事"
     }
 
-    static func largeContent(_ day: Date, count: Int, isFuture: Bool) -> String {
+    static func largeContent(_ day: Date, count: Int, isFuture: Bool, plannedCount: Int = 0) -> String {
         let date = day.formatted(.dateTime.day().weekday(.wide))
-        return isFuture ? date : "\(date) · 完成 \(count) 件"
+        if isFuture { return plannedCount > 0 ? "\(date) · 已安排 \(plannedCount) 项" : date }
+        return "\(date) · 完成 \(count) 件"
     }
 }
 

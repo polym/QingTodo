@@ -6,6 +6,8 @@ import SwiftUI
 struct WeekStrip: View {
     let selectedDay: Date
     let counts: [Date: Int]
+    /// Open tasks per future day, for the planned dots.
+    let plannedCounts: [Date: Int]
     let today: Date
     let firstWeekday: Int
     /// Selects a day; the day page slides in from the side it lies on.
@@ -51,6 +53,7 @@ struct WeekStrip: View {
         let isToday = calendar.isDate(day, inSameDayAs: today)
         let isFuture = day > today
         let count = counts[day] ?? 0
+        let planned = plannedCounts[day] ?? 0
         return VStack(spacing: 4) {
             Text(symbol)
                 .font(.caption2)
@@ -59,19 +62,19 @@ struct WeekStrip: View {
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .accessibilityHidden(true)
             Button { onSelect(day) } label: {
-                HeatCell(day: day, count: count, isSelected: isSelected, isFuture: isFuture)
+                HeatCell(day: day, count: count, isSelected: isSelected, isFuture: isFuture, plannedCount: planned)
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .sensoryFeedback(.selection, trigger: isSelected) { _, selected in selected }
             .accessibilityLabel(DayAccessibility.label(day, isToday: isToday))
-            .accessibilityValue(DayAccessibility.value(count: count, isFuture: isFuture))
+            .accessibilityValue(DayAccessibility.value(count: count, isFuture: isFuture, plannedCount: planned))
             .accessibilityAddTraits(isSelected ? .isSelected : [])
             .accessibilityAction(named: "上一周") { shiftWeek(-1) }
             .accessibilityAction(named: "下一周") { shiftWeek(1) }
             .accessibilityShowsLargeContentViewer {
-                Text(DayAccessibility.largeContent(day, count: count, isFuture: isFuture))
+                Text(DayAccessibility.largeContent(day, count: count, isFuture: isFuture, plannedCount: planned))
             }
             .accessibilityIdentifier("weekDay")
             TodayDot(visible: isToday)

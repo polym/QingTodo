@@ -38,6 +38,12 @@ public enum ColorTokens {
         /// Soft "overdue" badge in the task center: warm, not red.
         public static let overdueBadgeText: UInt32 = 0x7A5418
         public static let overdueBadgeFill: UInt32 = 0xF5E9D6
+        /// Calendar "today" tag text on `brandTint`; `brand` there is only 4.08:1.
+        public static let brandDeep: UInt32 = 0x3F5C35
+        /// Calendar heat fills for `HeatLevel.low ... .top`. Day numbers on them use `textPrimary`.
+        public static let heat: [UInt32] = [0xE3EEDC, 0xC5DBB8, 0x9DC088, 0x6E9A5C]
+        /// Fill of a selected day with nothing completed, so the selection circle shows.
+        public static let heatEmptySelected: UInt32 = 0xE3E7DF
     }
 
     public enum Dark {
@@ -49,5 +55,15 @@ public enum ColorTokens {
         public static let textSecondary: UInt32 = 0xA3A89F
         public static let overdueBadgeText: UInt32 = 0xE8C48A
         public static let overdueBadgeFill: UInt32 = 0x3A2E1C
+        /// Heat fills get brighter with more done. The two lighter ones take `textPrimary`.
+        public static let heat: [UInt32] = [0x2A3826, 0x3E5735, 0x6E9A5C, 0x9CC28C]
+        public static let heatEmptySelected: UInt32 = 0x2A2E28
+        /// Day number color on the two brightest dark heat fills.
+        public static let heatInkDark: UInt32 = 0x121411
+
+        /// Number color for a dark heat fill index (0 = low ... 3 = top).
+        public static func heatInk(level index: Int) -> UInt32 {
+            index >= 2 ? heatInkDark : textPrimary
+        }
     }
 }

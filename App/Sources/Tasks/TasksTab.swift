@@ -15,6 +15,7 @@ enum SystemPage: Hashable, Identifiable {
 struct TasksTab: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.modelContext) private var context
+    @Environment(\.taskCenterRequest) private var taskCenterRequest
 
     @Query(filter: #Predicate<TaskList> { $0.deletedAt == nil }, sort: \TaskList.sortOrder)
     private var lists: [TaskList]
@@ -64,6 +65,10 @@ struct TasksTab: View {
             guard phase == .active else { return }
             now = .now
             try? TaskStore.purgeExpired(in: context)
+        }
+        .onChange(of: taskCenterRequest) {
+            systemPage = nil
+            page = .taskCenter
         }
         .task { try? TaskStore.purgeExpired(in: context) }
         .task(id: reminderKey) {

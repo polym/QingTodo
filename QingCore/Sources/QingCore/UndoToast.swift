@@ -6,6 +6,8 @@ public struct UndoToast: Equatable, Sendable, Identifiable {
     public static let duration: TimeInterval = 3
     /// Leave hints have no action and go away sooner.
     public static let hintDuration: TimeInterval = 2
+    /// While VoiceOver or Switch Control runs (WCAG 2.2.1 asks for at least 10x longer).
+    public static let assistedDuration: TimeInterval = 30
 
     public let id: UUID
     public let message: String

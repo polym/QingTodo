@@ -51,3 +51,40 @@ struct PressScaleStyle: ButtonStyle {
             .animation(.spring(response: 0.25, dampingFraction: 0.6), value: configuration.isPressed)
     }
 }
+
+// MARK: Calendar heat colors (DESIGN.md of the calendar review spec)
+
+extension Color {
+    /// Fill for a heat level; clear for `.none`.
+    static func heatFill(_ level: HeatLevel) -> Color {
+        guard level != .none else { return .clear }
+        let i = level.rawValue - 1
+        return Color(light: ColorTokens.Light.heat[i], dark: ColorTokens.Dark.heat[i])
+    }
+
+    /// Day number color on a heat fill (or on the empty-selected fill / no fill).
+    static func heatInk(_ level: HeatLevel) -> Color {
+        guard level != .none else { return Color(light: ColorTokens.Light.textPrimary, dark: ColorTokens.Dark.textPrimary) }
+        return Color(light: ColorTokens.Light.textPrimary, dark: ColorTokens.Dark.heatInk(level: level.rawValue - 1))
+    }
+
+    static let heatEmptySelected = Color(light: ColorTokens.Light.heatEmptySelected, dark: ColorTokens.Dark.heatEmptySelected)
+    /// Thin outline on the lightest level so it stands apart from "nothing done".
+    static let heatLowStroke = Color(red: 79 / 255, green: 114 / 255, blue: 67 / 255).opacity(0.25)
+    static let brand = Color(light: ColorTokens.Light.brand, dark: ColorTokens.Dark.brand)
+    /// "Today" tag text on `brandTint`.
+    static let todayTagText = Color(light: ColorTokens.Light.brandDeep, dark: ColorTokens.Dark.brand)
+    static let stripBackground = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 30 / 255, green: 33 / 255, blue: 28 / 255, alpha: 0.6)
+            : UIColor(red: 248 / 255, green: 250 / 255, blue: 246 / 255, alpha: 0.6)
+    })
+
+    /// Light-mode shadow under the selected circle, stronger on deeper levels.
+    static func heatSelectionShadow(_ level: HeatLevel) -> Color {
+        let alpha: [Double] = [0.12, 0.28, 0.30, 0.35, 0.45]
+        return level == .none
+            ? Color.black.opacity(alpha[0])
+            : Color(red: 79 / 255, green: 114 / 255, blue: 67 / 255).opacity(alpha[level.rawValue])
+    }
+}

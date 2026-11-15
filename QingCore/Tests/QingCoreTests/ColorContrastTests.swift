@@ -46,4 +46,26 @@ struct ColorContrastTests {
         #expect(ColorContrast.ratio(L.overdueBadgeText, L.overdueBadgeFill) >= ColorContrast.textAA)
         #expect(ColorContrast.ratio(D.overdueBadgeText, D.overdueBadgeFill) >= ColorContrast.textAA)
     }
+
+    @Test func heatNumbersMeetAA() {
+        for fill in L.heat + [L.heatEmptySelected] {
+            #expect(ColorContrast.ratio(L.textPrimary, fill) >= ColorContrast.textAA)
+        }
+        for (index, fill) in D.heat.enumerated() {
+            #expect(ColorContrast.ratio(D.heatInk(level: index), fill) >= ColorContrast.textAA)
+        }
+        #expect(ColorContrast.ratio(D.textPrimary, D.heatEmptySelected) >= ColorContrast.textAA)
+    }
+
+    @Test func todayTagTextMeetsAA() {
+        #expect(ColorContrast.ratio(L.brand, L.brandTint) < ColorContrast.textAA)
+        #expect(ColorContrast.ratio(L.brandDeep, L.brandTint) >= ColorContrast.textAA)
+        #expect(ColorContrast.ratio(D.brand, D.brandTint) >= ColorContrast.textAA)
+    }
+
+    @Test func selectionRingMeetsGraphicAA() {
+        // The selection ring is drawn in the brand color on the page background.
+        #expect(ColorContrast.ratio(L.brand, L.pageBottom) >= ColorContrast.graphicAA)
+        #expect(ColorContrast.ratio(D.brand, D.page) >= ColorContrast.graphicAA)
+    }
 }

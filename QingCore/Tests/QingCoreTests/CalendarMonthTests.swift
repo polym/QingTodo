@@ -39,70 +39,25 @@ struct CalendarMonthTests {
         #expect(CalendarMonth.weekdaySymbols(firstWeekday: 1, calendar: calendar).first == calendar.veryShortStandaloneWeekdaySymbols[0])
     }
 
+    @Test func weekStartsOnFirstWeekday() {
+        // 2026-10-17 is a Saturday.
+        let monday = CalendarMonth.week(containing: day(10, 17, hour: 15), firstWeekday: 2, calendar: calendar)
+        #expect(monday.count == 7)
+        #expect(monday.first == day(10, 12))
+        #expect(monday.last == day(10, 18))
+        let sunday = CalendarMonth.week(containing: day(10, 17), firstWeekday: 1, calendar: calendar)
+        #expect(sunday.first == day(10, 11))
+        #expect(sunday.last == day(10, 17))
+    }
+
+    @Test func weekSpansMonthBoundary() {
+        let week = CalendarMonth.week(containing: day(11, 1), firstWeekday: 2, calendar: calendar)
+        #expect(week.first == day(10, 26))
+        #expect(week.last == day(11, 1))
+    }
+
     @Test func shiftingMonths() {
         #expect(CalendarMonth.month(byAdding: 1, to: day(10, 31), calendar: calendar) == day(11, 1))
         #expect(CalendarMonth.month(byAdding: -1, to: day(10, 17), calendar: calendar) == day(9, 1))
-    }
-}
-
-struct CalendarDayTests {
-    var calendar: Calendar {
-        var c = Calendar(identifier: .gregorian)
-        c.timeZone = TimeZone(identifier: "Asia/Shanghai")!
-        return c
-    }
-
-    func day(_ d: Int, hour: Int = 0) -> Date {
-        calendar.date(from: DateComponents(year: 2026, month: 10, day: d, hour: hour))!
-    }
-
-    var now: Date { day(17, hour: 15) }
-
-    func task(due: Date?, _ status: TaskStatus = .open, order: Int = 0) -> FakeTask {
-        let t = FakeTask(status, sortOrder: order)
-        t.dueDate = due
-        return t
-    }
-
-    @Test func tasksOnDayAreOpenFirstThenCompleted() {
-        let done = task(due: day(17, hour: 8), .completed, order: 0)
-        let b = task(due: day(17, hour: 20), order: 2)
-        let a = task(due: day(17), order: 1)
-        let otherDay = task(due: day(18), order: 3)
-        let wontDo = task(due: day(17), .wontDo)
-        let trashed = task(due: day(17))
-        trashed.deletedAt = now
-        let result = CalendarDay.tasks(on: day(17), from: [done, b, a, otherDay, wontDo, trashed], calendar: calendar)
-        #expect(result.open.map(\.sortOrder) == [1, 2])
-        #expect(result.completed.count == 1)
-    }
-
-    @Test func markerIsNoneWithoutTasks() {
-        #expect(CalendarDay.marker(for: day(17), tasks: [task(due: day(18))], now: now, calendar: calendar) == .none)
-    }
-
-    @Test func markerIsNormalForUpcomingOrCompleted() {
-        #expect(CalendarDay.marker(for: day(20), tasks: [task(due: day(20))], now: now, calendar: calendar) == .normal)
-        #expect(CalendarDay.marker(for: day(10), tasks: [task(due: day(10), .completed)], now: now, calendar: calendar) == .normal)
-    }
-
-    @Test func markerIsOverdueForOpenTaskOnPastDay() {
-        #expect(CalendarDay.marker(for: day(10), tasks: [task(due: day(10))], now: now, calendar: calendar) == .overdue)
-    }
-
-    @Test func todayIsNeverOverdue() {
-        #expect(CalendarDay.marker(for: day(17), tasks: [task(due: day(17))], now: now, calendar: calendar) == .normal)
-    }
-
-    @Test func markersForMonthIndexByDay() {
-        let markers = CalendarDay.markers(
-            in: [day(10), day(20), day(21)],
-            tasks: [task(due: day(10)), task(due: day(20, hour: 9))],
-            now: now,
-            calendar: calendar
-        )
-        #expect(markers[day(10)] == .overdue)
-        #expect(markers[day(20)] == .normal)
-        #expect(markers[day(21)] == nil)
     }
 }

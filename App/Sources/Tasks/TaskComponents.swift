@@ -1,6 +1,7 @@
 import QingCore
 import SwiftData
 import SwiftUI
+import UIKit
 
 // Building blocks shared by list pages (user lists, Inbox, Today).
 
@@ -54,10 +55,23 @@ final class CompletionFeedback {
         show("已删除目标") { TaskStore.restoreGoal(goal, links: links) }
     }
 
-    /// Puts a finished goal back in progress; undo finishes it again.
+    /// Puts a finished goal back in progress; undo finishes it again at its original
+    /// completion time, so the task it generates goes back to the same day.
     func reopen(_ goal: TaskItem, in context: ModelContext) {
+        let completedAt = goal.completedAt ?? .now
         withAnimation { try? TaskStore.reopenGoal(goal, in: context) }
-        show("目标已恢复为进行中") { try? TaskStore.completeGoal(goal, in: context) }
+        show("目标已恢复为进行中") { try? TaskStore.completeGoal(goal, at: completedAt, in: context) }
+    }
+
+    /// Marks a completed task as not done; undo restores its original completion time.
+    func reopen(_ task: TaskItem) {
+        guard task.status == .completed else { return }
+        let completedAt = task.completedAt
+        withAnimation { task.reopen() }
+        show("已标记为未完成") {
+            task.status = .completed
+            task.completedAt = completedAt
+        }
     }
 
     /// Deletes a check-in from the log together with its generated task (with undo).
@@ -86,10 +100,15 @@ final class CompletionFeedback {
     private func show(_ message: String, undo: @escaping () -> Void) {
         pendingUndo = undo
         withAnimation { toast = UndoToast(message: message, now: .now) }
+        AccessibilityNotification.Announcement("\(message)，可撤销").post()
     }
 
     func dismissWhenExpired(_ shown: UndoToast) async {
-        let remaining = shown.expiresAt.timeIntervalSinceNow
+        // Assistive tech users need longer than the default to reach the undo button.
+        let assisted = UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning
+        let remaining = assisted
+            ? UndoToast.assistedDuration - (UndoToast.duration - shown.expiresAt.timeIntervalSinceNow)
+            : shown.expiresAt.timeIntervalSinceNow
         try? await Task.sleep(for: .seconds(max(remaining, 0)))
         guard !Task.isCancelled, toast?.id == shown.id else { return }
         withAnimation { toast = nil }
@@ -335,6 +354,8 @@ struct ToastView: View {
     let actionTitle: String?
     let action: () -> Void
 
+    @AccessibilityFocusState private var actionFocused: Bool
+
     var body: some View {
         HStack(spacing: 16) {
             Text(message)
@@ -342,8 +363,16 @@ struct ToastView: View {
             if let actionTitle {
                 Button(actionTitle, action: action)
                     .fontWeight(.semibold)
+                    .frame(minWidth: 44, minHeight: 44)
                     .accessibilityIdentifier("undo")
+                    .accessibilityFocused($actionFocused)
             }
+        }
+        .task {
+            // Let a closing sheet finish first, then move VoiceOver to the undo button.
+            guard actionTitle != nil, UIAccessibility.isVoiceOverRunning else { return }
+            try? await Task.sleep(for: .milliseconds(500))
+            actionFocused = true
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 12)

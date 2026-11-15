@@ -83,13 +83,6 @@ struct TaskCenterView: View {
                 .pageBackground()
             }
         }
-        .navigationTitle("任务中心")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                CountBadge(count: TodayQuery.groups(tasks, now: now).count)
-            }
-        }
         .overlay(alignment: .bottomTrailing) {
             AddButton { isQuickAddPresented = true }
                 .padding(20)

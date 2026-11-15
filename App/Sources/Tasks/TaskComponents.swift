@@ -308,21 +308,6 @@ struct OverdueBadge: View {
     }
 }
 
-/// Open-task count shown in the navigation bar; hidden at zero.
-struct CountBadge: View {
-    let count: Int
-
-    var body: some View {
-        if count > 0 {
-            Text("\(count)")
-                .font(.subheadline.monospacedDigit())
-                .foregroundStyle(Color.textSecondary)
-                .accessibilityLabel("\(count) 个未完成")
-                .accessibilityIdentifier("openCount")
-        }
-    }
-}
-
 struct AddButton: View {
     var label = "添加任务"
     var identifier = "addTask"

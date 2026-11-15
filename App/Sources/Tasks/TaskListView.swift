@@ -70,16 +70,6 @@ struct TaskListView: View {
                 .pageBackground()
             }
         }
-        .navigationTitle(list.name)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                CountBadge(count: InboxQuery.openCount(list.tasks ?? []))
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                moreMenu
-            }
-        }
         .overlay(alignment: .bottomTrailing) {
             AddButton { isQuickAddPresented = true }
                 .padding(20)
@@ -102,29 +92,6 @@ struct TaskListView: View {
 
     private func reopen(_ task: TaskItem) {
         withAnimation { task.reopen() }
-    }
-
-    /// Sort mode and completed visibility.
-    private var moreMenu: some View {
-        Menu {
-            Picker("排序方式", selection: Binding(get: { list.sortMode.inboxEffective }, set: { mode in
-                withAnimation { list.sortMode = mode }
-            })) {
-                ForEach(TaskSort.inboxOptions, id: \.self) { Text($0.title).tag($0) }
-            }
-            .pickerStyle(.menu)
-
-            Button(
-                list.hideCompleted ? "显示已完成" : "隐藏已完成",
-                systemImage: list.hideCompleted ? "eye" : "eye.slash"
-            ) {
-                withAnimation { list.hideCompleted.toggle() }
-            }
-        } label: {
-            Image(systemName: "ellipsis.circle")
-        }
-        .accessibilityLabel("更多")
-        .accessibilityIdentifier("listMore")
     }
 }
 

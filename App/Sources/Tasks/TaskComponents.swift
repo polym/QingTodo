@@ -73,7 +73,7 @@ final class CompletionFeedback {
     /// Also read out by VoiceOver.
     func showHint(_ message: String) {
         pendingUndo = nil
-        withAnimation { toast = UndoToast(message: message, now: .now) }
+        withAnimation { toast = UndoToast(message: message, now: .now, duration: UndoToast.hintDuration) }
         AccessibilityNotification.Announcement(message).post()
     }
 
@@ -338,6 +338,7 @@ struct ToastView: View {
     var body: some View {
         HStack(spacing: 16) {
             Text(message)
+                .accessibilityIdentifier(actionTitle == nil ? "leaveHint" : "toastMessage")
             if let actionTitle {
                 Button(actionTitle, action: action)
                     .fontWeight(.semibold)

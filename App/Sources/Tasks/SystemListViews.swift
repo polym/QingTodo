@@ -84,7 +84,7 @@ struct WontDoView: View {
     }
 }
 
-/// Deleted lists and individually deleted tasks. Items are purged after 30 days.
+/// Deleted tasks and habits. Items are purged after 30 days.
 struct TrashView: View {
     @Environment(\.modelContext) private var context
     @Query(filter: #Predicate<TaskItem> { $0.deletedAt != nil })

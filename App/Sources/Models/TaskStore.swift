@@ -246,7 +246,7 @@ enum TaskStore {
         try context.save()
     }
 
-    /// Restores a trashed task. If its list is gone (deleted or missing) it goes to the Inbox.
+    /// Restores a trashed task. A task without a live list goes to the Inbox.
     static func restoreTask(_ task: TaskItem, in context: ModelContext) throws {
         if task.list == nil || task.list?.deletedAt != nil {
             task.list = try ensureInbox(in: context)

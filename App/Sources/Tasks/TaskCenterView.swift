@@ -107,7 +107,11 @@ struct TaskCenterView: View {
         .navigationDestination(item: $detailGoal) { goal in
             GoalDetailView(goal: goal) { feedback.delete(goal: $0, in: context) }
         }
-        .quickDateDialog(for: $dateTarget)
+        .quickDateDialog(for: $dateTarget) { task in
+            if let hint = LeaveHint.message(page: .taskCenter, newDueDate: task.dueDate, now: now) {
+                feedback.showHint(hint)
+            }
+        }
     }
 
     private func rows(_ tasks: [TaskItem], groups: TaskCenterGroups<TaskItem>) -> some View {

@@ -85,7 +85,7 @@ struct Drawer: View {
     private func row(for list: TaskList, fallbackIcon: String) -> some View {
         navRow(
             title: list.name,
-            count: TaskQueries.openCount(list.tasks ?? []),
+            count: InboxQuery.openCount(list.tasks ?? []),
             isSelected: list.id == selectedID,
             action: { onSelect(list) }
         ) {

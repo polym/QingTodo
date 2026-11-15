@@ -1,0 +1,38 @@
+import Foundation
+
+/// The two pages of the Tasks tab.
+public enum TaskPage: Hashable, Sendable {
+    case taskCenter
+    case inbox
+}
+
+/// Message shown when a task leaves the current page because its due date changed.
+public enum LeaveHint {
+    /// The hint for a task on `page` whose due date became `newDueDate`, or nil if the
+    /// task stays on that page.
+    public static func message(page: TaskPage, newDueDate: Date?, now: Date, calendar: Calendar = .current) -> String? {
+        let startOfToday = calendar.startOfDay(for: now)
+        guard let startOfTomorrow = calendar.date(byAdding: .day, value: 1, to: startOfToday),
+              let startOfDayAfter = calendar.date(byAdding: .day, value: 2, to: startOfToday)
+        else { return nil }
+
+        guard let due = newDueDate else {
+            return page == .inbox ? nil : "已移到收集箱"
+        }
+        if due >= startOfDayAfter {
+            return "已安排到 \(dayLabel(due, calendar: calendar))，在日历中查看"
+        }
+        guard page == .inbox else { return nil }
+        return due < startOfTomorrow ? "已安排到今天" : "已安排到明天"
+    }
+
+    /// "11月17日 周二".
+    private static func dayLabel(_ date: Date, calendar: Calendar) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.dateFormat = "M月d日 EEE"
+        return formatter.string(from: date)
+    }
+}

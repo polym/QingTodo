@@ -2,7 +2,7 @@ import QingCore
 import SwiftData
 import SwiftUI
 
-/// A stored list (Inbox or user list): open tasks, then a collapsible "Completed" group.
+/// The Inbox page: tasks without a due date (ADR 0005), then a collapsible "Completed" group.
 struct TaskListView: View {
     @Environment(\.modelContext) private var context
     let list: TaskList
@@ -17,15 +17,15 @@ struct TaskListView: View {
 
     /// Open tasks plus ones still playing their completion animation, in the list's sort mode.
     private var openSection: [TaskItem] {
-        list.sortMode.sorted(
+        list.sortMode.inboxEffective.sorted(
             (list.tasks ?? [])
-                .filter { $0.deletedAt == nil && ($0.status == .open || feedback.fadingIDs.contains($0.id)) }
+                .filter { InboxQuery.isShown($0) && ($0.status == .open || feedback.fadingIDs.contains($0.id)) }
         )
     }
 
     private var completedSection: [TaskItem] {
         guard !list.hideCompleted else { return [] }
-        return TaskQueries.completedTasks(list.tasks ?? []).filter { !feedback.fadingIDs.contains($0.id) }
+        return InboxQuery.completedTasks(list.tasks ?? []).filter { !feedback.fadingIDs.contains($0.id) }
     }
 
     var body: some View {
@@ -74,7 +74,7 @@ struct TaskListView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                CountBadge(count: TaskQueries.openCount(list.tasks ?? []))
+                CountBadge(count: InboxQuery.openCount(list.tasks ?? []))
             }
             ToolbarItem(placement: .topBarTrailing) {
                 moreMenu
@@ -93,7 +93,11 @@ struct TaskListView: View {
         .navigationDestination(item: $detailTask) { task in
             TaskDetailView(task: task)
         }
-        .quickDateDialog(for: $dateTarget)
+        .quickDateDialog(for: $dateTarget) { task in
+            if let hint = LeaveHint.message(page: .inbox, newDueDate: task.dueDate, now: .now) {
+                feedback.showHint(hint)
+            }
+        }
     }
 
     private func reopen(_ task: TaskItem) {
@@ -103,10 +107,10 @@ struct TaskListView: View {
     /// Sort mode and completed visibility.
     private var moreMenu: some View {
         Menu {
-            Picker("排序方式", selection: Binding(get: { list.sortMode }, set: { mode in
+            Picker("排序方式", selection: Binding(get: { list.sortMode.inboxEffective }, set: { mode in
                 withAnimation { list.sortMode = mode }
             })) {
-                ForEach(TaskSort.allCases, id: \.self) { Text($0.title).tag($0) }
+                ForEach(TaskSort.inboxOptions, id: \.self) { Text($0.title).tag($0) }
             }
             .pickerStyle(.menu)
 

@@ -88,7 +88,7 @@ final class InboxUITests: XCTestCase {
     }
 
     @MainActor
-    func testTaskAddedFromTaskCenterAppearsInTaskCenterAndInbox() {
+    func testTaskAddedFromTaskCenterIsNotInInbox() {
         // The Tasks tab opens on the task center.
         XCTAssertTrue(app.navigationBars["任务中心"].waitForExistence(timeout: 2))
 
@@ -96,9 +96,10 @@ final class InboxUITests: XCTestCase {
         XCTAssertTrue(task("写周报").waitForExistence(timeout: 2))
         XCTAssertEqual(openCountLabel(), "1 个未完成")
 
+        // It is due today, so the Inbox (undated tasks only) does not list it (ADR 0005).
         openDrawerRow("收集箱")
         XCTAssertTrue(app.navigationBars["收集箱"].waitForExistence(timeout: 2))
-        XCTAssertTrue(task("写周报").waitForExistence(timeout: 2))
+        XCTAssertFalse(task("写周报").waitForExistence(timeout: 1))
     }
 
     @MainActor

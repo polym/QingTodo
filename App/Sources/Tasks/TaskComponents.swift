@@ -66,6 +66,17 @@ final class CompletionFeedback {
         show("已撤销打卡") { try? TaskStore.restoreCheckIn(checkIn, in: context) }
     }
 
+    /// Whether the current toast offers "undo"; leave hints do not.
+    var canUndo: Bool { pendingUndo != nil }
+
+    /// A message without undo, e.g. where a task went after its due date changed.
+    /// Also read out by VoiceOver.
+    func showHint(_ message: String) {
+        pendingUndo = nil
+        withAnimation { toast = UndoToast(message: message, now: .now) }
+        AccessibilityNotification.Announcement(message).post()
+    }
+
     func undo() {
         withAnimation { pendingUndo?() }
         pendingUndo = nil
@@ -92,7 +103,7 @@ struct UndoToastOverlay: ViewModifier {
     func body(content: Content) -> some View {
         content.overlay(alignment: .bottom) {
             if let toast = feedback.toast {
-                ToastView(message: toast.message, actionTitle: "撤销") { feedback.undo() }
+                ToastView(message: toast.message, actionTitle: feedback.canUndo ? "撤销" : nil) { feedback.undo() }
                     .padding(.bottom, 96)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                     .task(id: toast.id) { await feedback.dismissWhenExpired(toast) }
@@ -142,8 +153,8 @@ extension View {
         }
     }
 
-    /// Due-date presets for the "set date" swipe action.
-    func quickDateDialog(for target: Binding<TaskItem?>) -> some View {
+    /// Due-date presets for the "set date" swipe action. `onSet` runs after the date changed.
+    func quickDateDialog(for target: Binding<TaskItem?>, onSet: @escaping (TaskItem) -> Void = { _ in }) -> some View {
         confirmationDialog(
             "设置截止日期",
             isPresented: Binding(get: { target.wrappedValue != nil }, set: { if !$0 { target.wrappedValue = nil } }),
@@ -151,7 +162,10 @@ extension View {
         ) {
             ForEach(QuickDate.allCases, id: \.self) { preset in
                 Button(preset.title) {
-                    target.wrappedValue?.dueDate = preset.date(relativeTo: .now)
+                    if let task = target.wrappedValue {
+                        task.dueDate = preset.date(relativeTo: .now)
+                        onSet(task)
+                    }
                     target.wrappedValue = nil
                 }
             }
@@ -332,15 +346,18 @@ struct AddButton: View {
 
 struct ToastView: View {
     let message: String
-    let actionTitle: String
+    /// Nil for a plain message without an action.
+    let actionTitle: String?
     let action: () -> Void
 
     var body: some View {
         HStack(spacing: 16) {
             Text(message)
-            Button(actionTitle, action: action)
-                .fontWeight(.semibold)
-                .accessibilityIdentifier("undo")
+            if let actionTitle {
+                Button(actionTitle, action: action)
+                    .fontWeight(.semibold)
+                    .accessibilityIdentifier("undo")
+            }
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 12)

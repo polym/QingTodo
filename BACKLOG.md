@@ -39,6 +39,18 @@
 - [x] 21 清单型目标：复用 Subtask 作为检查项；全部勾完时的提示条；手动完成目标生成同名已完成任务，恢复时删除，取消勾选该任务时目标恢复；完成后检查项只读
 - [x] 22 目标详情菜单与删除：「···」菜单（改名、改总数、完成/恢复、删除）；删除目标时保留已生成任务并清空关联；生成任务只读，点击跳转目标详情
 
+切片 23 到 31 是任务 Tab 改版，视觉规范见 [DESIGN.md](_bmad-output/planning-artifacts/ux-designs/ux-QingTodo-2026-11-15/DESIGN.md)，交互规范见 [EXPERIENCE.md](_bmad-output/planning-artifacts/ux-designs/ux-QingTodo-2026-11-15/EXPERIENCE.md)，原型见 [mockups/task-page.html](_bmad-output/planning-artifacts/ux-designs/ux-QingTodo-2026-11-15/mockups/task-page.html)。规范与原型冲突时以规范为准。
+
+- [x] 23 清单合并与废弃开始日期：`TaskStore.mergeUserListsIntoInbox`，启动时幂等执行（EXPERIENCE.md「数据迁移」7 步：只处理 `kind == user`、先移任务再删清单、垃圾桶任务取消随清单删除标记并保留删除时间、重排 sortOrder）；开始日期迁移（无截止日期时改作截止日期，否则清空），日历详情页去掉「开始日期」；移除添加/管理/编辑/删除清单入口和抽屉里的用户清单分组；`TaskStoreTests` 覆盖全部迁移场景；新增 ADR 0005（取消用户清单、废弃开始日期）
+- [ ] 24 收集箱只放无截止日期任务：QingCore `InboxQuery` + 测试（排除目标、生成任务和已放弃）；收集箱页面过滤与计数；排序菜单去掉「按截止日期」（旧值按「自定义」处理）；离开提示（「已安排到明天」等，同时 VoiceOver 播报）；改写 `testTaskAddedFromTaskCenterAppearsInTaskCenterAndInbox` 为反向断言；ADR 0005 补收集箱定义，更新 ADR 0004
+- [ ] 25 分段切换替换抽屉：`TasksSegment { center, inbox }`；导航栏中间系统分段控件、右侧 ··· 菜单（两页菜单项不同）；已放弃、垃圾桶 push，设置 sheet；两页常驻以保留滚动位置；删除 `Drawer.swift`、`ListEditorSheet`、`ManageListsSheet` 和左边缘手势；UI 测试 helper 改用 EXPERIENCE.md「测试标识符」
+- [ ] 26 颜色 token：DESIGN.md frontmatter 里的全部颜色（浅色和深色）写进 `ColorTokens`；`ColorContrastTests` 覆盖 DESIGN.md 对比度表里的每一组（文字 4.5、图形 3.0）
+- [ ] 27 任务卡样式：`TaskRow` 卡片外观（26pt 圆形复选框、优先级标签、徽章行用 SF Symbol、已完成样式），继续用 `List`（透明行背景、隐藏分隔线、行内边距做间距）；展开子任务的分段卡片；增强对比度描边；辅助功能字号下标签换行；复选框标签改为「完成：标题」
+- [ ] 28 概览卡与空状态：QingCore `TaskCenterSummary` + 测试（剩余 = 逾期 + 今天，已完成不含生成任务）；任务中心和收集箱两种概览卡及 6 种文案；空状态改为只剩概览卡，去掉「轻点 + 添加」；合并为一个辅助功能元素；辅助功能字号改上下排列
+- [ ] 29 底部输入条：`safeAreaInset` 输入条，日期 chip 和优先级 chip（无子任务 chip），连续添加，Return 提交、Esc 收起，收起后保留文字；VoiceOver 播报添加结果；撤销 Toast 移到输入条上方；移除任务 Tab 的 FAB 和 `QuickAddSheet` 用法；`TaskStore.addTask` 增加 priority 参数；改写 `addTasks` 测试 helper
+- [ ] 30 编辑面板（功能）：`RootView` 层的面板和 presenter，盖住导航栏和标签栏；字段即时写入、空标题恢复、面板内图形日历、子任务全部操作；「完成」按钮、点背景、下滑、Esc 都能关闭；··· 放弃和删除带撤销（`CompletionFeedback` 新接口）；编辑期间钉住卡片；VoiceOver 模态、焦点顺序与回退；降低透明度下不模糊；任务 Tab 不再 push `TaskDetailView`；改写 `detailTitle` 相关测试。转场先用淡入淡出
+- [ ] 31 编辑面板（转场）：卡片上报位置，从原位放大和缩回，原卡片不透明度降到 15%，取不到位置时淡出；减弱动态效果下改为淡入淡出；在 iPhone 14 和 iPhone 16 Pro 上手动检查键盘场景，用最大辅助功能字号和 VoiceOver 各走一遍 Flow 1
+
 ## 暂不做
 
-重复任务、自然语言识别日期、拖到其他清单、清单文件夹 UI、iCloud 同步、会员与付费、协作共享。
+重复任务、自然语言识别日期、拖到其他清单、清单文件夹 UI、iCloud 同步、会员与付费、协作共享、日历 Tab 接入编辑面板和底部输入条、任务中心「以后」分组、新建时直接输入子任务。

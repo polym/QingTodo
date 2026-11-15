@@ -25,7 +25,6 @@ public protocol TaskRecord: AnyObject {
     var deletedAt: Date? { get set }
     /// True when the task was trashed as part of deleting its list (ADR 0003).
     var deletedWithList: Bool { get set }
-    var startDate: Date? { get }
     var dueDate: Date? { get }
     var sortOrder: Int { get }
     /// Goals live on the Goals tab and are never shown as tasks.

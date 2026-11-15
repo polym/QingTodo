@@ -198,34 +198,52 @@ enum TaskStore {
         task.list = list
     }
 
-    /// Creates a user list at the bottom of the user lists. Returns nil for a blank name.
-    @discardableResult
-    static func addList(named input: String, icon: String?, in context: ModelContext) throws -> TaskList? {
-        guard let name = ListRules.name(from: input) else { return nil }
+    // MARK: Legacy data migration (ADR 0005)
+
+    /// Brings data from older versions in line with the single-list model. Runs on every
+    /// launch after `ensureInbox`; it finds nothing to do once the data is migrated.
+    /// - User lists (also deleted ones) are merged into the Inbox, then removed.
+    /// - Start dates are dropped: a task with only a start date gets it as its due date.
+    static func migrateLegacyData(in context: ModelContext) throws {
+        let inbox = try ensureInbox(in: context)
+        try mergeUserLists(into: inbox, in: context)
+        try dropStartDates(in: context)
+    }
+
+    private static func mergeUserLists(into inbox: TaskList, in context: ModelContext) throws {
         let userKind = ListKind.user.rawValue
-        let existing = try context.fetch(FetchDescriptor<TaskList>(predicate: #Predicate { $0.kindRaw == userKind }))
-        let nextOrder = (existing.map(\.sortOrder).max() ?? -1) + 1
-        let list = TaskList(name: name, kind: .user, icon: icon, sortOrder: nextOrder)
-        context.insert(list)
-        return list
+        let lists = try context.fetch(FetchDescriptor<TaskList>(
+            predicate: #Predicate { $0.kindRaw == userKind },
+            sortBy: [SortDescriptor(\.sortOrder), SortDescriptor(\.createdAt)]
+        ))
+        guard !lists.isEmpty else { return }
+
+        var nextOrder = TaskQueries.nextSortOrder(after: inbox.tasks ?? [])
+        for list in lists {
+            for task in (list.tasks ?? []).sorted(by: { $0.sortOrder < $1.sortOrder }) {
+                // Tasks trashed with their list stay in the trash, now as loose tasks.
+                task.deletedWithList = false
+                task.sortOrder = nextOrder
+                nextOrder += 1
+                task.list = inbox
+            }
+        }
+        try context.save()
+        // Deleting a list cascades to its tasks, so only delete lists that are now empty.
+        for list in lists where (list.tasks ?? []).isEmpty {
+            context.delete(list)
+        }
+        try context.save()
     }
 
-    /// Renames and re-icons a user list. Returns false if nothing was changed.
-    @discardableResult
-    static func updateList(_ list: TaskList, name input: String, icon: String?) -> Bool {
-        guard ListRules.isEditable(list.kind), let name = ListRules.name(from: input) else { return false }
-        list.name = name
-        list.icon = icon
-        return true
-    }
-
-    /// Moves a user list and its tasks to the trash (ADR 0003). The Inbox cannot be deleted.
-    @discardableResult
-    static func deleteList(_ list: TaskList, at date: Date = .now) -> Bool {
-        guard ListRules.isEditable(list.kind), list.deletedAt == nil else { return false }
-        list.deletedAt = date
-        ListDeletion.trashTasks(of: list.tasks ?? [], at: date)
-        return true
+    private static func dropStartDates(in context: ModelContext) throws {
+        let tasks = try context.fetch(FetchDescriptor<TaskItem>(predicate: #Predicate { $0.startDate != nil }))
+        guard !tasks.isEmpty else { return }
+        for task in tasks {
+            if task.dueDate == nil { task.dueDate = task.startDate }
+            task.startDate = nil
+        }
+        try context.save()
     }
 
     /// Restores a trashed task. If its list is gone (deleted or missing) it goes to the Inbox.
@@ -236,24 +254,13 @@ enum TaskStore {
         task.restore()
     }
 
-    /// Restores a deleted list together with the tasks that were trashed with it.
-    static func restoreList(_ list: TaskList) {
-        list.deletedAt = nil
-        ListDeletion.restoreTasks(of: list.tasks ?? [])
-    }
-
-    /// Permanently deletes a trashed list (and its remaining tasks) or task.
-    static func purge(_ list: TaskList, in context: ModelContext) {
-        context.delete(list)
-    }
-
+    /// Permanently deletes a trashed task.
     static func purge(_ task: TaskItem, in context: ModelContext) {
         context.delete(task)
     }
 
     /// Permanently deletes everything in the trash.
     static func emptyTrash(in context: ModelContext) throws {
-        for list in try trashedLists(in: context) { context.delete(list) }
         for task in try trashedTasks(in: context) { context.delete(task) }
         for habit in try trashedHabits(in: context) { context.delete(habit) }
         for subtask in try deletedSubtasks(in: context) { context.delete(subtask) }
@@ -262,9 +269,6 @@ enum TaskStore {
 
     /// Permanently deletes trash items older than the retention period (ADR 0003).
     static func purgeExpired(now: Date = .now, in context: ModelContext) throws {
-        for list in try trashedLists(in: context) where TrashRules.isExpired(deletedAt: list.deletedAt, now: now) {
-            context.delete(list)
-        }
         for task in try trashedTasks(in: context) where TrashRules.isExpired(deletedAt: task.deletedAt, now: now) {
             context.delete(task)
         }
@@ -289,19 +293,8 @@ enum TaskStore {
         try context.fetch(FetchDescriptor<Habit>(predicate: #Predicate { $0.deletedAt != nil }))
     }
 
-    private static func trashedLists(in context: ModelContext) throws -> [TaskList] {
-        try context.fetch(FetchDescriptor<TaskList>(predicate: #Predicate { $0.deletedAt != nil }))
-    }
-
     private static func trashedTasks(in context: ModelContext) throws -> [TaskItem] {
         try context.fetch(FetchDescriptor<TaskItem>(predicate: #Predicate { $0.deletedAt != nil }))
-    }
-
-    /// Applies an `onMove` to user lists given in their current display order.
-    static func moveUserLists(_ lists: [TaskList], from offsets: IndexSet, to destination: Int) {
-        for (index, list) in Reorder.move(lists, from: offsets, to: destination).enumerated() {
-            list.sortOrder = index
-        }
     }
 
     /// Creates a task at the bottom of `list`. Returns nil for blank input.

@@ -28,7 +28,6 @@ struct TasksTab: View {
     @AppStorage("remindersEnabled") private var remindersEnabled = true
 
     private var inbox: TaskList? { lists.first { $0.kind == .inbox } }
-    private var userLists: [TaskList] { lists.filter { $0.kind == .user } }
 
     /// The list being shown, falling back to the Inbox when nothing is selected
     /// or the selected list was deleted. Nil while Today is shown.
@@ -59,7 +58,6 @@ struct TasksTab: View {
             Drawer(
                 isOpen: isDrawerOpen,
                 inbox: inbox,
-                userLists: userLists,
                 selectedID: selectedList?.id,
                 now: now,
                 todayCount: TodayQuery.groups(tasks, now: now).count,

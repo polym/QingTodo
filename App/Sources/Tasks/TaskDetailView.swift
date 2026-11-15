@@ -25,7 +25,6 @@ struct TaskDetailView: View {
             SubtaskSection(task: task, feedback: feedback, focus: $subtaskFocus)
 
             Section {
-                OptionalDateRow(title: "开始日期", date: $task.startDate)
                 OptionalDateRow(title: "截止日期", date: $task.dueDate)
             }
 

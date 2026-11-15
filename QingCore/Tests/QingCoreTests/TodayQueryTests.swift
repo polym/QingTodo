@@ -42,17 +42,10 @@ struct TodayQueryTests {
         #expect(bucket(task(due: at(18))) == nil)
     }
 
-    @Test func startedOnOrBeforeTodayIsToday() {
-        #expect(bucket(task(start: at(17))) == .today)
-        #expect(bucket(task(start: at(10), due: at(20))) == .today)
-    }
-
-    @Test func startingTomorrowIsNotInToday() {
-        #expect(bucket(task(start: at(18))) == nil)
-    }
-
-    @Test func overdueWinsOverStartDate() {
-        #expect(bucket(task(start: at(10), due: at(15))) == .overdue)
+    @Test func startDateIsIgnored() {
+        #expect(bucket(task(start: at(17))) == nil)
+        #expect(bucket(task(start: at(10), due: at(20))) == nil)
+        #expect(center([task(start: at(18))]).tomorrow.isEmpty)
     }
 
     @Test func undatedTaskIsNotInToday() {
@@ -79,11 +72,11 @@ struct TodayQueryTests {
     }
 
     @Test func todayIsSortedByDueThenManualOrder() {
-        let startedOnly = task(start: at(10), sortOrder: 0)
         let dueLate = task(due: at(17, hour: 20), sortOrder: 1)
         let dueEarly = task(due: at(17, hour: 9), sortOrder: 2)
-        let groups = TodayQuery.groups([startedOnly, dueLate, dueEarly], now: now, calendar: calendar)
-        #expect(groups.today.map(\.sortOrder) == [2, 1, 0])
+        let dueEarlyFirst = task(due: at(17, hour: 9), sortOrder: 0)
+        let groups = TodayQuery.groups([dueLate, dueEarly, dueEarlyFirst], now: now, calendar: calendar)
+        #expect(groups.today.map(\.sortOrder) == [0, 2, 1])
     }
 
     @Test func countIncludesOverdueAndToday() {
@@ -121,26 +114,19 @@ struct TodayQueryTests {
         #expect(!groups.isOverdue(today))
     }
 
-    @Test func tomorrowHoldsTasksDueOrStartingTomorrow() {
+    @Test func tomorrowHoldsTasksDueTomorrow() {
         let due = task(due: at(18, hour: 20))
-        let start = task(start: at(18), due: at(25))
         let later = task(due: at(19))
-        let groups = center([due, start, later])
-        #expect(Set(groups.tomorrow.map(ObjectIdentifier.init)) == Set([due, start].map(ObjectIdentifier.init)))
+        let groups = center([due, later])
+        #expect(groups.tomorrow.map(ObjectIdentifier.init) == [ObjectIdentifier(due)])
         #expect(groups.today.isEmpty)
     }
 
-    @Test func taskInTodayIsNotAlsoInTomorrow() {
-        let t = task(start: at(16), due: at(18))
-        let groups = center([t])
-        #expect(groups.today.count == 1)
-        #expect(groups.tomorrow.isEmpty)
-    }
-
     @Test func tomorrowIsSortedByDueThenManualOrder() {
-        let b = task(start: at(18), sortOrder: 0)
-        let a = task(due: at(18, hour: 9), sortOrder: 5)
-        #expect(center([b, a]).tomorrow.map(ObjectIdentifier.init) == [a, b].map(ObjectIdentifier.init))
+        let late = task(due: at(18, hour: 20), sortOrder: 0)
+        let b = task(due: at(18, hour: 9), sortOrder: 5)
+        let a = task(due: at(18, hour: 9), sortOrder: 1)
+        #expect(center([late, b, a]).tomorrow.map(ObjectIdentifier.init) == [a, b, late].map(ObjectIdentifier.init))
     }
 
     @Test func completedTodayIgnoresDatesAndIsNewestFirst() {

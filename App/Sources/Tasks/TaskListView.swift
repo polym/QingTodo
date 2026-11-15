@@ -15,9 +15,6 @@ struct TaskListView: View {
     /// Task whose inline "add subtask" field has focus.
     @FocusState private var subtaskFocus: UUID?
 
-    @State private var isEditingList = false
-    @State private var isConfirmingDelete = false
-
     /// Open tasks plus ones still playing their completion animation, in the list's sort mode.
     private var openSection: [TaskItem] {
         list.sortMode.sorted(
@@ -83,16 +80,6 @@ struct TaskListView: View {
                 moreMenu
             }
         }
-        .sheet(isPresented: $isEditingList) {
-            ListEditorSheet(target: .edit(list)) { name, icon in
-                TaskStore.updateList(list, name: name, icon: icon)
-            }
-        }
-        .confirmationDialog("删除清单“\(list.name)”？", isPresented: $isConfirmingDelete, titleVisibility: .visible) {
-            Button("删除", role: .destructive) { TaskStore.deleteList(list) }
-        } message: {
-            Text("清单和其中的任务会移到垃圾桶，30 天内可以恢复。")
-        }
         .overlay(alignment: .bottomTrailing) {
             AddButton { isQuickAddPresented = true }
                 .padding(20)
@@ -113,7 +100,7 @@ struct TaskListView: View {
         withAnimation { task.reopen() }
     }
 
-    /// Sort mode, completed visibility, and edit/delete for user lists.
+    /// Sort mode and completed visibility.
     private var moreMenu: some View {
         Menu {
             Picker("排序方式", selection: Binding(get: { list.sortMode }, set: { mode in
@@ -128,12 +115,6 @@ struct TaskListView: View {
                 systemImage: list.hideCompleted ? "eye" : "eye.slash"
             ) {
                 withAnimation { list.hideCompleted.toggle() }
-            }
-
-            if ListRules.isEditable(list.kind) {
-                Divider()
-                Button("编辑清单", systemImage: "pencil") { isEditingList = true }
-                Button("删除清单", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
             }
         } label: {
             Image(systemName: "ellipsis.circle")

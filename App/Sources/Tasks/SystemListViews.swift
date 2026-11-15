@@ -87,8 +87,6 @@ struct WontDoView: View {
 /// Deleted lists and individually deleted tasks. Items are purged after 30 days.
 struct TrashView: View {
     @Environment(\.modelContext) private var context
-    @Query(filter: #Predicate<TaskList> { $0.deletedAt != nil }, sort: \TaskList.deletedAt, order: .reverse)
-    private var lists: [TaskList]
     @Query(filter: #Predicate<TaskItem> { $0.deletedAt != nil })
     private var tasks: [TaskItem]
     @Query(filter: #Predicate<Habit> { $0.deletedAt != nil }, sort: \Habit.deletedAt, order: .reverse)
@@ -102,30 +100,13 @@ struct TrashView: View {
 
     var body: some View {
         let loose = looseTasks
-        let isEmpty = lists.isEmpty && loose.isEmpty && habits.isEmpty
+        let isEmpty = loose.isEmpty && habits.isEmpty
 
         Group {
             if isEmpty {
                 ContentUnavailableView("垃圾桶是空的", systemImage: "trash")
             } else {
                 List {
-                    if !lists.isEmpty {
-                        Section("清单") {
-                            ForEach(lists) { list in
-                                row(
-                                    title: list.name,
-                                    subtitle: "\((list.tasks ?? []).filter(\.deletedWithList).count) 个任务",
-                                    deletedAt: list.deletedAt
-                                )
-                                .swipeActions(edge: .leading) {
-                                    restoreButton { TaskStore.restoreList(list) }
-                                }
-                                .swipeActions(edge: .trailing) {
-                                    purgeButton { TaskStore.purge(list, in: context) }
-                                }
-                            }
-                        }
-                    }
                     if !loose.isEmpty {
                         Section("任务") {
                             ForEach(loose) { task in

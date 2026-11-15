@@ -44,63 +44,116 @@ struct TaskStoreTests {
         #expect(inbox.tasks?.isEmpty ?? true)
     }
 
-    @Test func addListAppendsAfterExistingUserLists() throws {
-        let a = try #require(try TaskStore.addList(named: "购物", icon: "🛒", in: context))
-        let b = try #require(try TaskStore.addList(named: " 学习 ", icon: nil, in: context))
-        #expect(a.sortOrder == 0)
-        #expect(b.sortOrder == 1)
-        #expect(b.name == "学习")
-        #expect(b.kind == .user)
+    // MARK: Legacy data migration (ADR 0005)
+
+    /// A user list as older versions created it.
+    private func legacyList(_ name: String, sortOrder: Int, deletedAt: Date? = nil) -> TaskList {
+        let list = TaskList(name: name, kind: .user, sortOrder: sortOrder)
+        context.insert(list)
+        list.deletedAt = deletedAt
+        return list
     }
 
-    @Test func blankListNameAddsNothing() throws {
-        #expect(try TaskStore.addList(named: " ", icon: nil, in: context) == nil)
+    private func legacyTask(_ title: String, in list: TaskList, sortOrder: Int) -> TaskItem {
+        let task = TaskItem(title: title, sortOrder: sortOrder)
+        context.insert(task)
+        task.list = list
+        return task
     }
 
-    @Test func inboxCannotBeRenamedOrDeleted() throws {
+    private func userListCount() throws -> Int {
+        let userKind = ListKind.user.rawValue
+        return try context.fetchCount(FetchDescriptor<TaskList>(predicate: #Predicate { $0.kindRaw == userKind }))
+    }
+
+    @Test func migrationMovesUserListTasksToTheEndOfTheInboxInListOrder() throws {
         let inbox = try TaskStore.ensureInbox(in: context)
-        #expect(!TaskStore.updateList(inbox, name: "别的", icon: nil))
-        #expect(!TaskStore.deleteList(inbox))
-        #expect(inbox.name == "收集箱")
-        #expect(inbox.deletedAt == nil)
+        let existing = try #require(TaskStore.addTask(titled: "收集", to: inbox, in: context))
+        let second = legacyList("学习", sortOrder: 1)
+        let first = legacyList("购物", sortOrder: 0)
+        let milk = legacyTask("牛奶", in: first, sortOrder: 1)
+        let bread = legacyTask("面包", in: first, sortOrder: 0)
+        let read = legacyTask("读书", in: second, sortOrder: 0)
+        let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: .now)
+        read.dueDate = tomorrow
+        milk.complete(at: .now)
+        TaskStore.addSubtask(titled: "全脂", to: bread, in: context)
+        try context.save()
+
+        try TaskStore.migrateLegacyData(in: context)
+
+        #expect(try userListCount() == 0)
+        let inboxTasks = (inbox.tasks ?? []).sorted { $0.sortOrder < $1.sortOrder }
+        #expect(inboxTasks.map(\.title) == ["收集", "面包", "牛奶", "读书"])
+        #expect(inboxTasks.map(\.sortOrder) == [0, 1, 2, 3])
+        #expect(existing.sortOrder == 0)
+        #expect(milk.status == .completed)
+        #expect(read.dueDate == tomorrow)
+        #expect(bread.subtasks?.count == 1)
     }
 
-    @Test func deletingListTrashesItsTasks() throws {
-        let list = try #require(try TaskStore.addList(named: "购物", icon: nil, in: context))
-        let task = try #require(TaskStore.addTask(titled: "牛奶", to: list, in: context))
-        #expect(TaskStore.deleteList(list))
-        #expect(list.deletedAt != nil)
-        #expect(task.deletedAt == list.deletedAt)
-        #expect(task.deletedWithList)
+    @Test func migrationKeepsTasksOfDeletedListsInTheTrash() throws {
+        let inbox = try TaskStore.ensureInbox(in: context)
+        let deletedAt = Date.now.addingTimeInterval(-86_400)
+        let list = legacyList("旧清单", sortOrder: 0, deletedAt: deletedAt)
+        let task = legacyTask("旧任务", in: list, sortOrder: 0)
+        ListDeletion.trashTasks(of: [task], at: deletedAt)
+        try context.save()
+
+        try TaskStore.migrateLegacyData(in: context)
+
+        #expect(try userListCount() == 0)
+        #expect(task.list?.id == inbox.id)
+        #expect(task.deletedAt == deletedAt)
+        #expect(!task.deletedWithList)
+        #expect(TrashRules.looseTasks(inbox.tasks ?? []).map(\.title) == ["旧任务"])
     }
 
-    @Test func moveUserListsRewritesSortOrder() throws {
-        let a = try #require(try TaskStore.addList(named: "a", icon: nil, in: context))
-        let b = try #require(try TaskStore.addList(named: "b", icon: nil, in: context))
-        let c = try #require(try TaskStore.addList(named: "c", icon: nil, in: context))
-        TaskStore.moveUserLists([a, b, c], from: IndexSet(integer: 2), to: 0)
-        #expect([c, a, b].map(\.sortOrder) == [0, 1, 2])
+    @Test func migrationLeavesTheGoalsListAlone() throws {
+        try TaskStore.ensureInbox(in: context)
+        let goal = try #require(try TaskStore.addGoal(named: "阅读", type: .checklist, targetInput: "", in: context))
+        try context.save()
+
+        try TaskStore.migrateLegacyData(in: context)
+
+        #expect(goal.list?.kind == .goals)
+        #expect(try context.fetchCount(FetchDescriptor<TaskList>()) == 2)
     }
 
-    @Test func restoringListBringsBackOnlyTasksDeletedWithIt() throws {
-        let list = try #require(try TaskStore.addList(named: "购物", icon: nil, in: context))
-        let loose = try #require(TaskStore.addTask(titled: "旧", to: list, in: context))
-        let kept = try #require(TaskStore.addTask(titled: "新", to: list, in: context))
-        loose.trash(at: .now.addingTimeInterval(-60))
-        TaskStore.deleteList(list)
+    @Test func migrationCanRunAgainWithoutChangingAnything() throws {
+        let inbox = try TaskStore.ensureInbox(in: context)
+        let list = legacyList("购物", sortOrder: 0)
+        legacyTask("牛奶", in: list, sortOrder: 0)
+        try context.save()
 
-        TaskStore.restoreList(list)
-        #expect(list.deletedAt == nil)
-        #expect(kept.deletedAt == nil)
-        #expect(loose.deletedAt != nil)
+        try TaskStore.migrateLegacyData(in: context)
+        try TaskStore.migrateLegacyData(in: context)
+
+        #expect((inbox.tasks ?? []).map(\.title) == ["牛奶"])
+        #expect(try context.fetchCount(FetchDescriptor<TaskItem>()) == 1)
+    }
+
+    @Test func migrationTurnsStartDatesIntoDueDatesOnlyWhenThereIsNoDueDate() throws {
+        let inbox = try TaskStore.ensureInbox(in: context)
+        let day1 = Calendar.current.startOfDay(for: .now)
+        let day5 = try #require(Calendar.current.date(byAdding: .day, value: 4, to: day1))
+        let startOnly = try #require(TaskStore.addTask(titled: "只有开始", to: inbox, in: context))
+        startOnly.startDate = day1
+        let both = try #require(TaskStore.addTask(titled: "两个都有", to: inbox, in: context, dueDate: day5))
+        both.startDate = day1
+        try context.save()
+
+        try TaskStore.migrateLegacyData(in: context)
+
+        #expect(startOnly.dueDate == day1 && startOnly.startDate == nil)
+        #expect(both.dueDate == day5 && both.startDate == nil)
     }
 
     @Test func restoringTaskOfDeletedListMovesItToInbox() throws {
         let inbox = try TaskStore.ensureInbox(in: context)
-        let list = try #require(try TaskStore.addList(named: "购物", icon: nil, in: context))
-        let task = try #require(TaskStore.addTask(titled: "牛奶", to: list, in: context))
+        let list = legacyList("购物", sortOrder: 0, deletedAt: .now)
+        let task = legacyTask("牛奶", in: list, sortOrder: 0)
         task.trash(at: .now)
-        TaskStore.deleteList(list)
 
         try TaskStore.restoreTask(task, in: context)
         #expect(task.deletedAt == nil)
@@ -120,16 +173,14 @@ struct TaskStoreTests {
         #expect(titles == [live.title, recent.title].sorted())
     }
 
-    @Test func emptyTrashDeletesListsAndTasks() throws {
+    @Test func emptyTrashDeletesTrashedTasks() throws {
         let inbox = try TaskStore.ensureInbox(in: context)
-        let list = try #require(try TaskStore.addList(named: "购物", icon: nil, in: context))
-        TaskStore.addTask(titled: "牛奶", to: list, in: context)
         let loose = try #require(TaskStore.addTask(titled: "a", to: inbox, in: context))
+        TaskStore.addTask(titled: "b", to: inbox, in: context)
         loose.trash(at: .now)
-        TaskStore.deleteList(list)
 
         try TaskStore.emptyTrash(in: context)
-        #expect(try context.fetchCount(FetchDescriptor<TaskItem>()) == 0)
+        #expect(try context.fetch(FetchDescriptor<TaskItem>()).map(\.title) == ["b"])
         #expect(try context.fetchCount(FetchDescriptor<TaskList>()) == 1)
     }
 
@@ -205,18 +256,6 @@ struct TaskStoreTests {
         try TaskStore.purgeExpired(in: context)
         let titles = try context.fetch(FetchDescriptor<Subtask>()).map(\.title).sorted()
         #expect(titles == ["新", "活"].sorted())
-    }
-
-    @Test func restoringDeletedListKeepsSubtasksAsTheyWere() throws {
-        let list = try #require(try TaskStore.addList(named: "生活", icon: nil, in: context))
-        let task = try #require(TaskStore.addTask(titled: "搬家", to: list, in: context))
-        let done = try #require(TaskStore.addSubtask(titled: "打包", to: task, in: context))
-        TaskStore.addSubtask(titled: "约车", to: task, in: context)
-        done.toggle()
-
-        TaskStore.deleteList(list)
-        TaskStore.restoreList(list)
-        #expect(SubtaskRules.progress(task.subtasks ?? []) == SubtaskProgress(done: 1, total: 2))
     }
 
     @Test func completingUpdatesCountAndUndoRestoresIt() throws {

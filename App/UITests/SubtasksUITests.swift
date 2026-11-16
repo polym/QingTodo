@@ -31,19 +31,21 @@ final class SubtasksUITests: XCTestCase {
     }
 
     @MainActor
-    func testAddAndCheckSubtasksInDetailAndInList() {
+    func testAddAndCheckSubtasksInPanelAndInList() {
         addTasks(["搬家"], in: app)
         XCTAssertTrue(task("搬家").waitForExistence(timeout: 3))
 
-        // Detail: add two subtasks in a row, check the first one.
+        // Edit panel: add two subtasks in a row, check the first one.
         task("搬家").tap()
         let detailField = app.textFields["subtaskAddField"]
         XCTAssertTrue(detailField.waitForExistence(timeout: 2), "Subtask field not found")
         detailField.tap()
-        detailField.typeText("打包\n约车\n")
+        detailField.typeText("打包\n")
+        waitForKeyboardFocus(detailField)
+        detailField.typeText("约车\n")
         XCTAssertTrue(uncheckedSubtask().waitForExistence(timeout: 2))
         uncheckedSubtask().tap()
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.buttons["panelDone"].tap()
 
         let row = task("搬家")
         XCTAssertTrue(row.waitForExistence(timeout: 2))

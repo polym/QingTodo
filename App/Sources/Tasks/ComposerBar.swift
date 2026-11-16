@@ -185,7 +185,7 @@ struct ComposerBar: View {
 
 /// A capsule chip; date chips fill with brand green when selected, priority chips get a
 /// colored border and a check mark so selection does not rely on color alone.
-private struct Chip: View {
+struct Chip: View {
     let title: String
     var systemImage: String?
     var dot: Color?
@@ -228,7 +228,8 @@ private struct Chip: View {
     }
 }
 
-private extension QuickDate {
+extension QuickDate {
+    /// Suffix of the chip accessibility identifiers.
     var identifier: String {
         switch self {
         case .today: "today"
@@ -239,7 +240,8 @@ private extension QuickDate {
     }
 }
 
-private extension TaskPriority {
+extension TaskPriority {
+    /// Suffix of the chip accessibility identifiers.
     var identifier: String {
         switch self {
         case .high: "high"

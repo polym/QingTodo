@@ -8,7 +8,9 @@ struct TaskListView: View {
     let list: TaskList
 
     @State private var feedback = CompletionFeedback()
-    @State private var detailTask: TaskItem?
+    @Environment(EditPanelPresenter.self) private var editPanel
+    /// The sections as they were when the edit panel opened; cards stay put while editing.
+    @State private var frozen: (open: [TaskItem], completed: [TaskItem])?
     /// Task whose "set date" swipe action is showing the preset dialog.
     @State private var dateTarget: TaskItem?
     /// Task whose inline "add subtask" field has focus.
@@ -28,8 +30,8 @@ struct TaskListView: View {
     }
 
     var body: some View {
-        let open = openSection
-        let completed = completedSection
+        let open = frozen?.open ?? openSection
+        let completed = frozen?.completed ?? completedSection
 
         Group {
                 List {
@@ -39,7 +41,7 @@ struct TaskListView: View {
                             task: task,
                             feedback: feedback,
                             focus: $subtaskFocus,
-                            onOpen: { detailTask = task },
+                            onOpen: { openPanel(task) },
                             onSetDate: { dateTarget = task }
                         )
                     }
@@ -47,7 +49,7 @@ struct TaskListView: View {
                         Section {
                             if !list.completedCollapsed {
                                 ForEach(completed) { task in
-                                    TaskRow(task: task, onToggle: { reopen(task) }, onOpen: { detailTask = task })
+                                    TaskRow(task: task, onToggle: { reopen(task) }, onOpen: { openPanel(task) })
                                         .taskSwipeActions(task) { dateTarget = task }
                                         .taskCard(priority: task.priority, isDone: true)
                                 }
@@ -71,14 +73,20 @@ struct TaskListView: View {
                 }
             }
         }
-        .navigationDestination(item: $detailTask) { task in
-            TaskDetailView(task: task)
+        .scrollDisabled(editPanel.isOpen)
+        .onChange(of: editPanel.task?.id) { _, id in
+            if id == nil { withAnimation { frozen = nil } }
         }
         .quickDateDialog(for: $dateTarget) { task in
             if let hint = LeaveHint.message(page: .inbox, newDueDate: task.dueDate, now: .now) {
                 feedback.showHint(hint)
             }
         }
+    }
+
+    private func openPanel(_ task: TaskItem) {
+        frozen = (openSection, completedSection)
+        editPanel.open(task, from: .inbox, feedback: feedback)
     }
 
     private func reopen(_ task: TaskItem) {

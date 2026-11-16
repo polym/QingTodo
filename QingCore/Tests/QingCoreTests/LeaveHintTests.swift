@@ -39,3 +39,36 @@ struct LeaveHintTests {
         #expect(hint(.taskCenter, day(20)) == "已安排到 11月20日 周五，在日历中查看")
     }
 }
+
+struct LeaveHintAfterEditTests {
+    var calendar: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "Asia/Shanghai")!
+        return c
+    }
+
+    func day(_ d: Int, hour: Int = 0) -> Date {
+        calendar.date(from: DateComponents(year: 2026, month: 11, day: d, hour: hour))!
+    }
+
+    var now: Date { day(15, hour: 20) }
+
+    func hint(_ page: TaskPage, _ from: Date?, _ to: Date?) -> String? {
+        LeaveHint.afterEdit(page: page, from: from, to: to, now: now, calendar: calendar)
+    }
+
+    @Test func noHintWhenTheDayDidNotChange() {
+        #expect(hint(.inbox, nil, nil) == nil)
+        #expect(hint(.taskCenter, day(15), day(15, hour: 9)) == nil)
+    }
+
+    @Test func hintWhenTheEditMovedTheTaskOffThePage() {
+        #expect(hint(.inbox, nil, day(16)) == "已安排到明天")
+        #expect(hint(.taskCenter, day(15), nil) == "已移到收集箱")
+        #expect(hint(.taskCenter, day(15), day(20)) == "已安排到 11月20日 周五，在日历中查看")
+    }
+
+    @Test func noHintWhenTheTaskStaysOnThePage() {
+        #expect(hint(.taskCenter, day(15), day(16)) == nil)
+    }
+}

@@ -72,17 +72,17 @@ final class InboxUITests: XCTestCase {
     }
 
     @MainActor
-    func testEditTitleInDetailAndSwipeToDelete() {
+    func testEditTitleInPanelAndSwipeToDelete() {
         openPage("收集箱")
         addTasks("买牛奶")
         task("买牛奶").tap()
 
-        let title = app.descendants(matching: .any)["detailTitle"]
-        XCTAssertTrue(title.waitForExistence(timeout: 2), "Detail title field not found")
+        let title = app.descendants(matching: .any)["panelTitle"]
+        XCTAssertTrue(title.waitForExistence(timeout: 2), "Edit panel title field not found")
         // Tap the trailing edge so the cursor lands after the existing text, then append.
         title.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
         title.typeText("和面包")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.buttons["panelDone"].tap()
         XCTAssertTrue(task("买牛奶和面包").waitForExistence(timeout: 2))
 
         task("买牛奶和面包").swipeLeft()
@@ -186,6 +186,25 @@ final class InboxUITests: XCTestCase {
         openPage("任务中心")
         XCTAssertTrue(task("Water bill").waitForExistence(timeout: 2))
         XCTAssertTrue((task("Water bill").value as? String ?? "").contains("优先级高"))
+    }
+
+    @MainActor
+    func testEditPanelChangesPriorityAndDeletesWithUndo() {
+        addTasks("写周报")
+        task("写周报").tap()
+        XCTAssertTrue(app.descendants(matching: .any)["editPanel"].waitForExistence(timeout: 2), "Edit panel did not open")
+        app.buttons["panelPriority.high"].tap()
+        app.buttons["panelDone"].tap()
+        XCTAssertTrue((task("写周报").value as? String ?? "").contains("优先级高"))
+
+        task("写周报").tap()
+        app.buttons["panelMore"].tap()
+        app.buttons["删除"].tap()
+        let undo = app.buttons["undo"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 3), "Undo toast did not appear")
+        XCTAssertFalse(task("写周报").exists)
+        undo.tap()
+        XCTAssertTrue(task("写周报").waitForExistence(timeout: 2))
     }
 
     @MainActor

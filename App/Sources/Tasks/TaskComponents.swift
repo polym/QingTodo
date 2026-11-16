@@ -26,6 +26,18 @@ final class CompletionFeedback {
         }
     }
 
+    /// Won't do, from the edit panel menu; undo reopens it.
+    func markWontDo(_ task: TaskItem) {
+        withAnimation { task.markWontDo() }
+        show("已放弃") { task.reopen() }
+    }
+
+    /// Moves a task to the trash from the edit panel menu; undo takes it back out.
+    func trash(_ task: TaskItem) {
+        withAnimation { task.trash(at: .now) }
+        show("已移到垃圾桶") { task.restore() }
+    }
+
     func delete(_ subtask: Subtask) {
         withAnimation { subtask.softDelete(at: .now) }
         show("已删除") { subtask.restore() }

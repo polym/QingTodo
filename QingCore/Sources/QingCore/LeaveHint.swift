@@ -26,6 +26,16 @@ public enum LeaveHint {
         return due < startOfTomorrow ? "已安排到今天" : "已安排到明天"
     }
 
+    /// The hint after closing the edit panel: only when the due day actually changed and
+    /// the change moved the task off `page`.
+    public static func afterEdit(page: TaskPage, from old: Date?, to new: Date?, now: Date, calendar: Calendar = .current) -> String? {
+        switch (old, new) {
+        case (nil, nil): return nil
+        case let (a?, b?) where calendar.isDate(a, inSameDayAs: b): return nil
+        default: return message(page: page, newDueDate: new, now: now, calendar: calendar)
+        }
+    }
+
     /// "11月17日 周二".
     static func dayLabel(_ date: Date, calendar: Calendar) -> String {
         let formatter = DateFormatter()

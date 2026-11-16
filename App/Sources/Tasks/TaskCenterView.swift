@@ -16,16 +16,15 @@ struct TaskCenterView: View {
 
     @AppStorage("taskCenterCompletedCollapsed") private var completedCollapsed = true
     @State private var feedback = CompletionFeedback()
-    @State private var detailTask: TaskItem?
+    @Environment(EditPanelPresenter.self) private var editPanel
+    /// The groups as they were when the edit panel opened; cards stay put while editing.
+    @State private var frozenGroups: TaskCenterGroups<TaskItem>?
     @State private var detailGoal: TaskItem?
     @State private var dateTarget: TaskItem?
     @FocusState private var subtaskFocus: UUID?
 
     var body: some View {
-        // Keep just-completed tasks in their open group while their animation plays.
-        let groups = TodayQuery.taskCenter(tasks, now: now) {
-            $0.isActiveOpen || feedback.fadingIDs.contains($0.id)
-        }
+        let groups = frozenGroups ?? liveGroups
         let completed = groups.completedToday.filter { !feedback.fadingIDs.contains($0.id) }
 
         Group {
@@ -62,7 +61,7 @@ struct TaskCenterView: View {
                                         TaskRow(
                                             task: task,
                                             onToggle: { withAnimation { task.reopen() } },
-                                            onOpen: { detailTask = task },
+                                            onOpen: { open(task) },
                                             isCompact: true
                                         )
                                         .taskSwipeActions(task) { dateTarget = task }
@@ -90,8 +89,9 @@ struct TaskCenterView: View {
                 }
             }
         }
-        .navigationDestination(item: $detailTask) { task in
-            TaskDetailView(task: task)
+        .scrollDisabled(editPanel.isOpen)
+        .onChange(of: editPanel.task?.id) { _, id in
+            if id == nil { withAnimation { frozenGroups = nil } }
         }
         .navigationDestination(item: $detailGoal) { goal in
             GoalDetailView(goal: goal) { feedback.delete(goal: $0, in: context) }
@@ -111,10 +111,22 @@ struct TaskCenterView: View {
                 isOverdue: groups.isOverdue(task),
                 feedback: feedback,
                 focus: $subtaskFocus,
-                onOpen: { detailTask = task },
+                onOpen: { open(task) },
                 onSetDate: { dateTarget = task }
             )
         }
+    }
+
+    // Keep just-completed tasks in their open group while their animation plays.
+    private var liveGroups: TaskCenterGroups<TaskItem> {
+        TodayQuery.taskCenter(tasks, now: now) {
+            $0.isActiveOpen || feedback.fadingIDs.contains($0.id)
+        }
+    }
+
+    private func open(_ task: TaskItem) {
+        frozenGroups = liveGroups
+        editPanel.open(task, from: .taskCenter, feedback: feedback)
     }
 
     /// Generated tasks are read-only: they open the goal they came from.

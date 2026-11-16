@@ -63,6 +63,10 @@ struct SubtaskAddField: View {
         guard TaskStore.addSubtask(titled: text, to: task, in: context) != nil else { return }
         text = ""
         focus.wrappedValue = task.id
+        // Return drops focus before the new row is inserted; take it back afterwards.
+        let focus = focus
+        let id = task.id
+        Task { @MainActor in focus.wrappedValue = id }
     }
 }
 
@@ -176,7 +180,7 @@ struct SubtaskSection: View {
 }
 
 /// Inline title editor; a blank title reverts to the previous one, as for tasks.
-private struct SubtaskTitleField: View {
+struct SubtaskTitleField: View {
     let subtask: Subtask
     @State private var title = ""
     @FocusState private var focused: Bool

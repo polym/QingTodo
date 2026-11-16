@@ -44,6 +44,26 @@ public enum ColorTokens {
         public static let heat: [UInt32] = [0xE3EEDC, 0xC5DBB8, 0x9DC088, 0x6E9A5C]
         /// Fill of a selected day with nothing completed, so the selection circle shows.
         public static let heatEmptySelected: UInt32 = 0xE3E7DF
+
+        // Task page (task-page DESIGN.md). Priority arrays run high, medium, low.
+        public static let priorityHigh: UInt32 = 0xCD4A43
+        public static let priorityMedium: UInt32 = 0xAB651A
+        public static let priorityLow: UInt32 = 0x3776D0
+        public static let priorityNone: UInt32 = 0x7C8577
+        public static let priorityTags = [priorityHigh, priorityMedium, priorityLow]
+        public static let priorityTints: [UInt32] = [0xFDECEB, 0xFCF0E1, 0xE7EFFC]
+        public static let onPriority: UInt32 = 0xFFFFFF
+        public static let brandCheck: UInt32 = 0x6E9A5E
+        public static let cardDone: UInt32 = 0xF8FBF7
+        public static let textDone: UInt32 = 0x70756E
+        public static let surfaceChip: UInt32 = 0xF0F3EC
+        public static let surfaceNote: UInt32 = 0xF6F8F3
+        public static let badgeFill: UInt32 = 0xEEF1EB
+        public static let badgeText: UInt32 = 0x666B63
+        public static let badgeGoalFill: UInt32 = 0xE3EDDC
+        /// Overview card gradients, start then end.
+        public static let heroCenter: [UInt32] = [0x4F7243, 0x3A8271]
+        public static let heroInbox: [UInt32] = [0xA46925, 0x937036]
     }
 
     public enum Dark {
@@ -60,6 +80,25 @@ public enum ColorTokens {
         public static let heatEmptySelected: UInt32 = 0x2A2E28
         /// Day number color on the two brightest dark heat fills.
         public static let heatInkDark: UInt32 = 0x121411
+
+        // Task page (task-page DESIGN.md). Priority arrays run high, medium, low.
+        public static let priorityHigh: UInt32 = 0xFF8A80
+        public static let priorityMedium: UInt32 = 0xF0AE5E
+        public static let priorityLow: UInt32 = 0x7EB0FF
+        public static let priorityNone: UInt32 = 0x8E9689
+        public static let priorityTags = [priorityHigh, priorityMedium, priorityLow]
+        public static let priorityTints: [UInt32] = [0x3A2422, 0x3A2E1C, 0x1F2B3D]
+        public static let onPriority: UInt32 = 0x121411
+        public static let brandCheck: UInt32 = 0x9CC28C
+        public static let cardDone: UInt32 = 0x191C18
+        public static let textDone: UInt32 = 0x8E948A
+        public static let surfaceChip: UInt32 = 0x2A2E27
+        public static let surfaceNote: UInt32 = 0x252922
+        public static let badgeFill: UInt32 = 0x2A2E27
+        public static let badgeText: UInt32 = 0xA3A89F
+        public static let badgeGoalFill: UInt32 = 0x2C3A27
+        public static let heroCenter: [UInt32] = [0x2F4A28, 0x2A5E52]
+        public static let heroInbox: [UInt32] = [0x6B4517, 0x6A5225]
 
         /// Number color for a dark heat fill index (0 = low ... 3 = top).
         public static func heatInk(level index: Int) -> UInt32 {

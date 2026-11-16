@@ -88,3 +88,47 @@ extension Color {
             : Color(red: 79 / 255, green: 114 / 255, blue: 67 / 255).opacity(alpha[level.rawValue])
     }
 }
+
+// MARK: Task page colors (task-page DESIGN.md)
+
+private typealias LT = ColorTokens.Light
+private typealias DK = ColorTokens.Dark
+
+extension Color {
+    /// Checkbox stroke, tag fill and panel stripe for a priority.
+    static func priority(_ priority: TaskPriority) -> Color {
+        switch priority {
+        case .high: Color(light: LT.priorityHigh, dark: DK.priorityHigh)
+        case .medium: Color(light: LT.priorityMedium, dark: DK.priorityMedium)
+        case .low: Color(light: LT.priorityLow, dark: DK.priorityLow)
+        case .none: Color(light: LT.priorityNone, dark: DK.priorityNone)
+        }
+    }
+
+    /// Start of a task card's gradient; plain card color without a priority.
+    static func priorityTint(_ priority: TaskPriority) -> Color {
+        switch priority {
+        case .high: Color(light: LT.priorityTints[0], dark: DK.priorityTints[0])
+        case .medium: Color(light: LT.priorityTints[1], dark: DK.priorityTints[1])
+        case .low: Color(light: LT.priorityTints[2], dark: DK.priorityTints[2])
+        case .none: .card
+        }
+    }
+
+    static let card = Color(light: LT.card, dark: DK.card)
+    static let onPriority = Color(light: LT.onPriority, dark: DK.onPriority)
+    static let brandCheck = Color(light: LT.brandCheck, dark: DK.brandCheck)
+    static let cardDone = Color(light: LT.cardDone, dark: DK.cardDone)
+    static let textDone = Color(light: LT.textDone, dark: DK.textDone)
+    static let surfaceChip = Color(light: LT.surfaceChip, dark: DK.surfaceChip)
+    static let surfaceNote = Color(light: LT.surfaceNote, dark: DK.surfaceNote)
+    static let badgeFill = Color(light: LT.badgeFill, dark: DK.badgeFill)
+    static let badgeText = Color(light: LT.badgeText, dark: DK.badgeText)
+    static let badgeGoalFill = Color(light: LT.badgeGoalFill, dark: DK.badgeGoalFill)
+
+    /// Overview card gradient for a page of the Tasks tab, start then end.
+    static func hero(_ page: TaskPage) -> [Color] {
+        let (light, dark) = page == .taskCenter ? (LT.heroCenter, DK.heroCenter) : (LT.heroInbox, DK.heroInbox)
+        return zip(light, dark).map { Color(light: $0, dark: $1) }
+    }
+}

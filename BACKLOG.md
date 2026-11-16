@@ -44,7 +44,7 @@
 - [x] 23 清单合并与废弃开始日期：`TaskStore.mergeUserListsIntoInbox`，启动时幂等执行（EXPERIENCE.md「数据迁移」7 步：只处理 `kind == user`、先移任务再删清单、垃圾桶任务取消随清单删除标记并保留删除时间、重排 sortOrder）；开始日期迁移（无截止日期时改作截止日期，否则清空），日历详情页去掉「开始日期」；移除添加/管理/编辑/删除清单入口和抽屉里的用户清单分组；`TaskStoreTests` 覆盖全部迁移场景；新增 ADR 0005（取消用户清单、废弃开始日期）
 - [x] 24 收集箱只放无截止日期任务：QingCore `InboxQuery` + 测试（排除目标、生成任务和已放弃）；收集箱页面过滤与计数；排序菜单去掉「按截止日期」（旧值按「自定义」处理）；离开提示（「已安排到明天」等，同时 VoiceOver 播报）；改写 `testTaskAddedFromTaskCenterAppearsInTaskCenterAndInbox` 为反向断言；ADR 0005 补收集箱定义，更新 ADR 0004
 - [x] 25 分段切换替换抽屉：`TasksSegment { center, inbox }`；导航栏中间系统分段控件、右侧 ··· 菜单（两页菜单项不同）；已放弃、垃圾桶 push，设置 sheet；两页常驻以保留滚动位置；删除 `Drawer.swift`、`ListEditorSheet`、`ManageListsSheet` 和左边缘手势；UI 测试 helper 改用 EXPERIENCE.md「测试标识符」
-- [ ] 26 颜色 token：DESIGN.md frontmatter 里的全部颜色（浅色和深色）写进 `ColorTokens`；`ColorContrastTests` 覆盖 DESIGN.md 对比度表里的每一组（文字 4.5、图形 3.0）
+- [x] 26 颜色 token：DESIGN.md frontmatter 里的全部颜色（浅色和深色）写进 `ColorTokens`；`ColorContrastTests` 覆盖 DESIGN.md 对比度表里的每一组（文字 4.5、图形 3.0）
 - [ ] 27 任务卡样式：`TaskRow` 卡片外观（26pt 圆形复选框、优先级标签、徽章行用 SF Symbol、已完成样式），继续用 `List`（透明行背景、隐藏分隔线、行内边距做间距）；展开子任务的分段卡片；增强对比度描边；辅助功能字号下标签换行；复选框标签改为「完成：标题」
 - [ ] 28 概览卡与空状态：QingCore `TaskCenterSummary` + 测试（剩余 = 逾期 + 今天，已完成不含生成任务）；任务中心和收集箱两种概览卡及 6 种文案；空状态改为只剩概览卡，去掉「轻点 + 添加」；合并为一个辅助功能元素；辅助功能字号改上下排列
 - [ ] 29 底部输入条：`safeAreaInset` 输入条，日期 chip 和优先级 chip（无子任务 chip），连续添加，Return 提交、Esc 收起，收起后保留文字；VoiceOver 播报添加结果；撤销 Toast 移到输入条上方；移除任务 Tab 的 FAB 和 `QuickAddSheet` 用法；`TaskStore.addTask` 增加 priority 参数；改写 `addTasks` 测试 helper

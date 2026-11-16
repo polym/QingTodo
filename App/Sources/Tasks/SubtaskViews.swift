@@ -13,16 +13,24 @@ struct SubtaskCheckbox: View {
         Button {
             withAnimation { subtask.toggle() }
         } label: {
-            Image(systemName: subtask.isDone ? "checkmark.square.fill" : "square")
-                .font(.body)
-                .foregroundStyle(subtask.isDone ? Color.accentColor : Color.textSecondary)
-                .frame(width: 44, height: 44)
+            ZStack {
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .strokeBorder(subtask.isDone ? Color.brandCheck : Color.textSecondary, lineWidth: 1.5)
+                if subtask.isDone {
+                    RoundedRectangle(cornerRadius: 5, style: .continuous).fill(Color.brandCheck)
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(Color.onBrand)
+                }
+            }
+            .frame(width: 17, height: 17)
+            .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(!isEnabled)
         .sensoryFeedback(.impact(weight: .light), trigger: subtask.isDone) { _, isDone in isDone }
-        .padding(.horizontal, -12)
+        .padding(.horizontal, -13)
         .accessibilityLabel(subtask.isDone ? "标记为未完成" : "标记为完成")
         .accessibilityIdentifier("subtaskCheckbox")
     }
@@ -62,7 +70,6 @@ struct SubtaskAddField: View {
 /// so each subtask can be swiped on its own. Used on list, Today and Calendar pages.
 struct ExpandableTaskRows: View {
     let task: TaskItem
-    var listName: String?
     var isCompact = false
     var isOverdue = false
     let feedback: CompletionFeedback
@@ -77,9 +84,9 @@ struct ExpandableTaskRows: View {
     }
 
     var body: some View {
+        let done = task.status == .completed
         TaskRow(
             task: task,
-            listName: listName,
             onToggle: { feedback.complete(task) },
             onOpen: onOpen,
             onToggleExpanded: { withAnimation { task.subtasksExpanded.toggle() } },
@@ -87,6 +94,7 @@ struct ExpandableTaskRows: View {
             isOverdue: isOverdue
         )
         .taskSwipeActions(task, onAddSubtask: expandAndFocus, onSetDate: onSetDate)
+        .taskCard(showsSubtasks ? .top : .whole, priority: task.priority, isDone: done)
 
         if showsSubtasks {
             ForEach(SubtaskRules.visible(task.subtasks ?? [])) { subtask in
@@ -103,13 +111,16 @@ struct ExpandableTaskRows: View {
                     .buttonStyle(.plain)
                     .accessibilityHint("打开任务详情")
                 }
-                .padding(.leading, 32)
+                .padding(.leading, 38)
                 .swipeActions(edge: .trailing) {
                     Button("删除", systemImage: "trash", role: .destructive) { feedback.delete(subtask) }
                 }
+                .taskCard(.middle, priority: task.priority, isDone: done)
             }
             SubtaskAddField(task: task, identifier: "subtaskInlineAddField", focus: focus)
-                .padding(.leading, 32)
+                .padding(.leading, 38)
+                .frame(minHeight: 44)
+                .taskCard(.bottom, priority: task.priority, isDone: done)
         }
     }
 

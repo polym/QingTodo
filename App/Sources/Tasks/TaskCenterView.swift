@@ -39,13 +39,17 @@ struct TaskCenterView: View {
             } else {
                 List {
                     if !groups.today.isEmpty {
-                        Section("今天 · \(groups.today.count)") {
+                        Section {
                             rows(groups.today, groups: groups)
+                        } header: {
+                            SectionLabel(text: "今天 · \(groups.today.count)")
                         }
                     }
                     if !groups.tomorrow.isEmpty {
-                        Section("明天 · \(groups.tomorrow.count)") {
+                        Section {
                             rows(groups.tomorrow, groups: groups)
+                        } header: {
+                            SectionLabel(text: "明天 · \(groups.tomorrow.count)")
                         }
                     }
                     if !completed.isEmpty {
@@ -60,6 +64,7 @@ struct TaskCenterView: View {
                                             isCompact: true
                                         )
                                         .generatedTaskSwipeActions(task, feedback: feedback, context: context)
+                                        .taskCard(priority: task.priority, isDone: true)
                                     } else {
                                         TaskRow(
                                             task: task,
@@ -68,6 +73,7 @@ struct TaskCenterView: View {
                                             isCompact: true
                                         )
                                         .taskSwipeActions(task) { dateTarget = task }
+                                        .taskCard(priority: task.priority, isDone: true)
                                     }
                                 }
                             }
@@ -126,5 +132,18 @@ struct TaskCenterView: View {
         if let goal = TaskStore.sourceGoal(of: task) {
             detailGoal = goal
         }
+    }
+}
+
+/// Group title in the task center, e.g. "今天 · 4".
+private struct SectionLabel: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.footnote.bold())
+            .foregroundStyle(.primary)
+            .textCase(nil)
+            .accessibilityAddTraits(.isHeader)
     }
 }

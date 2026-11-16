@@ -30,7 +30,7 @@ final class CalendarUITests: XCTestCase {
         field.typeText("\n")
         let closed = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: field)
         wait(for: [closed], timeout: 6)
-        app.buttons["标记为完成"].firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "identifier == 'taskCheckbox' AND label BEGINSWITH '完成：'")).firstMatch.tap()
 
         app.tabBars.buttons["日历"].tap()
         let entry = app.buttons.matching(identifier: "calendarEntry").firstMatch

@@ -74,7 +74,7 @@ final class InboxUITests: XCTestCase {
         XCTAssertTrue(task("交水费").exists)
         XCTAssertEqual(openCount("收集箱"), 2)
 
-        app.buttons["标记为完成"].firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "identifier == 'taskCheckbox' AND label BEGINSWITH '完成：'")).firstMatch.tap()
         let undo = app.buttons["undo"]
         XCTAssertTrue(undo.waitForExistence(timeout: 2), "Undo toast did not appear")
         undo.tap()
@@ -138,7 +138,7 @@ final class InboxUITests: XCTestCase {
     func testCompletedGroupCollapsesAndReopens() {
         openPage("收集箱")
         addTasks("买牛奶")
-        app.buttons["标记为完成"].firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "identifier == 'taskCheckbox' AND label BEGINSWITH '完成：'")).firstMatch.tap()
 
         let header = app.buttons["completedHeader"]
         XCTAssertTrue(header.waitForExistence(timeout: 2), "Completed header did not appear")
@@ -148,7 +148,7 @@ final class InboxUITests: XCTestCase {
         header.tap()
         XCTAssertTrue(app.buttons["completedTaskRow"].waitForExistence(timeout: 2))
 
-        app.buttons["标记为未完成"].firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "identifier == 'taskCheckbox' AND label BEGINSWITH '恢复：'")).firstMatch.tap()
         XCTAssertTrue(task("买牛奶").waitForExistence(timeout: 2))
         XCTAssertEqual(openCount("收集箱"), 1)
     }
@@ -158,7 +158,7 @@ final class InboxUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["任务中心"].waitForExistence(timeout: 2))
         addTasks("买牛奶")
         XCTAssertTrue(task("买牛奶").waitForExistence(timeout: 2))
-        app.buttons["标记为完成"].firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "identifier == 'taskCheckbox' AND label BEGINSWITH '完成：'")).firstMatch.tap()
 
         let header = app.buttons["completedHeader"]
         XCTAssertTrue(header.waitForExistence(timeout: 3), "Completed today header did not appear")
@@ -168,7 +168,7 @@ final class InboxUITests: XCTestCase {
         header.tap()
         XCTAssertTrue(app.buttons["completedTaskRow"].waitForExistence(timeout: 2))
 
-        app.buttons["标记为未完成"].firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "identifier == 'taskCheckbox' AND label BEGINSWITH '恢复：'")).firstMatch.tap()
         XCTAssertTrue(task("买牛奶").waitForExistence(timeout: 2))
         XCTAssertEqual(openCount("任务中心"), 1)
     }

@@ -194,69 +194,44 @@ extension View {
 
 struct TaskRow: View {
     let task: TaskItem
-    /// Shown under the title on pages that mix lists, e.g. Today.
-    var listName: String?
     /// Called on checkbox tap: completes an open task or reopens a completed one.
     let onToggle: () -> Void
     /// Called on tapping the rest of the row: opens the task detail.
     let onOpen: () -> Void
     /// Set on pages where open tasks can show their subtasks under the row.
     var onToggleExpanded: (() -> Void)?
-    /// Task center style: no list name or date, only an "overdue" badge when `isOverdue`.
+    /// Task center style: no due date, only an "overdue" badge when `isOverdue`.
     var isCompact = false
     var isOverdue = false
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     private var progress: SubtaskProgress { SubtaskRules.progress(task.subtasks ?? []) }
-    /// Kept during the completion fade so the row's layout does not jump before it leaves.
     private var canExpand: Bool { onToggleExpanded != nil }
     /// An expanded row with no subtasks left must still be collapsible.
     private var showsChevron: Bool {
         SubtaskRules.isEditable(parent: task) && (progress.isShown || task.subtasksExpanded)
     }
+    private var done: Bool { task.status == .completed }
+    /// The priority tag sits right of the title, or in the badge row at accessibility sizes.
+    private var showsTag: Bool { task.priority != .none && !done }
 
     var body: some View {
-        let done = task.status == .completed
         HStack(spacing: 12) {
-            Button(action: onToggle) {
-                Image(systemName: done ? "checkmark.square.fill" : "square")
-                    .font(.title3)
-                    .foregroundStyle(done ? Color.accentColor : priorityColor)
-                    // Spec 8.6: 0.8 -> 1.1 -> 1 bounce on completion.
-                    .symbolEffect(.bounce, value: done)
-                    // Spec 9: 44pt hit area around the 20pt glyph.
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .sensoryFeedback(.impact(weight: .light), trigger: done) { _, isDone in isDone }
-            .padding(.horizontal, -12)
-            .accessibilityLabel(done ? "标记为未完成" : "标记为完成")
+            TaskCheckbox(task: task, action: onToggle)
 
             Button(action: onOpen) {
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 8) {
+                    VStack(alignment: .leading, spacing: 4) {
                         Text(task.title)
+                            .fontWeight(done ? .regular : .semibold)
                             .strikethrough(done)
-                            .foregroundStyle(done ? .secondary : .primary)
-                        if let listName, !isCompact {
-                            Text(listName)
-                                .font(.caption)
-                                .foregroundStyle(Color.textSecondary)
-                        }
+                            .foregroundStyle(done ? Color.textDone : .primary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        badges
                     }
-                    Spacer(minLength: 0)
-                    if progress.isShown {
-                        Label(progress.text, systemImage: "checklist")
-                            .labelStyle(.titleAndIcon)
-                            .font(.footnote.monospacedDigit())
-                            .foregroundStyle(progress.isComplete ? Color.accentColor : Color.textSecondary)
-                    }
-                    if isCompact {
-                        if isOverdue { OverdueBadge() }
-                    } else if let due = task.dueDate {
-                        Text(due, format: .dateTime.month().day())
-                            .font(.footnote)
-                            .foregroundStyle(!done && due < Calendar.current.startOfDay(for: .now) ? Color.red : Color.textSecondary)
+                    if showsTag && !dynamicTypeSize.isAccessibilitySize {
+                        PriorityTag(priority: task.priority)
                     }
                 }
                 .contentShape(Rectangle())
@@ -265,11 +240,11 @@ struct TaskRow: View {
             // Label is the title alone so the row can be found by it; extras go in the value.
             .accessibilityLabel(task.title)
             .accessibilityValue(accessibilityDetails)
-            .accessibilityHint("打开任务详情")
+            .accessibilityHint(task.isGenerated ? "打开目标详情" : "打开任务详情")
             .accessibilityIdentifier(done ? "completedTaskRow" : "taskRow")
 
             if canExpand {
-                // Reserve the slot on rows without subtasks so the date column stays aligned.
+                // Reserve the slot on rows without subtasks so tags stay aligned.
                 Button { onToggleExpanded?() } label: {
                     Image(systemName: "chevron.right")
                         .font(.footnote.weight(.semibold))
@@ -287,30 +262,230 @@ struct TaskRow: View {
                 .accessibilityIdentifier("expandSubtasks")
             }
         }
-        .padding(.vertical, 4)
+    }
+
+    /// Overdue, subtask progress, note and goal, in that order. Wraps when it does not fit.
+    @ViewBuilder
+    private var badges: some View {
+        let hasNote = !task.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let due = isCompact ? nil : task.dueDate
+        let tagInRow = showsTag && dynamicTypeSize.isAccessibilitySize
+        if (isCompact && isOverdue) || progress.isShown || hasNote || task.isGenerated || due != nil || tagInRow {
+            FlowLayout(spacing: 6) {
+                if tagInRow { PriorityTag(priority: task.priority) }
+                if isCompact && isOverdue { OverdueBadge() }
+                if let due {
+                    Badge(text: due.formatted(.dateTime.month().day()))
+                }
+                if progress.isShown {
+                    Badge(text: progress.text, systemImage: "checklist", tint: progress.isComplete ? .brand : nil)
+                }
+                if hasNote { Badge(systemImage: "note.text") }
+                if task.isGenerated {
+                    Badge(text: "目标", systemImage: "scope", fill: .badgeGoalFill, tint: .brand)
+                }
+            }
+            .accessibilityHidden(true)
+        }
     }
 
     private var accessibilityDetails: String {
         var parts: [String] = []
-        if task.status == .completed { parts.append("已完成") }
+        if done { parts.append("已完成") }
         if isCompact {
             if isOverdue { parts.append("逾期") }
-        } else {
-            if let listName { parts.append(listName) }
-            if let due = task.dueDate { parts.append("截止 \(due.formatted(.dateTime.month().day()))") }
+        } else if let due = task.dueDate {
+            parts.append("截止 \(due.formatted(.dateTime.month().day()))")
         }
         if progress.isShown { parts.append(progress.accessibilityText) }
+        if !task.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { parts.append("有备注") }
+        if task.isGenerated { parts.append("来自目标") }
         if task.priority != .none { parts.append("优先级\(task.priority.title)") }
         return parts.joined(separator: "，")
     }
+}
 
-    private var priorityColor: Color {
-        switch task.priority {
-        case .none: .secondary
-        case .low: .blue
-        case .medium: .orange
-        case .high: .red
+/// 26pt round checkbox stroked in the priority color, with a 44pt hit area.
+struct TaskCheckbox: View {
+    let task: TaskItem
+    let action: () -> Void
+
+    var body: some View {
+        let done = task.status == .completed
+        Button(action: action) {
+            ZStack {
+                Circle()
+                    .strokeBorder(done ? Color.brandCheck : Color.priority(task.priority), lineWidth: 2.5)
+                if done {
+                    Circle().fill(Color.brandCheck)
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(Color.onBrand)
+                }
+            }
+            .frame(width: 26, height: 26)
+            // Spec 8.6: bounce on completion.
+            .scaleEffect(done ? 1 : 0.98)
+            .animation(.spring(response: 0.3, dampingFraction: 0.5), value: done)
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .sensoryFeedback(.impact(weight: .light), trigger: done) { _, isDone in isDone }
+        .padding(.horizontal, -9)
+        .accessibilityLabel(done ? "恢复：\(task.title)" : "完成：\(task.title)")
+        .accessibilityIdentifier("taskCheckbox")
+    }
+}
+
+/// "高 / 中 / 低" on the priority color.
+struct PriorityTag: View {
+    let priority: TaskPriority
+
+    var body: some View {
+        Text(priority.title)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(Color.onPriority)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 2)
+            .background(Color.priority(priority), in: RoundedRectangle(cornerRadius: 6))
+            .accessibilityHidden(true)
+    }
+}
+
+/// Small pill in a task card's badge row.
+struct Badge: View {
+    var text: String?
+    var systemImage: String?
+    var fill: Color = .badgeFill
+    var tint: Color?
+
+    var body: some View {
+        HStack(spacing: 3) {
+            if let systemImage { Image(systemName: systemImage) }
+            if let text { Text(text).monospacedDigit() }
+        }
+        .font(.caption.weight(.medium))
+        .foregroundStyle(tint ?? Color.badgeText)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 2)
+        .background(fill, in: RoundedRectangle(cornerRadius: 6))
+    }
+}
+
+/// Lays children out left to right and wraps to a new line when the width runs out.
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = arrange(subviews, width: proposal.width ?? .infinity)
+        let height = rows.reduce(0) { $0 + $1.height } + spacing * CGFloat(max(rows.count - 1, 0))
+        let width = rows.map(\.width).max() ?? 0
+        return CGSize(width: proposal.width ?? width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in arrange(subviews, width: bounds.width) {
+            var x = bounds.minX
+            for index in row.indices {
+                let size = subviews[index].sizeThatFits(.unspecified)
+                subviews[index].place(at: CGPoint(x: x, y: y + (row.height - size.height) / 2), proposal: ProposedViewSize(size))
+                x += size.width + spacing
+            }
+            y += row.height + spacing
+        }
+    }
+
+    private struct Row {
+        var indices: [Int] = []
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    private func arrange(_ subviews: Subviews, width: CGFloat) -> [Row] {
+        var rows: [Row] = [Row()]
+        for index in subviews.indices {
+            let size = subviews[index].sizeThatFits(.unspecified)
+            let needed = rows[rows.count - 1].indices.isEmpty ? size.width : rows[rows.count - 1].width + spacing + size.width
+            if needed > width, !rows[rows.count - 1].indices.isEmpty {
+                rows.append(Row())
+            }
+            var row = rows[rows.count - 1]
+            row.width = row.indices.isEmpty ? size.width : row.width + spacing + size.width
+            row.height = max(row.height, size.height)
+            row.indices.append(index)
+            rows[rows.count - 1] = row
+        }
+        return rows.filter { !$0.indices.isEmpty }
+    }
+}
+
+/// Where a list row sits in a task card: a card on its own, or one piece of a card
+/// split into rows (a task with its subtasks expanded).
+enum CardSegment {
+    case whole, top, middle, bottom
+
+    var roundsTop: Bool { self == .whole || self == .top }
+    var roundsBottom: Bool { self == .whole || self == .bottom }
+}
+
+/// The floating card behind a task row (DESIGN.md task-card).
+struct TaskCardBackground: View {
+    let segment: CardSegment
+    let priority: TaskPriority
+    let isDone: Bool
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        let radius: CGFloat = 18
+        let shape = UnevenRoundedRectangle(
+            topLeadingRadius: segment.roundsTop ? radius : 0,
+            bottomLeadingRadius: segment.roundsBottom ? radius : 0,
+            bottomTrailingRadius: segment.roundsBottom ? radius : 0,
+            topTrailingRadius: segment.roundsTop ? radius : 0,
+            style: .continuous
+        )
+        shape
+            .fill(fill)
+            .overlay {
+                if contrast == .increased {
+                    shape.strokeBorder(Color.textSecondary, lineWidth: 1)
+                }
+            }
+            // Split cards drop the shadow so it does not draw seams between the pieces.
+            .shadow(color: showsShadow ? Color(red: 40 / 255, green: 70 / 255, blue: 30 / 255).opacity(0.12) : .clear, radius: 9, y: 6)
+            .padding(.horizontal, 16)
+            .padding(.top, segment.roundsTop ? 4 : 0)
+            .padding(.bottom, segment.roundsBottom ? 4 : 0)
+    }
+
+    private var showsShadow: Bool { segment == .whole && !isDone && colorScheme == .light }
+
+    private var fill: AnyShapeStyle {
+        if isDone { return AnyShapeStyle(Color.cardDone) }
+        guard segment.roundsTop, priority != .none else { return AnyShapeStyle(Color.card) }
+        return AnyShapeStyle(LinearGradient(
+            stops: [.init(color: .priorityTint(priority), location: 0), .init(color: .card, location: 0.85)],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        ))
+    }
+}
+
+extension View {
+    /// Turns a list row into (a piece of) a floating task card.
+    func taskCard(_ segment: CardSegment = .whole, priority: TaskPriority, isDone: Bool) -> some View {
+        listRowBackground(TaskCardBackground(segment: segment, priority: priority, isDone: isDone))
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(
+                top: segment.roundsTop ? 14 : 2,
+                leading: 32,
+                bottom: segment.roundsBottom ? 14 : 2,
+                trailing: 28
+            ))
     }
 }
 

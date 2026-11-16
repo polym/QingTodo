@@ -56,7 +56,7 @@ struct TaskCenterView: View {
                                             isCompact: true
                                         )
                                         .generatedTaskSwipeActions(task, feedback: feedback, context: context)
-                                        .taskCard(priority: task.priority, isDone: true)
+                                        .taskCard(priority: task.priority, isDone: true, taskID: task.id)
                                     } else {
                                         TaskRow(
                                             task: task,
@@ -65,7 +65,7 @@ struct TaskCenterView: View {
                                             isCompact: true
                                         )
                                         .taskSwipeActions(task) { dateTarget = task }
-                                        .taskCard(priority: task.priority, isDone: true)
+                                        .taskCard(priority: task.priority, isDone: true, taskID: task.id)
                                     }
                                 }
                             }

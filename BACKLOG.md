@@ -49,7 +49,7 @@
 - [x] 28 概览卡与空状态：QingCore `TaskCenterSummary` + 测试（剩余 = 逾期 + 今天，已完成不含生成任务）；任务中心和收集箱两种概览卡及 6 种文案；空状态改为只剩概览卡，去掉「轻点 + 添加」；合并为一个辅助功能元素；辅助功能字号改上下排列
 - [x] 29 底部输入条：`safeAreaInset` 输入条，日期 chip 和优先级 chip（无子任务 chip），连续添加，Return 提交、Esc 收起，收起后保留文字；VoiceOver 播报添加结果；撤销 Toast 移到输入条上方；移除任务 Tab 的 FAB 和 `QuickAddSheet` 用法；`TaskStore.addTask` 增加 priority 参数；改写 `addTasks` 测试 helper
 - [x] 30 编辑面板（功能）：`RootView` 层的面板和 presenter，盖住导航栏和标签栏；字段即时写入、空标题恢复、面板内图形日历、子任务全部操作；「完成」按钮、点背景、下滑、Esc 都能关闭；··· 放弃和删除带撤销（`CompletionFeedback` 新接口）；编辑期间钉住卡片；VoiceOver 模态、焦点顺序与回退；降低透明度下不模糊；任务 Tab 不再 push `TaskDetailView`；改写 `detailTitle` 相关测试。转场先用淡入淡出
-- [ ] 31 编辑面板（转场）：卡片上报位置，从原位放大和缩回，原卡片不透明度降到 15%，取不到位置时淡出；减弱动态效果下改为淡入淡出；在 iPhone 14 和 iPhone 16 Pro 上手动检查键盘场景，用最大辅助功能字号和 VoiceOver 各走一遍 Flow 1
+- [x] 31 编辑面板（转场）：卡片上报位置，从原位放大和缩回，原卡片不透明度降到 15%，取不到位置时淡出；减弱动态效果下改为淡入淡出；在 iPhone 14 和 iPhone 16 Pro 上手动检查键盘场景，用最大辅助功能字号和 VoiceOver 各走一遍 Flow 1
 
 ## 暂不做
 

@@ -51,7 +51,7 @@ struct TaskListView: View {
                                 ForEach(completed) { task in
                                     TaskRow(task: task, onToggle: { reopen(task) }, onOpen: { openPanel(task) })
                                         .taskSwipeActions(task) { dateTarget = task }
-                                        .taskCard(priority: task.priority, isDone: true)
+                                        .taskCard(priority: task.priority, isDone: true, taskID: task.id)
                                 }
                             }
                         } header: {

@@ -252,6 +252,9 @@ struct TaskRow: View {
     var isOverdue = false
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(EditPanelPresenter.self) private var editPanel
+    /// Where this card is on screen, handed to the edit panel so it can grow out of it.
+    @State private var frame: CGRect = .zero
 
     private var progress: SubtaskProgress { SubtaskRules.progress(task.subtasks ?? []) }
     private var canExpand: Bool { onToggleExpanded != nil }
@@ -267,7 +270,11 @@ struct TaskRow: View {
         HStack(spacing: 12) {
             TaskCheckbox(task: task, action: onToggle)
 
-            Button(action: onOpen) {
+            Button {
+                // The row sits inside the card's padding (see taskCard insets).
+                editPanel.sourceFrame = frame.insetBy(dx: -16, dy: -10)
+                onOpen()
+            } label: {
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(task.title)
@@ -309,6 +316,13 @@ struct TaskRow: View {
                 .accessibilityIdentifier("expandSubtasks")
             }
         }
+        // The card stays behind at 15% while the panel floats above it.
+        .opacity(editPanel.task?.id == task.id ? 0.15 : 1)
+        .background(GeometryReader { proxy in
+            Color.clear
+                .onAppear { frame = proxy.frame(in: .global) }
+                .onChange(of: proxy.frame(in: .global)) { _, new in frame = new }
+        })
     }
 
     /// Overdue, subtask progress, note and goal, in that order. Wraps when it does not fit.
@@ -482,6 +496,10 @@ struct TaskCardBackground: View {
     let segment: CardSegment
     let priority: TaskPriority
     let isDone: Bool
+    /// The card's task, so it can dim while the edit panel shows that task.
+    var taskID: UUID?
+
+    @Environment(EditPanelPresenter.self) private var editPanel
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
@@ -504,6 +522,7 @@ struct TaskCardBackground: View {
             }
             // Split cards drop the shadow so it does not draw seams between the pieces.
             .shadow(color: showsShadow ? Color(red: 40 / 255, green: 70 / 255, blue: 30 / 255).opacity(0.12) : .clear, radius: 9, y: 6)
+            .opacity(taskID != nil && editPanel.task?.id == taskID ? 0.15 : 1)
             .padding(.horizontal, 16)
             .padding(.top, segment.roundsTop ? 4 : 0)
             .padding(.bottom, segment.roundsBottom ? 4 : 0)
@@ -524,8 +543,8 @@ struct TaskCardBackground: View {
 
 extension View {
     /// Turns a list row into (a piece of) a floating task card.
-    func taskCard(_ segment: CardSegment = .whole, priority: TaskPriority, isDone: Bool) -> some View {
-        listRowBackground(TaskCardBackground(segment: segment, priority: priority, isDone: isDone))
+    func taskCard(_ segment: CardSegment = .whole, priority: TaskPriority, isDone: Bool, taskID: UUID? = nil) -> some View {
+        listRowBackground(TaskCardBackground(segment: segment, priority: priority, isDone: isDone, taskID: taskID))
             .listRowSeparator(.hidden)
             .listRowInsets(EdgeInsets(
                 top: segment.roundsTop ? 14 : 2,

@@ -98,7 +98,7 @@ struct ExpandableTaskRows: View {
             isOverdue: isOverdue
         )
         .taskSwipeActions(task, onAddSubtask: expandAndFocus, onSetDate: onSetDate)
-        .taskCard(showsSubtasks ? .top : .whole, priority: task.priority, isDone: done)
+        .taskCard(showsSubtasks ? .top : .whole, priority: task.priority, isDone: done, taskID: task.id)
 
         if showsSubtasks {
             ForEach(SubtaskRules.visible(task.subtasks ?? [])) { subtask in
@@ -119,12 +119,12 @@ struct ExpandableTaskRows: View {
                 .swipeActions(edge: .trailing) {
                     Button("删除", systemImage: "trash", role: .destructive) { feedback.delete(subtask) }
                 }
-                .taskCard(.middle, priority: task.priority, isDone: done)
+                .taskCard(.middle, priority: task.priority, isDone: done, taskID: task.id)
             }
             SubtaskAddField(task: task, identifier: "subtaskInlineAddField", focus: focus)
                 .padding(.leading, 38)
                 .frame(minHeight: 44)
-                .taskCard(.bottom, priority: task.priority, isDone: done)
+                .taskCard(.bottom, priority: task.priority, isDone: done, taskID: task.id)
         }
     }
 

@@ -8,38 +8,61 @@ import SwiftUI
 @Observable
 final class EditPanelPresenter {
     private(set) var task: TaskItem?
+    /// True while the panel shrinks back into its card; the page stays frozen until then.
+    private(set) var isClosing = false
+    /// Where the tapped card sits on screen; the panel grows out of it and shrinks back.
+    @ObservationIgnored var sourceFrame: CGRect?
     @ObservationIgnored private(set) var page: TaskPage = .taskCenter
     @ObservationIgnored private(set) var feedback: CompletionFeedback?
     @ObservationIgnored private var originalDue: Date?
 
-    var isOpen: Bool { task != nil }
+    var isOpen: Bool { task != nil && !isClosing }
 
     func open(_ task: TaskItem, from page: TaskPage, feedback: CompletionFeedback) {
         self.page = page
         self.feedback = feedback
         originalDue = task.dueDate
-        withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { self.task = task }
+        isClosing = false
+        self.task = task
     }
 
     /// Closes the panel. A task whose new due date moved it off the page gets a leave hint.
-    func close(showingHint: Bool = true) {
-        guard let task else { return }
+    /// Without `showingHint` (give up, delete) the card is gone, so the panel only fades.
+    func close(showingHint: Bool = true, reduceMotion: Bool = false) {
+        guard let task, !isClosing else { return }
         if showingHint, task.status == .open, task.deletedAt == nil,
            let hint = LeaveHint.afterEdit(page: page, from: originalDue, to: task.dueDate, now: .now) {
             feedback?.showHint(hint)
         }
-        withAnimation(.easeOut(duration: 0.25)) { self.task = nil }
+        guard showingHint, !reduceMotion, sourceFrame != nil else {
+            withAnimation(.easeOut(duration: 0.25)) { self.task = nil }
+            return
+        }
+        // Shrink back into the card (EditPanelScreen animates on isClosing), then remove.
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.9)) { isClosing = true }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(300))
+            guard self.task?.id == task.id else { return }
+            self.task = nil
+            isClosing = false
+        }
     }
 }
 
 /// Backdrop and panel shown over the whole app while a task is edited.
 struct EditPanelOverlay: View {
     @Environment(EditPanelPresenter.self) private var presenter
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
             if let task = presenter.task, let feedback = presenter.feedback {
-                EditPanelScreen(task: task, feedback: feedback) { presenter.close(showingHint: $0) }
+                EditPanelScreen(
+                    task: task,
+                    feedback: feedback,
+                    sourceFrame: presenter.sourceFrame,
+                    isClosing: presenter.isClosing
+                ) { presenter.close(showingHint: $0, reduceMotion: reduceMotion) }
                     .id(task.id)
                     .transition(.opacity)
             }
@@ -52,21 +75,47 @@ struct EditPanelOverlay: View {
 private struct EditPanelScreen: View {
     @Bindable var task: TaskItem
     let feedback: CompletionFeedback
+    let sourceFrame: CGRect?
+    let isClosing: Bool
     let onClose: (_ showingHint: Bool) -> Void
 
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// False at the card, true at the center. Animated on appear and on close.
+    @State private var isLifted = false
+    @State private var panelFrame: CGRect = .zero
+
+    private var lifted: Bool { isLifted && !isClosing }
 
     var body: some View {
         ZStack {
             backdrop
+                .opacity(lifted || reduceMotion || sourceFrame == nil ? 1 : 0)
             VStack(spacing: 0) {
                 EditPanel(task: task, feedback: feedback, onClose: onClose)
                     .frame(maxHeight: 600)
+                    .background(GeometryReader { proxy in
+                        Color.clear
+                            .onAppear { panelFrame = proxy.frame(in: .global) }
+                            .onChange(of: proxy.frame(in: .global)) { _, new in panelFrame = new }
+                    })
+                    .modifier(ZoomFromCard(source: zoomSource, target: panelFrame, isAtTarget: lifted))
                     .padding(.horizontal, 14)
                     .padding(.vertical, 12)
                 ToastSlot(feedback: feedback)
             }
         }
+        .task {
+            // Wait one layout pass so the panel's frame is known and it can start on the card.
+            try? await Task.sleep(for: .milliseconds(20))
+            withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { isLifted = true }
+        }
+    }
+
+    /// The card's frame, or nil to skip the zoom (Reduce Motion, unknown position).
+    private var zoomSource: CGRect? {
+        guard !reduceMotion, let sourceFrame, sourceFrame.width > 0 else { return nil }
+        return sourceFrame
     }
 
     /// Blur plus a dim layer; opaque without blur under Reduce Transparency.
@@ -327,6 +376,27 @@ private struct EditPanel: View {
     private func close() {
         commitTitle()
         onClose(true)
+    }
+}
+
+/// Scales and moves the panel so it sits on the card at `isAtTarget == false`.
+private struct ZoomFromCard: ViewModifier {
+    let source: CGRect?
+    let target: CGRect
+    let isAtTarget: Bool
+
+    func body(content: Content) -> some View {
+        // One transform whose values change, so SwiftUI interpolates instead of crossfading.
+        let zoom = source != nil && target.width > 0 && !isAtTarget
+        // The card is much shorter than the panel, so height scales on its own.
+        let scale = zoom
+            ? CGSize(width: source!.width / target.width, height: source!.height / target.height)
+            : CGSize(width: 1, height: 1)
+        let offset = zoom ? CGSize(width: source!.midX - target.midX, height: source!.midY - target.midY) : .zero
+        content
+            .scaleEffect(scale, anchor: .center)
+            .offset(offset)
+            .opacity(zoom ? 0.4 : 1)
     }
 }
 

@@ -21,18 +21,7 @@ final class InboxUITests: XCTestCase {
     // MARK: Helpers
 
     private func addTasks(_ titles: String...) {
-        app.buttons["addTask"].tap()
-        let field = app.textFields["quickAddField"]
-        XCTAssertTrue(field.waitForExistence(timeout: 3), "Quick Add field did not appear")
-        waitForKeyboardFocus(field)
-        for title in titles {
-            field.typeText("\(title)\n")
-        }
-        // Submitting blank input closes the sheet. Wait until it is really gone: a sheet
-        // left open covers the screen and makes every tap underneath miss.
-        field.typeText("\n")
-        let closed = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: field)
-        wait(for: [closed], timeout: 3)
+        addTasks(titles, in: app)
     }
 
     private func task(_ title: String) -> XCUIElement {
@@ -172,6 +161,31 @@ final class InboxUITests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "identifier == 'taskCheckbox' AND label BEGINSWITH '恢复：'")).firstMatch.tap()
         XCTAssertTrue(task("买牛奶").waitForExistence(timeout: 2))
         XCTAssertEqual(openCount("任务中心"), 1)
+    }
+
+    @MainActor
+    func testComposerAddsWithDateAndPriorityAndHintsWhereItWent() {
+        openPage("收集箱")
+        app.buttons["composer"].tap()
+        let field = app.textFields["composerField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        waitForKeyboardFocus(field)
+        // ASCII: CJK typed without Return stays as uncommitted IME text.
+        field.typeText("Water bill")
+        app.buttons["composerDate.today"].tap()
+        app.buttons["composerPriority.high"].tap()
+        app.buttons["composerSubmit"].tap()
+
+        // Due today, so it leaves the Inbox. The hint wording is covered by LeaveHintTests;
+        // it shows for 2 seconds, too short to rely on under a loaded simulator.
+        let field2 = app.textFields["composerField"]
+        XCTAssertEqual(field2.value as? String, field2.placeholderValue, "Composer did not submit")
+        XCTAssertFalse(task("Water bill").waitForExistence(timeout: 1))
+
+        app.buttons["composerClose"].tap()
+        openPage("任务中心")
+        XCTAssertTrue(task("Water bill").waitForExistence(timeout: 2))
+        XCTAssertTrue((task("Water bill").value as? String ?? "").contains("优先级高"))
     }
 
     @MainActor

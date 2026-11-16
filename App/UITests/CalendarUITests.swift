@@ -23,14 +23,7 @@ final class CalendarUITests: XCTestCase {
     func testCompletedTaskShowsOnTodayAndCanBeMarkedNotDone() {
         app.segmentedControls["tasksSegment"].buttons
             .matching(NSPredicate(format: "label BEGINSWITH %@", "收集箱")).firstMatch.tap()
-        app.buttons["addTask"].tap()
-        let field = app.textFields["quickAddField"]
-        XCTAssertTrue(field.waitForExistence(timeout: 3))
-        waitForKeyboardFocus(field)
-        field.typeText("交物业费\n")
-        field.typeText("\n")
-        let closed = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: field)
-        wait(for: [closed], timeout: 6)
+        addTasks(["交物业费"], in: app)
         app.buttons.matching(NSPredicate(format: "identifier == 'taskCheckbox' AND label BEGINSWITH '完成：'")).firstMatch.tap()
 
         app.tabBars.buttons["日历"].tap()

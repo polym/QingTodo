@@ -80,6 +80,22 @@ final class CompletionFeedback {
         show("已撤销打卡") { try? TaskStore.restoreCheckIn(checkIn, in: context) }
     }
 
+    /// Adds a task from the composer bar. A task that lands on another page gets a leave
+    /// hint; otherwise VoiceOver hears what was added.
+    func add(
+        _ text: String, due: Date?, priority: TaskPriority,
+        to list: TaskList, from page: TaskPage, now: Date, in context: ModelContext
+    ) {
+        guard let task = withAnimation(.default, {
+            TaskStore.addTask(titled: text, to: list, in: context, dueDate: due, priority: priority)
+        }) else { return }
+        if let hint = LeaveHint.message(page: page, newDueDate: due, now: now) {
+            showHint(hint)
+        } else {
+            AccessibilityNotification.Announcement(ComposerRules.addedAnnouncement(title: task.title, due: due, now: now)).post()
+        }
+    }
+
     /// Whether the current toast offers "undo"; leave hints do not.
     var canUndo: Bool { pendingUndo != nil }
 
@@ -97,9 +113,14 @@ final class CompletionFeedback {
         withAnimation { toast = nil }
     }
 
+    /// UI tests run on slow simulators, where a 3 second toast can be gone before the
+    /// test gets to look at it.
+    private static let undoDuration: TimeInterval =
+        ProcessInfo.processInfo.arguments.contains("-uiTesting") ? 10 : UndoToast.duration
+
     private func show(_ message: String, undo: @escaping () -> Void) {
         pendingUndo = undo
-        withAnimation { toast = UndoToast(message: message, now: .now) }
+        withAnimation { toast = UndoToast(message: message, now: .now, duration: Self.undoDuration) }
         AccessibilityNotification.Announcement("\(message)，可撤销").post()
     }
 
@@ -107,12 +128,26 @@ final class CompletionFeedback {
         // Assistive tech users need longer than the default to reach the undo button.
         let assisted = UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning
         let remaining = assisted
-            ? UndoToast.assistedDuration - (UndoToast.duration - shown.expiresAt.timeIntervalSinceNow)
+            ? UndoToast.assistedDuration - (Self.undoDuration - shown.expiresAt.timeIntervalSinceNow)
             : shown.expiresAt.timeIntervalSinceNow
         try? await Task.sleep(for: .seconds(max(remaining, 0)))
         guard !Task.isCancelled, toast?.id == shown.id else { return }
         withAnimation { toast = nil }
         pendingUndo = nil
+    }
+}
+
+/// The current toast of a page, for pages that place it themselves (above the composer bar).
+struct ToastSlot: View {
+    let feedback: CompletionFeedback
+
+    var body: some View {
+        if let toast = feedback.toast {
+            ToastView(message: toast.message, actionTitle: feedback.canUndo ? "撤销" : nil) { feedback.undo() }
+                .padding(.bottom, 8)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .task(id: toast.id) { await feedback.dismissWhenExpired(toast) }
+        }
     }
 }
 

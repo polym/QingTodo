@@ -303,11 +303,13 @@ enum TaskStore {
         titled input: String,
         to list: TaskList,
         in context: ModelContext,
-        dueDate: Date? = nil
+        dueDate: Date? = nil,
+        priority: TaskPriority = .none
     ) -> TaskItem? {
         guard let title = QuickAdd.title(from: input) else { return nil }
         let task = TaskItem(title: title, sortOrder: TaskQueries.nextSortOrder(after: list.tasks ?? []))
         task.dueDate = dueDate
+        task.priority = priority
         context.insert(task)
         task.list = list
         return task

@@ -27,7 +27,7 @@ public enum LeaveHint {
     }
 
     /// "11月17日 周二".
-    private static func dayLabel(_ date: Date, calendar: Calendar) -> String {
+    static func dayLabel(_ date: Date, calendar: Calendar) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "zh_CN")
         formatter.calendar = calendar

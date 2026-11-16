@@ -8,7 +8,6 @@ struct TaskListView: View {
     let list: TaskList
 
     @State private var feedback = CompletionFeedback()
-    @State private var isQuickAddPresented = false
     @State private var detailTask: TaskItem?
     /// Task whose "set date" swipe action is showing the preset dialog.
     @State private var dateTarget: TaskItem?
@@ -64,14 +63,12 @@ struct TaskListView: View {
                 .scrollContentBackground(.hidden)
                 .pageBackground()
         }
-        .overlay(alignment: .bottomTrailing) {
-            AddButton { isQuickAddPresented = true }
-                .padding(20)
-        }
-        .modifier(UndoToastOverlay(feedback: feedback))
-        .sheet(isPresented: $isQuickAddPresented) {
-            QuickAddSheet { title in
-                TaskStore.addTask(titled: title, to: list, in: context)
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 0) {
+                ToastSlot(feedback: feedback)
+                ComposerBar(page: .inbox, now: .now) { text, due, priority in
+                    feedback.add(text, due: due, priority: priority, to: list, from: .inbox, now: .now, in: context)
+                }
             }
         }
         .navigationDestination(item: $detailTask) { task in

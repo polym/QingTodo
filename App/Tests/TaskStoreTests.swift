@@ -38,6 +38,14 @@ struct TaskStoreTests {
         #expect(TodayQuery.groups([task], now: .now).today.count == 1)
     }
 
+    @Test func addTaskStoresDueDateAndPriority() throws {
+        let inbox = try TaskStore.ensureInbox(in: context)
+        let due = Calendar.current.startOfDay(for: .now)
+        let task = try #require(TaskStore.addTask(titled: "交水费", to: inbox, in: context, dueDate: due, priority: .high))
+        #expect(task.dueDate == due)
+        #expect(task.priority == .high)
+    }
+
     @Test func blankInputAddsNothing() throws {
         let inbox = try TaskStore.ensureInbox(in: context)
         #expect(TaskStore.addTask(titled: "  ", to: inbox, in: context) == nil)

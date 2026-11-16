@@ -16,7 +16,6 @@ struct TaskCenterView: View {
 
     @AppStorage("taskCenterCompletedCollapsed") private var completedCollapsed = true
     @State private var feedback = CompletionFeedback()
-    @State private var isQuickAddPresented = false
     @State private var detailTask: TaskItem?
     @State private var detailGoal: TaskItem?
     @State private var dateTarget: TaskItem?
@@ -82,15 +81,13 @@ struct TaskCenterView: View {
                 .scrollContentBackground(.hidden)
                 .pageBackground()
         }
-        .overlay(alignment: .bottomTrailing) {
-            AddButton { isQuickAddPresented = true }
-                .padding(20)
-        }
-        .modifier(UndoToastOverlay(feedback: feedback))
-        .sheet(isPresented: $isQuickAddPresented) {
-            QuickAddSheet { title in
-                guard let inbox else { return }
-                TaskStore.addTask(titled: title, to: inbox, in: context, dueDate: Calendar.current.startOfDay(for: now))
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 0) {
+                ToastSlot(feedback: feedback)
+                ComposerBar(page: .taskCenter, now: now) { text, due, priority in
+                    guard let inbox else { return }
+                    feedback.add(text, due: due, priority: priority, to: inbox, from: .taskCenter, now: now, in: context)
+                }
             }
         }
         .navigationDestination(item: $detailTask) { task in

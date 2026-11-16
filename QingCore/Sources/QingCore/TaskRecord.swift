@@ -29,6 +29,8 @@ public protocol TaskRecord: AnyObject {
     var sortOrder: Int { get }
     /// Goals live on the Goals tab and are never shown as tasks.
     var isGoal: Bool { get }
+    /// Created by a goal (a check-in or finishing a checklist goal).
+    var isGenerated: Bool { get }
 }
 
 extension TaskRecord {

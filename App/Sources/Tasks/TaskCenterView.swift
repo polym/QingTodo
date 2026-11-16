@@ -30,14 +30,8 @@ struct TaskCenterView: View {
         let completed = groups.completedToday.filter { !feedback.fadingIDs.contains($0.id) }
 
         Group {
-            if groups.today.isEmpty && groups.tomorrow.isEmpty && completed.isEmpty {
-                ContentUnavailableView(
-                    "今天和明天都没有安排",
-                    systemImage: "sun.max",
-                    description: Text("轻点 + 添加今天的任务")
-                )
-            } else {
                 List {
+                    OverviewCardRow(card: .taskCenter(tasks, now: now), page: .taskCenter)
                     if !groups.today.isEmpty {
                         Section {
                             rows(groups.today, groups: groups)
@@ -87,7 +81,6 @@ struct TaskCenterView: View {
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
                 .pageBackground()
-            }
         }
         .overlay(alignment: .bottomTrailing) {
             AddButton { isQuickAddPresented = true }

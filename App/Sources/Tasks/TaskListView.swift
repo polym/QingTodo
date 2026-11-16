@@ -33,14 +33,8 @@ struct TaskListView: View {
         let completed = completedSection
 
         Group {
-            if open.isEmpty && completed.isEmpty {
-                ContentUnavailableView(
-                    "没有待办",
-                    systemImage: "checkmark.circle",
-                    description: Text("轻点 + 添加任务")
-                )
-            } else {
                 List {
+                    OverviewCardRow(card: .inbox(list.tasks ?? []), page: .inbox)
                     ForEach(open) { task in
                         ExpandableTaskRows(
                             task: task,
@@ -69,7 +63,6 @@ struct TaskListView: View {
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
                 .pageBackground()
-            }
         }
         .overlay(alignment: .bottomTrailing) {
             AddButton { isQuickAddPresented = true }

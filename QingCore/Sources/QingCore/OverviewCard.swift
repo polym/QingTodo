@@ -1,0 +1,76 @@
+import Foundation
+
+/// The overview card at the top of the task center and the Inbox (task-page EXPERIENCE.md,
+/// State Patterns). Zero parts are left out of the detail line.
+public struct OverviewCard: Equatable, Sendable {
+    /// Done out of done + remaining today. Only the task center shows it.
+    public struct Ring: Equatable, Sendable {
+        public let done: Int
+        public let total: Int
+
+        public var fraction: Double { total == 0 ? 0 : Double(done) / Double(total) }
+        public var text: String { "\(done)/\(total)" }
+    }
+
+    /// "11月15日 · 周日" or "收集箱".
+    public let title: String
+    public let headline: String
+    public let detail: String?
+    public let ring: Ring?
+    /// The whole card as one VoiceOver label.
+    public let spoken: String
+
+    init(title: String, spokenTitle: String? = nil, headline: String, detail: [String], ring: Ring? = nil) {
+        self.title = title
+        self.headline = headline
+        self.detail = detail.isEmpty ? nil : detail.joined(separator: " · ")
+        self.ring = ring
+        self.spoken = ([spokenTitle ?? title, headline] + detail).joined(separator: "，")
+    }
+
+    /// Remaining = overdue + due today; done = completed today, not counting tasks a goal generated.
+    public static func taskCenter<T: TaskRecord>(_ tasks: some Sequence<T>, now: Date, calendar: Calendar = .current) -> OverviewCard {
+        let groups = TodayQuery.taskCenter(tasks, now: now, calendar: calendar)
+        let remaining = groups.today.count
+        let overdue = groups.today.filter { groups.isOverdue($0) }.count
+        let done = groups.completedToday.filter { !$0.isGenerated }.count
+        let (title, spokenTitle) = dayTitles(now, calendar: calendar)
+
+        if remaining > 0 {
+            var detail: [String] = []
+            if done > 0 { detail.append("已完成 \(done) 件") }
+            if overdue > 0 { detail.append("逾期 \(overdue) 件") }
+            return OverviewCard(title: title, spokenTitle: spokenTitle, headline: "还有 \(remaining) 件事", detail: detail,
+                                ring: Ring(done: done, total: done + remaining))
+        }
+        if done > 0 {
+            return OverviewCard(title: title, spokenTitle: spokenTitle, headline: "今天的事都做完了", detail: ["已完成 \(done) 件"],
+                                ring: Ring(done: done, total: done))
+        }
+        if !groups.tomorrow.isEmpty {
+            return OverviewCard(title: title, spokenTitle: spokenTitle, headline: "今天没有安排", detail: ["明天 \(groups.tomorrow.count) 件"])
+        }
+        return OverviewCard(title: title, spokenTitle: spokenTitle, headline: "今天和明天都没有安排", detail: ["在下方输入框添加"])
+    }
+
+    public static func inbox<T: TaskRecord>(_ tasks: some Sequence<T>) -> OverviewCard {
+        let count = InboxQuery.openCount(tasks)
+        guard count > 0 else {
+            return OverviewCard(title: "收集箱", headline: "收集箱是空的", detail: ["在下方输入框添加"])
+        }
+        return OverviewCard(title: "收集箱", headline: "\(count) 件待整理", detail: ["没有截止日期的任务都在这里"])
+    }
+
+    /// Display and spoken forms of the date line.
+    private static func dayTitles(_ date: Date, calendar: Calendar) -> (String, String) {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.dateFormat = "M月d日"
+        let day = formatter.string(from: date)
+        formatter.dateFormat = "EEE"
+        let weekday = formatter.string(from: date)
+        return ("\(day) · \(weekday)", "\(day) \(weekday)")
+    }
+}

@@ -35,6 +35,7 @@ final class SubtasksUITests: XCTestCase {
         app.buttons["addTask"].tap()
         let quickAdd = app.textFields["quickAddField"]
         XCTAssertTrue(quickAdd.waitForExistence(timeout: 3))
+        waitForKeyboardFocus(quickAdd)
         quickAdd.typeText("搬家\n")
         // A blank submit closes the sheet (same as InboxUITests.addTasks).
         quickAdd.typeText("\n")
@@ -74,6 +75,7 @@ final class SubtasksUITests: XCTestCase {
         app.buttons["addTask"].tap()
         let quickAdd = app.textFields["quickAddField"]
         XCTAssertTrue(quickAdd.waitForExistence(timeout: 3))
+        waitForKeyboardFocus(quickAdd)
         quickAdd.typeText("买菜\n")
         quickAdd.typeText("\n")
         wait(for: [expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: quickAdd)], timeout: 3)

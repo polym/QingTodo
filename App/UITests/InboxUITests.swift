@@ -24,6 +24,7 @@ final class InboxUITests: XCTestCase {
         app.buttons["addTask"].tap()
         let field = app.textFields["quickAddField"]
         XCTAssertTrue(field.waitForExistence(timeout: 3), "Quick Add field did not appear")
+        waitForKeyboardFocus(field)
         for title in titles {
             field.typeText("\(title)\n")
         }

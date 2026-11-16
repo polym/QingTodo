@@ -611,3 +611,74 @@ extension TaskPriority {
         }
     }
 }
+
+/// The overview card as the first list row of the task center and the Inbox (DESIGN.md hero-card).
+struct OverviewCardRow: View {
+    let card: OverviewCard
+    let page: TaskPage
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        let colors = Color.hero(page)
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(spacing: 12))
+        layout {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(card.title).font(.footnote)
+                Text(card.headline).font(.title2.bold())
+                if let detail = card.detail {
+                    Text(detail).font(.footnote)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let ring = card.ring {
+                ProgressRing(ring: ring, center: colors[1], showsText: !dynamicTypeSize.isAccessibilitySize)
+            }
+        }
+        .foregroundStyle(.white)
+        .padding(16)
+        .background(
+            LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: 22, style: .continuous)
+        )
+        .overlay {
+            if contrast == .increased {
+                RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.textSecondary, lineWidth: 1)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(card.spoken)
+        .accessibilityIdentifier("heroCard")
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+    }
+}
+
+/// 58pt completion ring: a white arc on a 45% white track, the count in its center.
+private struct ProgressRing: View {
+    let ring: OverviewCard.Ring
+    let center: Color
+    let showsText: Bool
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(Color.white.opacity(0.45), lineWidth: 7)
+            Circle()
+                .trim(from: 0, to: ring.fraction)
+                .stroke(Color.white, style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            Circle().fill(center).padding(7)
+            if showsText {
+                Text(ring.text)
+                    .font(.footnote.weight(.semibold).monospacedDigit())
+                    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            }
+        }
+        .frame(width: 58, height: 58)
+        .accessibilityHidden(true)
+    }
+}

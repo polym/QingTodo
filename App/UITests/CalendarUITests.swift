@@ -26,6 +26,7 @@ final class CalendarUITests: XCTestCase {
         app.buttons["addTask"].tap()
         let field = app.textFields["quickAddField"]
         XCTAssertTrue(field.waitForExistence(timeout: 3))
+        waitForKeyboardFocus(field)
         field.typeText("交物业费\n")
         field.typeText("\n")
         let closed = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: field)

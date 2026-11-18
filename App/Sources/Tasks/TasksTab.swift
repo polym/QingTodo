@@ -2,15 +2,16 @@ import QingCore
 import SwiftData
 import SwiftUI
 
-/// What the Tasks tab is showing.
-enum TasksSelection: Hashable {
-    case today
+/// Status pages reached from the "···" menu; pushed onto the Tasks tab's stack.
+enum SystemPage: Hashable, Identifiable {
     case wontDo
     case trash
-    case list(UUID)
+
+    var id: Self { self }
 }
 
-/// The Tasks tab: the selected list or smart list plus the navigation drawer.
+/// The Tasks tab: task center and Inbox behind a segmented switch, with the system
+/// pages and settings in the "···" menu.
 struct TasksTab: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.modelContext) private var context
@@ -21,60 +22,44 @@ struct TasksTab: View {
     @Query(filter: #Predicate<TaskItem> { $0.deletedAt == nil })
     private var tasks: [TaskItem]
 
-    /// Starts on the task center; nil (e.g. a deleted list) falls back to the Inbox.
-    @State private var selection: TasksSelection? = .today
-    @State private var isDrawerOpen = false
+    /// Cold start always shows the task center.
+    @State private var page: TaskPage = .taskCenter
+    @State private var systemPage: SystemPage?
+    @State private var isSettingsPresented = false
     /// Reference time for Today; refreshed when the app becomes active or the day changes.
     @State private var now = Date.now
     @AppStorage("remindersEnabled") private var remindersEnabled = true
 
     private var inbox: TaskList? { lists.first { $0.kind == .inbox } }
-    private var userLists: [TaskList] { lists.filter { $0.kind == .user } }
-
-    /// The list being shown, falling back to the Inbox when nothing is selected
-    /// or the selected list was deleted. Nil while Today is shown.
-    private var selectedList: TaskList? {
-        switch selection {
-        case .today, .wontDo, .trash: nil
-        case .list(let id): lists.first { $0.id == id } ?? inbox
-        case nil: inbox
-        }
-    }
 
     var body: some View {
-        ZStack(alignment: .leading) {
-            NavigationStack {
-                content
-                    .toolbar {
-                        ToolbarItem(placement: .topBarLeading) {
-                            Button { setDrawer(open: true) } label: {
-                                Image(systemName: "line.3.horizontal")
-                            }
-                            .accessibilityLabel("打开清单导航")
-                            .accessibilityIdentifier("openDrawer")
-                        }
+        NavigationStack {
+            Group {
+                switch page {
+                case .taskCenter:
+                    TaskCenterView(now: now, inbox: inbox)
+                case .inbox:
+                    if let inbox {
+                        TaskListView(list: inbox)
                     }
+                }
             }
-            .overlay(alignment: .leading) { edgeSwipeArea }
-
-            Drawer(
-                isOpen: isDrawerOpen,
-                inbox: inbox,
-                userLists: userLists,
-                selectedID: selectedList?.id,
-                now: now,
-                todayCount: TodayQuery.groups(tasks, now: now).count,
-                selection: selection,
-                onSelectSmart: { target in
-                    selection = target
-                    setDrawer(open: false)
-                },
-                onSelect: { list in
-                    selection = .list(list.id)
-                    setDrawer(open: false)
-                },
-                onClose: { setDrawer(open: false) }
-            )
+            // Not displayed (the segmented switch takes its place) but names the bar.
+            .navigationTitle(page == .taskCenter ? "任务中心" : "收集箱")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) { segmentedSwitch }
+                ToolbarItem(placement: .topBarTrailing) { moreMenu }
+            }
+            .navigationDestination(item: $systemPage) { target in
+                switch target {
+                case .wontDo: WontDoView()
+                case .trash: TrashView(now: now)
+                }
+            }
+        }
+        .sheet(isPresented: $isSettingsPresented) {
+            SettingsView()
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
@@ -82,8 +67,8 @@ struct TasksTab: View {
             try? TaskStore.purgeExpired(in: context)
         }
         .onChange(of: taskCenterRequest) {
-            selection = .today
-            setDrawer(open: false)
+            systemPage = nil
+            page = .taskCenter
         }
         .task { try? TaskStore.purgeExpired(in: context) }
         .task(id: reminderKey) {
@@ -104,36 +89,60 @@ struct TasksTab: View {
         } + ["\(Calendar.current.startOfDay(for: now).timeIntervalSince1970)", "\(remindersEnabled)"]
     }
 
-    @ViewBuilder
-    private var content: some View {
-        if selection == .today {
-            TaskCenterView(now: now, inbox: inbox)
-        } else if selection == .wontDo {
-            WontDoView()
-        } else if selection == .trash {
-            TrashView(now: now)
-        } else if let list = selectedList {
-            TaskListView(list: list)
-                .id(list.id)
-        } else {
-            ProgressView()
+    // MARK: Segmented switch
+
+    /// Task center count: overdue plus today. Inbox count: open undated tasks.
+    private var centerCount: Int { TodayQuery.groups(tasks, now: now).count }
+    private var inboxCount: Int { InboxQuery.openCount(inbox?.tasks ?? []) }
+
+    private var segmentedSwitch: some View {
+        Picker("任务页面", selection: $page) {
+            segmentLabel("任务中心", count: centerCount).tag(TaskPage.taskCenter)
+            segmentLabel("收集箱", count: inboxCount).tag(TaskPage.inbox)
         }
+        .pickerStyle(.segmented)
+        .fixedSize()
+        .accessibilityIdentifier("tasksSegment")
     }
 
-    /// A thin leading strip that opens the drawer with a rightward swipe.
-    private var edgeSwipeArea: some View {
-        Color.clear
-            .frame(width: 16)
-            .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 20).onEnded { value in
-                    if value.translation.width > 60 { setDrawer(open: true) }
+    private func segmentLabel(_ title: String, count: Int) -> some View {
+        Text(count > 0 ? "\(title) \(count)" : title)
+            .accessibilityLabel(count > 0 ? "\(title)，\(count) 个未完成" : title)
+    }
+
+    // MARK: More menu
+
+    private var moreMenu: some View {
+        Menu {
+            if page == .inbox, let inbox {
+                Picker("排序方式", selection: Binding(get: { inbox.sortMode.inboxEffective }, set: { mode in
+                    withAnimation { inbox.sortMode = mode }
+                })) {
+                    ForEach(TaskSort.inboxOptions, id: \.self) { Text($0.title).tag($0) }
                 }
-            )
-            .accessibilityHidden(true)
-    }
+                .pickerStyle(.menu)
+                .accessibilityIdentifier("menu.sort")
 
-    private func setDrawer(open: Bool) {
-        withAnimation(.easeOut(duration: 0.25)) { isDrawerOpen = open }
+                Button(
+                    inbox.hideCompleted ? "显示已完成" : "隐藏已完成",
+                    systemImage: inbox.hideCompleted ? "eye" : "eye.slash"
+                ) {
+                    withAnimation { inbox.hideCompleted.toggle() }
+                }
+                .accessibilityIdentifier("menu.toggleCompleted")
+
+                Divider()
+            }
+            Button("已放弃", systemImage: "xmark.circle") { systemPage = .wontDo }
+                .accessibilityIdentifier("menu.wontDo")
+            Button("垃圾桶", systemImage: "trash") { systemPage = .trash }
+                .accessibilityIdentifier("menu.trash")
+            Button("设置", systemImage: "gearshape") { isSettingsPresented = true }
+                .accessibilityIdentifier("menu.settings")
+        } label: {
+            Image(systemName: "ellipsis.circle")
+        }
+        .accessibilityLabel("更多")
+        .accessibilityIdentifier("tasksMore")
     }
 }

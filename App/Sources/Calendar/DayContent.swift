@@ -2,11 +2,14 @@ import QingCore
 import SwiftUI
 
 /// One day of the completion diary: header, one-line summary and the completed
-/// tasks in the order they were done. One page of the calendar's day pager.
+/// tasks in the order they were done. Future days also list the open tasks due that
+/// day (read-only). One page of the calendar's day pager.
 struct DayContent: View {
     let day: Date
     let today: Date
     let entries: [TaskItem]
+    /// Open tasks due on a future day; always empty for today and past days.
+    let planned: [TaskItem]
     let dueOpenCount: Int
     let onOpen: (TaskItem) -> Void
     let onOpenTaskCenter: () -> Void
@@ -18,10 +21,13 @@ struct DayContent: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 DayHeader(day: day, isToday: isToday, entries: entries)
-                if entries.isEmpty {
-                    emptyState
-                } else {
+                if !planned.isEmpty {
+                    PlannedCard(tasks: planned)
+                }
+                if !entries.isEmpty {
                     EntryCard(entries: entries, onOpen: onOpen)
+                } else if planned.isEmpty {
+                    emptyState
                 }
                 hint
             }
@@ -40,18 +46,12 @@ struct DayContent: View {
         }
     }
 
+    /// Only today points to its open tasks; past days show what was done, and future
+    /// days list their open tasks above.
     @ViewBuilder
     private var hint: some View {
-        if dueOpenCount > 0 {
-            if isFuture {
-                Text("已安排 \(dueOpenCount) 项")
-                    .font(.footnote)
-                    .foregroundStyle(Color.textSecondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 8)
-            } else {
-                UndoneHint(text: isToday ? "今天截止的还有 \(dueOpenCount) 项没做完" : "这天截止的有 \(dueOpenCount) 项没做完", action: onOpenTaskCenter)
-            }
+        if isToday && dueOpenCount > 0 {
+            UndoneHint(text: "今天截止的还有 \(dueOpenCount) 项没做完", action: onOpenTaskCenter)
         }
     }
 }
@@ -182,6 +182,67 @@ private struct EntryRow: View {
                     .font(.caption)
                     .foregroundStyle(Color.textSecondary)
             }
+        }
+    }
+}
+
+/// Open tasks due on a future day. Read-only: they are handled in the Tasks tab.
+private struct PlannedCard: View {
+    let tasks: [TaskItem]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("已安排 \(tasks.count) 项")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Color.textSecondary)
+                .padding(.horizontal, 20)
+                .accessibilityAddTraits(.isHeader)
+            VStack(spacing: 0) {
+                ForEach(Array(tasks.enumerated()), id: \.element.id) { index, task in
+                    if index > 0 {
+                        Divider().padding(.leading, 40)
+                    }
+                    PlannedRow(task: task)
+                }
+            }
+            .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemGroupedBackground)))
+            .padding(.horizontal, 16)
+        }
+        .padding(.bottom, 12)
+    }
+}
+
+private struct PlannedRow: View {
+    let task: TaskItem
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Circle()
+                .strokeBorder(priorityColor, lineWidth: 1.5)
+                .frame(width: 14, height: 14)
+            Text(task.title)
+                .foregroundStyle(.primary)
+            Spacer(minLength: 0)
+            if task.priority != .none {
+                Text(task.priority.title)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(priorityColor)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .padding(.horizontal, 14)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(task.title)
+        .accessibilityValue(task.priority == .none ? "未完成" : "未完成，优先级\(task.priority.title)")
+        .accessibilityIdentifier("plannedTask")
+    }
+
+    private var priorityColor: Color {
+        switch task.priority {
+        case .none: Color.textSecondary
+        case .low: .blue
+        case .medium: .orange
+        case .high: .red
         }
     }
 }

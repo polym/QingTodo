@@ -16,7 +16,7 @@ public struct TodayGroups<T: TaskRecord> {
 
 /// Derivation rules for the Today smart list (ADR 0004).
 public enum TodayQuery {
-    /// Which Today group a task falls into by its dates alone, or nil if it is not in Today.
+    /// Which Today group a task falls into by its due date alone (ADR 0005), or nil if it is not in Today.
     public static func bucket(of task: some TaskRecord, now: Date, calendar: Calendar = .current) -> TodayBucket? {
         let startOfToday = calendar.startOfDay(for: now)
         guard let startOfTomorrow = calendar.date(byAdding: .day, value: 1, to: startOfToday) else { return nil }
@@ -24,9 +24,6 @@ public enum TodayQuery {
         if let due = task.dueDate {
             if due < startOfToday { return .overdue }
             if due < startOfTomorrow { return .today }
-        }
-        if let start = task.startDate, start < startOfTomorrow {
-            return .today
         }
         return nil
     }
@@ -85,13 +82,12 @@ public struct TaskCenterGroups<T: TaskRecord> {
 }
 
 extension TodayQuery {
-    /// Whether a task belongs to tomorrow: not in Today, and due or starting tomorrow.
+    /// Whether a task belongs to tomorrow: not in Today, and due tomorrow.
     public static func isTomorrow(_ task: some TaskRecord, now: Date, calendar: Calendar = .current) -> Bool {
         guard bucket(of: task, now: now, calendar: calendar) == nil else { return false }
         let startOfToday = calendar.startOfDay(for: now)
         guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: startOfToday) else { return false }
         if let due = task.dueDate, calendar.isDate(due, inSameDayAs: tomorrow) { return true }
-        if let start = task.startDate, calendar.isDate(start, inSameDayAs: tomorrow) { return true }
         return false
     }
 

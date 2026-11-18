@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>轻待办 · 任务页改版原型（3 个方案）</title>
+<style>
+/*
+  Prototype for the Tasks tab redesign. Governs: card look, edit/new flow, drawer scope.
+  Brand tokens from QingCore ColorTokens.Light: page #F2F8EE -> #EEF4EA, brand #4F7243,
+  brandTint #D3E3C8, textSecondary #6B7068, overdue #7A5418 on #F5E9D6.
+  New priority colors proposed here (graphic contrast on white, to be verified in ColorContrastTests):
+    high   #E5534B  (~3.9:1)   tint #FDECEB
+    medium #C9771F  (~3.3:1)   tint #FCF0E1
+    low    #3B7DDD  (~4.2:1)   tint #E7EFFC
+    none   #8A9384             tint #FFFFFF
+  Section accents: today #4F7243, tomorrow #3B7DDD, completed #8A9384.
+*/
+:root{--brand:#4F7243;--brandL:#6E9A5E;--tint:#D3E3C8;--t2:#6B7068;--t1:#1C1C1C;--ovT:#7A5418;--ovF:#F5E9D6}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;background:#F6F7F4;color:var(--t1)}
+.wrap{max-width:1240px;margin:0 auto;padding:32px 24px 80px}
+h1{font-size:28px;margin:0 0 6px}
+h2{font-size:22px;margin:40px 0 10px}
+h3{font-size:16px;margin:18px 0 6px}
+p,li{line-height:1.65;font-size:14.5px}
+.muted{color:var(--t2)}
+code{background:#ECEFE8;padding:1px 5px;border-radius:4px;font-size:12.5px}
+.problems{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.pcard{background:#fff;border-radius:14px;padding:16px 18px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.pcard h3{margin-top:0}
+.pcard ul{padding-left:18px;margin:6px 0}
+.tabs{display:flex;gap:8px;margin:28px 0 8px;position:sticky;top:0;background:#F6F7F4;padding:10px 0;z-index:5}
+.tabs button{border:0;border-radius:999px;padding:9px 18px;font-size:14px;background:#E6EADF;cursor:pointer;font-family:inherit}
+.tabs button.on{background:var(--brand);color:#fff}
+.opt{display:none}.opt.on{display:block}
+.opt-intro{background:#fff;border-radius:14px;padding:14px 18px;margin-bottom:18px}
+.phones{display:flex;gap:28px;flex-wrap:wrap;justify-content:center}
+.ph-col{display:flex;flex-direction:column;align-items:center;gap:10px}
+.ph-cap{font-size:13px;color:var(--t2);max-width:340px;text-align:center}
+.ph-cap b{color:var(--t1)}
+table{border-collapse:collapse;width:100%;background:#fff;border-radius:14px;overflow:hidden;font-size:14px}
+th,td{padding:10px 12px;border-bottom:1px solid #EEF0EA;text-align:left;vertical-align:top}
+th{background:#EEF3EA}
+
+/* ---------- phone chrome ---------- */
+.phone{width:340px;height:720px;border-radius:46px;background:#16181A;padding:9px;box-shadow:0 20px 50px rgba(0,0,0,.18)}
+.screen{position:relative;width:100%;height:100%;border-radius:38px;overflow:hidden;background:linear-gradient(#F2F8EE,#EEF4EA);font-size:15px}
+.sb{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 26px;font-size:14px;font-weight:600}
+.nav{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;position:relative}
+.nav .ttl{font-weight:600;font-size:17px}
+.iconbtn{width:36px;height:36px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(0,0,0,.06);cursor:pointer;font-size:16px;color:#2B2B2B}
+.content{position:absolute;top:88px;left:0;right:0;bottom:82px;overflow-y:auto;padding:4px 14px 90px}
+.content::-webkit-scrollbar{display:none}
+.tabbar{position:absolute;left:12px;right:12px;bottom:14px;height:58px;border-radius:29px;background:#fff;display:flex;justify-content:space-around;align-items:center;box-shadow:0 4px 16px rgba(0,0,0,.08);font-size:18px;color:#7B8077;z-index:2}
+.tabbar div{display:flex;flex-direction:column;align-items:center;gap:1px}
+.tabbar small{font-size:10px}
+.tabbar .on{color:var(--brand)}
+.fab{position:absolute;right:20px;bottom:90px;width:54px;height:54px;border-radius:50%;background:var(--brand);color:#fff;font-size:30px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(80,120,70,.35);cursor:pointer;z-index:3}
+.chk{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--pc,#8A9384);display:inline-block;position:relative}
+.chk.on{background:var(--brandL);border-color:var(--brandL)}
+.chk.on::after{content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.badge{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:6px;margin-right:4px;font-weight:500}
+.badge.ov{color:var(--ovT);background:var(--ovF)}
+.badge.sub{color:var(--t2);background:#EEF1EB}
+.badge.gen{color:var(--brand);background:#E3EDDC}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.28);z-index:10;cursor:pointer}
+.scrim.dark{background:rgba(0,0,0,.6)}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 10px}
+.chip{font-size:13px;padding:6px 11px;border-radius:999px;background:#F0F3EC;color:#3A3F37;cursor:pointer;white-space:nowrap}
+.chip.sel{background:var(--brand);color:#fff}
+.chip .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px}
+.chip.psel{outline:2px solid var(--pc);background:#fff;font-weight:600}
+.lbl{font-size:12px;color:var(--t2);margin-top:8px}
+.subs .s{display:flex;align-items:center;gap:9px;padding:6px 0;font-size:14px}
+.subs .s .chk{width:17px;height:17px;border-width:1.5px;border-radius:5px}
+.subs .s .chk.on::after{left:4px;top:0;width:4px;height:9px}
+.subs .s.d span:last-child{color:#9AA096;text-decoration:line-through}
+.subs .add{color:var(--brand);font-size:14px;padding:6px 0}
+.note{font-size:14px;color:#4A4F47;background:#F6F8F3;border-radius:10px;padding:8px 10px;margin:8px 0 4px}
+.caret{display:inline-block;width:2px;height:17px;background:var(--brand);vertical-align:-3px;animation:bl 1s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+.kb{position:absolute;left:0;right:0;bottom:0;height:236px;background:#D1D4D9;z-index:22;padding:8px 3px;display:flex;flex-direction:column;gap:9px}
+.kb .r{display:flex;gap:5px;justify-content:center}
+.kb .k{width:28px;height:40px;background:#fff;border-radius:5px;box-shadow:0 1px 0 #898A8D}
+.kb .k.w{width:150px}.kb .k.m{width:44px;background:#ACB0B8}
+.hint{font-size:11.5px;color:#9AA096;text-align:center;margin-top:6px}
+.drawer{position:absolute;top:0;bottom:0;left:0;width:78%;background:#fff;z-index:12;padding:54px 10px 0;display:flex;flex-direction:column}
+.drawer .brand{font-size:21px;font-weight:700;padding:6px 12px 18px}
+.drow{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:14px;cursor:pointer}
+.drow.sel{background:var(--tint)}
+.drow .ic{width:24px;text-align:center}
+.drow .n{margin-left:auto;color:var(--t2);font-size:14px}
+.dsep{height:1px;background:#E3E8DE;margin:8px 12px}
+.dfoot{margin-top:auto;border-top:1px solid #E3E8DE;padding:14px 12px 30px}
+.callout{font-size:11.5px;background:#FFF7D6;color:#6B5A10;border-radius:8px;padding:6px 9px;margin:10px 12px}
+
+/* ---------- Option A: floating cards + half sheet ---------- */
+.a-sec{display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:600;color:#3A3F37;margin:14px 2px 8px}
+.a-sec i{width:8px;height:8px;border-radius:50%}
+.a-sec span{color:var(--t2);font-weight:400}
+.a-card{display:flex;align-items:center;gap:12px;background:#fff;border-radius:14px;padding:12px 14px 12px 16px;margin-bottom:8px;position:relative;box-shadow:0 2px 10px rgba(60,90,50,.10);cursor:pointer;overflow:hidden}
+.a-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--pc)}
+.a-card .ct{font-size:15.5px}
+.a-card .cm{margin-top:3px}
+.a-card.done{background:rgba(255,255,255,.6);box-shadow:none}
+.a-card.done .ct{color:#9AA096;text-decoration:line-through}
+.a-card.done::before{display:none}
+.a-card.hl{outline:2px solid var(--brand)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;z-index:20;padding:8px 18px 26px;box-shadow:0 -8px 30px rgba(0,0,0,.12)}
+.grab{width:38px;height:5px;border-radius:3px;background:#D5D9D1;margin:0 auto 12px}
+.sh-head{display:flex;align-items:center;gap:12px}
+.sh-head .tt{font-size:18px;font-weight:600;flex:1}
+.sh-head .more{color:var(--t2);font-size:18px}
+.sheet.new{bottom:236px;border-radius:22px 22px 0 0;padding-bottom:12px}
+.newrow{display:flex;align-items:center;gap:10px;font-size:16px;padding:6px 0 8px}
+.newrow .send{margin-left:auto;background:var(--brand);color:#fff;border-radius:999px;padding:6px 14px;font-size:14px}
+
+/* ---------- Option B: colored groups + inline expand ---------- */
+.seg{display:flex;background:#E2EADB;border-radius:999px;padding:3px;font-size:13.5px}
+.seg div{padding:6px 14px;border-radius:999px;cursor:pointer;color:#3A3F37}
+.seg div.on{background:#fff;font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.seg small{color:var(--t2);margin-left:3px}
+.b-group{border-radius:20px;padding:12px 10px 6px;margin-bottom:14px}
+.b-group.today{background:linear-gradient(160deg,#DCEBD2,#E9F2E2)}
+.b-group.tomorrow{background:linear-gradient(160deg,#DCE8FA,#EAF1FC)}
+.b-group.done{background:#E9ECE6}
+.b-group.inbox{background:linear-gradient(160deg,#F5E9D6,#FAF3E8)}
+.b-gh{display:flex;align-items:baseline;gap:8px;padding:0 6px 8px}
+.b-gh b{font-size:17px}
+.b-gh span{font-size:12.5px;color:var(--t2)}
+.b-gh .bar{margin-left:auto;width:70px;height:6px;border-radius:3px;background:rgba(255,255,255,.7);overflow:hidden;align-self:center}
+.b-gh .bar i{display:block;height:100%;background:var(--brand)}
+.b-card{background:var(--pb,#fff);border-radius:14px;padding:11px 12px;margin-bottom:7px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.06);transition:opacity .2s}
+.b-row{display:flex;align-items:center;gap:11px}
+.b-row .ct{flex:1;font-size:15.5px}
+.b-row .pr{font-size:11px;font-weight:700;color:var(--pc)}
+.b-card.done{background:rgba(255,255,255,.55);box-shadow:none}
+.b-card.done .ct{color:#9AA096;text-decoration:line-through}
+.b-card.exp{background:#fff;box-shadow:0 8px 24px rgba(40,70,30,.18);padding:13px 14px;cursor:default}
+.b-card.exp .ct{font-weight:600;font-size:16.5px}
+.dim .b-card:not(.exp){opacity:.45}
+.b-ghost{border:1.5px dashed rgba(79,114,67,.35);border-radius:14px;padding:10px 12px;color:var(--brand);font-size:14.5px;margin-bottom:7px;cursor:pointer}
+.b-input{background:#fff;border-radius:14px;padding:11px 12px;margin-bottom:7px;box-shadow:0 8px 24px rgba(40,70,30,.18)}
+.b-collapse{font-size:12.5px;color:var(--brand);text-align:right;margin-top:4px;cursor:pointer}
+.menu{position:absolute;top:84px;right:12px;width:180px;background:rgba(255,255,255,.97);border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.2);z-index:20;overflow:hidden;font-size:15px}
+.menu div{padding:12px 16px;border-bottom:1px solid #EEF0EA;display:flex;justify-content:space-between;cursor:pointer}
+.menu div:last-child{border:0}
+.menu.left{left:70px;right:auto;width:210px}
+.menu .sel{font-weight:600;color:var(--brand)}
+
+/* ---------- Option C: bold color + zoom card + composer ---------- */
+.c-hero{background:linear-gradient(135deg,#4F7243,#3E8C7A);color:#fff;border-radius:22px;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;margin:4px 0 12px;box-shadow:0 10px 24px rgba(62,110,80,.3)}
+.c-hero .d{font-size:12.5px;opacity:.85}
+.c-hero .b{font-size:22px;font-weight:700;margin:2px 0}
+.c-hero .s{font-size:12.5px;opacity:.85}
+.ring{width:58px;height:58px;border-radius:50%;background:conic-gradient(#fff calc(var(--v)*1%),rgba(255,255,255,.25) 0);display:flex;align-items:center;justify-content:center}
+.ring::after{content:attr(data-t);width:44px;height:44px;border-radius:50%;background:#467F5E;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600}
+.c-sec{font-size:13px;font-weight:700;letter-spacing:.5px;color:#3A3F37;margin:14px 4px 8px}
+.c-card{display:flex;align-items:center;gap:12px;border-radius:18px;padding:14px;margin-bottom:9px;background:linear-gradient(120deg,var(--pb),#fff 85%);box-shadow:0 6px 18px rgba(40,70,30,.12);cursor:pointer;border:1px solid rgba(255,255,255,.8)}
+.c-card .chk{width:26px;height:26px;border-width:2.5px}
+.c-card .chk.on::after{left:7px;top:3px}
+.c-card .ct{font-size:16px;font-weight:600}
+.c-card .cm{margin-top:3px}
+.c-card .tag{margin-left:auto;font-size:11px;font-weight:700;color:#fff;background:var(--pc);border-radius:7px;padding:3px 7px}
+.c-card.done{background:rgba(255,255,255,.6);box-shadow:none}
+.c-card.done .ct{color:#9AA096;text-decoration:line-through;font-weight:400}
+.c-card.ghost{opacity:.15}
+.blur{position:absolute;inset:0;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);background:rgba(30,40,28,.25);z-index:15;cursor:pointer}
+.panel{position:absolute;left:14px;right:14px;top:110px;background:#fff;border-radius:26px;z-index:20;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.25)}
+.panel .top{display:flex;align-items:center;gap:12px;padding-bottom:6px}
+.panel .top .tt{font-size:19px;font-weight:700;flex:1}
+.panel .stripe{height:6px;border-radius:3px;background:var(--pc);margin:-6px -4px 14px}
+.comp{position:absolute;left:12px;right:12px;bottom:82px;background:#fff;border-radius:22px;padding:11px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 20px rgba(40,70,30,.18);z-index:4;cursor:text;color:#9AA096;font-size:15px}
+.comp .plus{width:26px;height:26px;border-radius:50%;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px}
+.comp.open{bottom:244px;flex-direction:column;align-items:stretch;z-index:23;color:var(--t1)}
+.comp.open .chips{margin:4px 0 0}
+.c-title{display:flex;align-items:center;gap:6px;font-weight:700;font-size:18px;cursor:pointer}
+.c-title small{font-size:12px;color:var(--t2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>任务页改版 · 问题分析与 3 个原型</h1>
+<p class="muted">每台手机都可以点：点卡片看编辑方式，点 + 或输入条看新建方式，点左上角 / 标题看导航。右侧两台是同一方案的预设状态，方便直接对比。</p>
+
+<h2>问题分析</h2>
+<div class="problems">
+  <div class="pcard">
+    <h3>1. 卡片感弱、颜色单一</h3>
+    <ul>
+      <li>任务中心和清单页用的是 <code>List</code> + <code>.listStyle(.plain)</code> 并隐藏了背景，每一行只是浅绿渐变上的一行字，没有卡片底色、圆角和阴影。spec 8.1 写的是“白卡片浮在背景上”，实现没有做到。</li>
+      <li>界面上唯一的色彩信号是复选框描边按优先级变色（20pt 的细线），加上逾期徽章。分组（今天/明天/已完成）之间只有灰色小标题，看不出层次。</li>
+      <li>颜色 token 只有品牌绿一套（<code>ColorTokens</code>），没有优先级色、分组色。</li>
+    </ul>
+  </div>
+  <div class="pcard">
+    <h3>2. 新建、修改都跳页</h3>
+    <ul>
+      <li>点任务走 <code>navigationDestination</code> 推入整页 <code>TaskDetailView</code>（Form），改完要点返回，回到列表时视线要重新定位。</li>
+      <li>新建用的 <code>QuickAddSheet</code> 只有 80pt 高、只能输入标题。想在新建时设日期或优先级，只能先建好、再点进详情页，等于两次切换。</li>
+      <li>详情页里日期用 Toggle + 图形日历，选一个“明天”要好几步，左滑里的日期预设在这里没复用。</li>
+    </ul>
+  </div>
+  <div class="pcard">
+    <h3>3. 抽屉内容超出本版范围</h3>
+    <ul>
+      <li><code>Drawer</code> 还在渲染用户清单分组、“添加清单”“管理清单”两个按钮，长按还能编辑/删除清单。</li>
+      <li>清单页的“更多”菜单里也有“编辑清单”“删除清单”。这些入口在单清单版本里都是多余的。</li>
+      <li>去掉多清单后，导航只剩：任务中心、收集箱、已放弃、垃圾桶、设置。5 项要不要还用一个整屏抽屉，是可以重新考虑的（方案 B、C 给了替代做法）。</li>
+    </ul>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="on" onclick="showOpt('A',this)">方案 A · 浮卡 + 半屏编辑</button>
+  <button onclick="showOpt('B',this)">方案 B · 彩色分组 + 原地展开</button>
+  <button onclick="showOpt('C',this)">方案 C · 饱满色彩 + 卡片浮起</button>
+  <button onclick="showOpt('X',this)">对比</button>
+</div>
+
+<section class="opt on" id="opt-A">
+  <div class="opt-intro">
+    <b>思路：</b>改动最小、最贴近 iOS 原生。每个任务变成白色浮卡，左侧 4pt 色条表示优先级。编辑和新建都在半屏 sheet 里完成，列表一直在背后，下滑就回到原位置。抽屉保留，只剩任务中心、收集箱和两个系统入口。<br>
+    <span class="muted">SwiftUI 落地：<code>.sheet</code> + <code>.presentationDetents([.medium, .large])</code>；行用 <code>listRowBackground</code> 画卡片。</span>
+  </div>
+  <div class="phones">
+    <div class="ph-col"><div class="phone"><div class="screen" id="A1"></div></div><div class="ph-cap"><b>任务中心</b> · 可交互</div></div>
+    <div class="ph-col"><div class="phone"><div class="screen" id="A2"></div></div><div class="ph-cap"><b>修改</b>：点卡片弹出半屏 sheet，日期和优先级一键选；上拉看全部，下滑关闭，自动保存</div></div>
+    <div class="ph-col"><div class="phone"><div class="screen" id="A3"></div></div><div class="ph-cap"><b>新建</b>：输入框下方直接有日期、优先级，提交后不关闭，可以连续添加</div></div>
+    <div class="ph-col"><div class="phone"><div class="screen" id="A4"></div></div><div class="ph-cap"><b>抽屉</b>：去掉用户清单和“添加/管理清单”</div></div>
+  </div>
+</section>
+
+<section class="opt" id="opt-B">
+  <div class="opt-intro">
+    <b>思路：</b>颜色跟着“分组”走。今天是绿色块、明天是蓝色块、收集箱是暖色块，组头带完成进度条；块里的卡片按优先级染浅底色。点卡片在原地展开成编辑卡，其他卡片变淡，不离开列表。新建是每组末尾的“+ 添加到今天”，直接决定了日期。抽屉取消，改成导航栏中间的分段切换，已放弃/垃圾桶/设置收进右上角菜单。<br>
+    <span class="muted">SwiftUI 落地：复用现有 <code>ExpandableTaskRows</code> 的行内展开机制；分段用 <code>Picker(.segmented)</code> 放在 <code>.principal</code>。</span>
+  </div>
+  <div class="phones">
+    <div class="ph-col"><div class="phone"><div class="screen" id="B1"></div></div><div class="ph-cap"><b>任务中心</b> · 可交互</div></div>
+    <div class="ph-col"><div class="phone"><div class="screen" id="B2"></div></div><div class="ph-cap"><b>修改</b>：卡片原地展开，其余变淡；点“收起”回到列表</div></div>
+    <div class="ph-col"><div class="phone"><div class="screen" id="B3"></div></div><div class="ph-cap"><b>新建</b>：在“今天”组尾直接输入，组决定日期</div></div>
+    <div class="ph-col"><div class="phone"><div class="screen" id="B4"></div></div><div class="ph-cap"><b>导航</b>：分段切到收集箱；系统入口在 ··· 菜单</div></div>
+  </div>
+</section>
+
+<section class="opt" id="opt-C">
+  <div class="opt-intro">
+    <b>思路：</b>视觉最强。顶部一张渐变“今日概览”卡（剩余数量 + 完成环），任务卡更大、更圆，按优先级铺渐变底色，右侧有优先级标签。点卡片，卡片浮起放大到屏幕中间，背景模糊，改完点空白处落回原位。新建是固定在标签栏上方的输入条，不需要 FAB。导航改成点标题弹出的下拉菜单。<br>
+    <span class="muted">SwiftUI 落地：<code>matchedGeometryEffect</code> 做浮起动画（自定义 overlay，成本最高）；输入条用 <code>safeAreaInset(edge: .bottom)</code>。</span>
+  </div>
+  <div class="phones">
+    <div class="ph-col"><div class="phone"><div class="screen" id="C1"></div></div><div class="ph-cap"><b>任务中心</b> · 可交互</div></div>
+    <div class="ph-col"><div class="phone"><div class="screen" id="C2"></div></div><div class="ph-cap"><b>修改</b>：卡片浮起到中间，背景模糊；点空白处落回</div></div>
+    <div class="ph-col"><div class="phone"><div class="screen" id="C3"></div></div><div class="ph-cap"><b>新建</b>：底部常驻输入条，展开后带日期、优先级</div></div>
+    <div class="ph-col"><div class="phone"><div class="screen" id="C4"></div></div><div class="ph-cap"><b>导航</b>：点标题“任务中心 ▾”下拉切换</div></div>
+  </div>
+</section>
+
+<section class="opt" id="opt-X">
+  <h2 style="margin-top:10px">三个方案对比</h2>
+  <table>
+    <tr><th></th><th>A · 浮卡 + 半屏编辑</th><th>B · 彩色分组 + 原地展开</th><th>C · 饱满色彩 + 卡片浮起</th></tr>
+    <tr><td><b>卡片强度</b></td><td>中：白卡 + 阴影 + 优先级色条</td><td>中高：分组色块 + 优先级浅底</td><td>高：渐变卡、大圆角、概览卡</td></tr>
+    <tr><td><b>颜色从哪来</b></td><td>优先级</td><td>分组（今天/明天/收集箱）+ 优先级</td><td>品牌渐变 + 优先级</td></tr>
+    <tr><td><b>修改任务</b></td><td>半屏 sheet，列表在背后</td><td>原地展开，零遮挡</td><td>浮起面板，背景模糊</td></tr>
+    <tr><td><b>新建任务</b></td><td>FAB → 带日期/优先级的输入 sheet</td><td>组尾行内输入</td><td>底部常驻输入条</td></tr>
+    <tr><td><b>导航</b></td><td>保留抽屉，精简为 4 项 + 设置</td><td>去掉抽屉，分段切换 + ··· 菜单</td><td>去掉抽屉，标题下拉</td></tr>
+    <tr><td><b>信息密度</b></td><td>一屏约 8 条</td><td>一屏约 7 条</td><td>一屏约 5 条（概览卡占位）</td></tr>
+    <tr><td><b>实现成本</b></td><td>低：全是系统组件</td><td>中：展开态要处理键盘和滚动定位</td><td>高：自定义转场、模糊、输入条与键盘联动</td></tr>
+    <tr><td><b>风险</b></td><td>视觉变化可能不够“强烈”</td><td>展开卡很长时，长备注/多子任务要滚动</td><td>大卡片牺牲密度；动画在动态字体下要单独调</td></tr>
+  </table>
+  <h3>方案之间可以混搭</h3>
+  <p>三个问题是独立的，可以分开选：比如卡片用 C 的视觉、编辑用 A 的半屏 sheet、导航用 A 的精简抽屉。</p>
+  <h3>需要你拍板的事</h3>
+  <ul>
+    <li>老数据里如果有用户清单（切片 02 做过），去掉入口后这些任务怎么处理：并入收集箱，还是数据保留、只隐藏入口？</li>
+    <li>颜色语义优先跟“优先级”走，还是跟“分组/日期”走？两者都上色时容易显得乱。</li>
+    <li>深色模式下的配色本版原型没画，选定方向后再补。</li>
+  </ul>
+</section>
+
+</div>
+
+<script>
+const P={high:{c:'#E5534B',bg:'#FDECEB',n:'高'},medium:{c:'#C9771F',bg:'#FCF0E1',n:'中'},low:{c:'#3B7DDD',bg:'#E7EFFC',n:'低'},none:{c:'#8A9384',bg:'#FFFFFF',n:'无'}};
+const T=[
+ {t:'交水电费',p:'high',ov:true,note:'本月 286 元，用支付宝缴',day:'今天'},
+ {t:'整理周报',p:'medium',day:'今天',subs:[['汇总本周进度',1],['列下周计划',0],['发给组长',0]]},
+ {t:'取快递',p:'none',day:'今天',note:'菜鸟驿站 3 号柜'},
+ {t:'读《原则》第 3 章',p:'low',day:'今天'},
+ {t:'给妈妈打电话',p:'none',day:'明天'},
+ {t:'预约牙医',p:'medium',day:'明天'},
+ {t:'健身 30 分钟 +1',p:'none',done:true,gen:true},
+ {t:'背单词 +20',p:'none',done:true,gen:true},
+ {t:'研究露营装备',p:'none',day:null},
+ {t:'换手机壳',p:'low',day:null},
+ {t:'看《沙丘 2》',p:'none',day:null}
+];
+const SECS={center:[['今天','today',[0,1,2,3],'#4F7243'],['明天','tomorrow',[4,5],'#3B7DDD'],['今天已完成','done',[6,7],'#8A9384']],inbox:[['收集箱','inbox',[8,9,10],'#C9771F']]};
+const S={
+ A1:{},A2:{edit:1},A3:{add:true},A4:{nav:true},
+ B1:{},B2:{edit:1},B3:{add:true},B4:{view:'inbox',nav:true},
+ C1:{},C2:{edit:0},C3:{add:true},C4:{nav:true}
+};
+function act(id,a,v){const s=S[id];
+ if(a==='edit'){s.edit=v;s.add=false;s.nav=false}
+ else if(a==='add'){s.add=true;s.edit=null;s.nav=false}
+ else if(a==='nav'){s.nav=!s.nav}
+ else if(a==='view'){s.view=v;s.nav=false;s.edit=null;s.add=false}
+ else if(a==='close'){s.edit=null;s.add=false;s.nav=false}
+ render(id)}
+function render(id){document.getElementById(id).innerHTML={A:rA,B:rB,C:rC}[id[0]](id,S[id])}
+const sb='<div class="sb"><span>9:41</span><span>●●● ▮</span></div>';
+const tabbar='<div class="tabbar"><div>▦<small>日历</small></div><div class="on">☑<small>任务</small></div><div>◎<small>目标进度</small></div><div>✦<small>闪念</small></div></div>';
+const kb='<div class="kb">'+[10,9,7].map((n,i)=>'<div class="r">'+(i==2?'<span class="k m"></span>':'')+'<span class="k"></span>'.repeat(n)+(i==2?'<span class="k m"></span>':'')+'</div>').join('')+'<div class="r"><span class="k m"></span><span class="k w"></span><span class="k m" style="background:#4F7243"></span></div></div>';
+const subTxt=t=>t.subs?`${t.subs.filter(x=>x[1]).length}/${t.subs.length}`:'';
+function meta(t){let m='';if(t.ov)m+='<span class="badge ov">逾期</span>';if(t.subs)m+=`<span class="badge sub">☑ ${subTxt(t)}</span>`;if(t.note)m+='<span class="badge sub">✎ 备注</span>';if(t.gen)m+='<span class="badge gen">◎ 目标</span>';return m?`<div class="cm">${m}</div>`:''}
+function fields(t,opts={}){
+ const days=['今天','明天','下周一','📅 选日期'];
+ let h='';
+ if(t.note!==undefined||opts.note)h+=`<div class="note">${t.note||'添加备注…'}</div>`;else h+='<div class="note" style="color:#9AA096">添加备注…</div>';
+ h+='<div class="lbl">截止日期</div><div class="chips">'+days.map(d=>`<span class="chip ${d===t.day?'sel':''}">${d}</span>`).join('')+'</div>';
+ h+='<div class="lbl">优先级</div><div class="chips">'+['high','medium','low','none'].map(k=>`<span class="chip ${k===t.p?'psel':''}" style="--pc:${P[k].c}"><span class="dot" style="background:${P[k].c}"></span>${P[k].n}</span>`).join('')+'</div>';
+ if(!opts.noSubs){h+=`<div class="lbl">子任务 ${subTxt(t)}</div><div class="subs">`+(t.subs||[]).map(s=>`<div class="s ${s[1]?'d':''}"><span class="chk ${s[1]?'on':''}"></span><span>${s[0]}</span></div>`).join('')+'<div class="add">＋ 添加子任务</div></div>'}
+ return h}
+const secsOf=s=>SECS[s.view||'center'];
+const titleOf=s=>(s.view==='inbox')?'收集箱':'任务中心';
+
+/* ---------- A ---------- */
+function rA(id,s){
+ let h=sb+`<div class="nav"><div class="iconbtn" onclick="act('${id}','nav')">☰</div><div class="ttl">${titleOf(s)}</div><div class="iconbtn" style="font-size:13px;color:#6B7068">${s.view==='inbox'?3:4}</div></div><div class="content">`;
+ for(const [name,k,items,col] of secsOf(s)){
+  h+=`<div class="a-sec"><i style="background:${col}"></i>${name}<span>${items.length}</span></div>`;
+  for(const i of items){const t=T[i];h+=`<div class="a-card ${t.done?'done':''} ${s.edit===i?'hl':''}" style="--pc:${P[t.p].c}" onclick="act('${id}','edit',${i})"><span class="chk ${t.done?'on':''}"></span><div><div class="ct">${t.t}</div>${meta(t)}</div></div>`}
+ }
+ h+=`</div><div class="fab" onclick="act('${id}','add')">＋</div>`+tabbar;
+ if(s.nav)h+=`<div class="scrim dark" onclick="act('${id}','close')"></div><div class="drawer"><div class="brand">轻待办</div>
+  <div class="drow ${s.view!=='inbox'?'sel':''}" onclick="act('${id}','view','center')"><span class="ic">📆</span>任务中心<span class="n">4</span></div>
+  <div class="drow ${s.view==='inbox'?'sel':''}" onclick="act('${id}','view','inbox')"><span class="ic">📥</span>收集箱<span class="n">3</span></div>
+  <div class="dsep"></div>
+  <div class="drow"><span class="ic">⊘</span>已放弃</div><div class="drow"><span class="ic">🗑</span>垃圾桶</div>
+  <div class="callout">已移除：用户清单分组、“添加清单”“管理清单”</div>
+  <div class="dfoot">⚙︎　设置</div></div>`;
+ if(s.edit!=null){const t=T[s.edit];h+=`<div class="scrim" onclick="act('${id}','close')"></div><div class="sheet"><div class="grab"></div><div class="sh-head"><span class="chk" style="--pc:${P[t.p].c}"></span><div class="tt">${t.t}</div><span class="more">···</span></div>${t.ov?'<div style="margin:6px 0 0 34px"><span class="badge ov">逾期 · 原定 11月14日</span></div>':''}${fields(t)}<div class="hint">上拉查看全部 · 下滑关闭，改动自动保存</div></div>`}
+ if(s.add){const def=s.view==='inbox'?null:'今天';h+=`<div class="scrim" onclick="act('${id}','close')"></div><div class="sheet new"><div class="newrow">买牛奶<span class="caret"></span><span class="send">添加</span></div><div class="chips" style="margin-bottom:0">${['今天','明天','下周一','📅'].map(d=>`<span class="chip ${d===def?'sel':''}">${d}</span>`).join('')}<span class="chip">⚑ 优先级</span><span class="chip">☑ 子任务</span></div></div>`+kb}
+ return h}
+
+/* ---------- B ---------- */
+function rB(id,s){
+ const inbox=s.view==='inbox';
+ let h=sb+`<div class="nav"><div style="width:36px"></div><div class="seg"><div class="${inbox?'':'on'}" onclick="act('${id}','view','center')">任务中心<small>4</small></div><div class="${inbox?'on':''}" onclick="act('${id}','view','inbox')">收集箱<small>3</small></div></div><div class="iconbtn" onclick="act('${id}','nav')">···</div></div><div class="content ${s.edit!=null?'dim':''}">`;
+ for(const [name,k,items] of secsOf(s)){
+  const open=items.filter(i=>!T[i].done).length;
+  const prog=k==='today'?'<span>已完成 2 / 6</span><div class="bar"><i style="width:33%"></i></div>':`<span>${items.length} 件</span>`;
+  h+=`<div class="b-group ${k}"><div class="b-gh"><b>${name}</b>${prog}</div>`;
+  for(const i of items){const t=T[i],p=P[t.p];
+   if(s.edit===i){h+=`<div class="b-card exp" style="--pc:${p.c}"><div class="b-row"><span class="chk" style="--pc:${p.c}"></span><span class="ct">${t.t}</span><span style="color:#6B7068">···</span></div>${fields(t)}<div class="b-collapse" onclick="act('${id}','close')">收起 ▴</div></div>`}
+   else h+=`<div class="b-card ${t.done?'done':''}" style="--pb:${t.done?'':p.bg};--pc:${p.c}" onclick="act('${id}','edit',${i})"><div class="b-row"><span class="chk ${t.done?'on':''}" style="--pc:${p.c}"></span><span class="ct">${t.t}</span>${t.p!=='none'&&!t.done?`<span class="pr">${p.n}</span>`:''}</div>${meta(t)?`<div style="margin-left:33px">${meta(t)}</div>`:''}</div>`}
+  if(k==='today'||k==='tomorrow'||k==='inbox'){
+   if(s.add&&(k==='today'||k==='inbox'))h+=`<div class="b-input"><div style="font-size:15.5px">买牛奶<span class="caret"></span></div><div class="chips" style="margin:8px 0 0">${['high','medium','low'].map(x=>`<span class="chip"><span class="dot" style="background:${P[x].c}"></span>${P[x].n}</span>`).join('')}<span class="chip">☑ 子任务</span></div></div>`;
+   else h+=`<div class="b-ghost" onclick="act('${id}','add')">＋ 添加到${name}</div>`}
+  h+='</div>'}
+ h+='</div>'+tabbar;
+ if(s.add)h+=kb;
+ if(s.nav)h+=`<div class="scrim" style="background:transparent" onclick="act('${id}','close')"></div><div class="menu"><div>排序方式<span>›</span></div><div>隐藏已完成</div><div>已放弃<span>⊘</span></div><div>垃圾桶<span>🗑</span></div><div>设置<span>⚙︎</span></div></div>`;
+ return h}
+
+/* ---------- C ---------- */
+function rC(id,s){
+ const inbox=s.view==='inbox';
+ let h=sb+`<div class="nav"><div class="c-title" onclick="act('${id}','nav')">${titleOf(s)} <span style="font-size:12px">▾</span></div><div class="iconbtn">···</div></div><div class="content">`;
+ if(!inbox)h+=`<div class="c-hero"><div><div class="d">11月15日 · 周六</div><div class="b">还有 4 件事</div><div class="s">已完成 2 件 · 逾期 1 件</div></div><div class="ring" style="--v:33" data-t="2/6"></div></div>`;
+ for(const [name,k,items] of secsOf(s)){
+  h+=`<div class="c-sec">${name} · ${items.length}</div>`;
+  for(const i of items){const t=T[i],p=P[t.p];h+=`<div class="c-card ${t.done?'done':''} ${s.edit===i?'ghost':''}" style="--pb:${p.bg};--pc:${p.c}" onclick="act('${id}','edit',${i})"><span class="chk ${t.done?'on':''}" style="--pc:${p.c}"></span><div><div class="ct">${t.t}</div>${meta(t)}</div>${t.p!=='none'&&!t.done?`<span class="tag">${p.n}</span>`:''}</div>`}
+ }
+ h+='</div>';
+ if(s.add)h+=`<div class="comp open"><div style="display:flex;align-items:center;gap:10px;font-size:16px"><span class="plus">＋</span>买牛奶<span class="caret"></span><span style="margin-left:auto;background:#4F7243;color:#fff;border-radius:999px;padding:5px 12px;font-size:13px">添加</span></div><div class="chips">${['今天','明天','下周一'].map(d=>`<span class="chip ${d==='今天'&&!inbox?'sel':''}">${d}</span>`).join('')}<span class="chip">⚑ 优先级</span><span class="chip">☑ 子任务</span></div></div>`+kb;
+ else h+=`<div class="comp" onclick="act('${id}','add')"><span class="plus">＋</span>准备做什么？</div>`;
+ h+=tabbar;
+ if(s.edit!=null){const t=T[s.edit];h+=`<div class="blur" onclick="act('${id}','close')"></div><div class="panel" style="--pc:${P[t.p].c}"><div class="stripe"></div><div class="top"><span class="chk" style="--pc:${P[t.p].c};width:26px;height:26px"></span><div class="tt">${t.t}</div><span style="color:#6B7068">···</span></div>${t.ov?'<span class="badge ov">逾期 · 原定 11月14日</span>':''}${fields(t)}<div class="hint">点空白处收起，改动自动保存</div></div>`}
+ if(s.nav)h+=`<div class="scrim" style="background:transparent" onclick="act('${id}','close')"></div><div class="menu left" style="left:12px"><div class="${inbox?'':'sel'}" onclick="act('${id}','view','center')">📆 任务中心<span>4</span></div><div class="${inbox?'sel':''}" onclick="act('${id}','view','inbox')">📥 收集箱<span>3</span></div><div>⊘ 已放弃</div><div>🗑 垃圾桶</div><div>⚙︎ 设置</div></div>`;
+ return h}
+
+function showOpt(k,b){document.querySelectorAll('.opt').forEach(e=>e.classList.toggle('on',e.id==='opt-'+k));document.querySelectorAll('.tabs button').forEach(e=>e.classList.toggle('on',e===b))}
+Object.keys(S).forEach(render);
+</script>
+</body>
+</html>

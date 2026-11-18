@@ -31,26 +31,21 @@ final class SubtasksUITests: XCTestCase {
     }
 
     @MainActor
-    func testAddAndCheckSubtasksInDetailAndInList() {
-        app.buttons["addTask"].tap()
-        let quickAdd = app.textFields["quickAddField"]
-        XCTAssertTrue(quickAdd.waitForExistence(timeout: 3))
-        quickAdd.typeText("搬家\n")
-        // A blank submit closes the sheet (same as InboxUITests.addTasks).
-        quickAdd.typeText("\n")
-        // Wait for the sheet to close; while it is open it swallows taps underneath.
-        wait(for: [expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: quickAdd)], timeout: 3)
+    func testAddAndCheckSubtasksInPanelAndInList() {
+        addTasks(["搬家"], in: app)
         XCTAssertTrue(task("搬家").waitForExistence(timeout: 3))
 
-        // Detail: add two subtasks in a row, check the first one.
+        // Edit panel: add two subtasks in a row, check the first one.
         task("搬家").tap()
         let detailField = app.textFields["subtaskAddField"]
         XCTAssertTrue(detailField.waitForExistence(timeout: 2), "Subtask field not found")
         detailField.tap()
-        detailField.typeText("打包\n约车\n")
+        detailField.typeText("打包\n")
+        waitForKeyboardFocus(detailField)
+        detailField.typeText("约车\n")
         XCTAssertTrue(uncheckedSubtask().waitForExistence(timeout: 2))
         uncheckedSubtask().tap()
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.buttons["panelDone"].tap()
 
         let row = task("搬家")
         XCTAssertTrue(row.waitForExistence(timeout: 2))
@@ -71,12 +66,7 @@ final class SubtasksUITests: XCTestCase {
 
     @MainActor
     func testSwipeAddsFirstSubtaskAndEmptyExpansionCanCollapse() {
-        app.buttons["addTask"].tap()
-        let quickAdd = app.textFields["quickAddField"]
-        XCTAssertTrue(quickAdd.waitForExistence(timeout: 3))
-        quickAdd.typeText("买菜\n")
-        quickAdd.typeText("\n")
-        wait(for: [expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: quickAdd)], timeout: 3)
+        addTasks(["买菜"], in: app)
 
         let row = app.cells.containing(.button, identifier: "taskRow").firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 2))

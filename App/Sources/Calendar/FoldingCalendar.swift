@@ -11,6 +11,8 @@ struct FoldingCalendar: View {
     @Binding var visibleMonth: Date?
     let isOpen: Bool
     let counts: [Date: Int]
+    /// Open tasks per future day, for the planned dots.
+    let plannedCounts: [Date: Int]
     let today: Date
     let firstWeekday: Int
     let onSelect: (Date) -> Void
@@ -124,11 +126,12 @@ struct FoldingCalendar: View {
             let isNeighbor = !calendar.isDate(day, equalTo: month, toGranularity: .month)
             let hidden = isOpen && isNeighbor
             let count = counts[day] ?? 0
+            let planned = plannedCounts[day] ?? 0
             let isFuture = day > today
             let isToday = day == today
             Button { onSelect(day) } label: {
                 VStack(spacing: 3) {
-                    HeatCell(day: day, count: count, isSelected: day == selectedDay && !hidden, isFuture: isFuture)
+                    HeatCell(day: day, count: count, isSelected: day == selectedDay && !hidden, isFuture: isFuture, plannedCount: planned)
                     TodayDot(visible: isToday)
                 }
                 .frame(maxWidth: .infinity, minHeight: Self.rowHeight)
@@ -139,10 +142,10 @@ struct FoldingCalendar: View {
             .allowsHitTesting(!hidden)
             .accessibilityHidden(hidden)
             .accessibilityLabel(DayAccessibility.label(day, isToday: isToday))
-            .accessibilityValue(DayAccessibility.value(count: count, isFuture: isFuture))
+            .accessibilityValue(DayAccessibility.value(count: count, isFuture: isFuture, plannedCount: planned))
             .accessibilityAddTraits(day == selectedDay ? .isSelected : [])
             .accessibilityShowsLargeContentViewer {
-                Text(DayAccessibility.largeContent(day, count: count, isFuture: isFuture))
+                Text(DayAccessibility.largeContent(day, count: count, isFuture: isFuture, plannedCount: planned))
             }
             .accessibilityIdentifier("calendarDay")
         }

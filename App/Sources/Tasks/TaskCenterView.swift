@@ -16,36 +16,32 @@ struct TaskCenterView: View {
 
     @AppStorage("taskCenterCompletedCollapsed") private var completedCollapsed = true
     @State private var feedback = CompletionFeedback()
-    @State private var isQuickAddPresented = false
-    @State private var detailTask: TaskItem?
+    @Environment(EditPanelPresenter.self) private var editPanel
+    /// The groups as they were when the edit panel opened; cards stay put while editing.
+    @State private var frozenGroups: TaskCenterGroups<TaskItem>?
     @State private var detailGoal: TaskItem?
     @State private var dateTarget: TaskItem?
     @FocusState private var subtaskFocus: UUID?
 
     var body: some View {
-        // Keep just-completed tasks in their open group while their animation plays.
-        let groups = TodayQuery.taskCenter(tasks, now: now) {
-            $0.isActiveOpen || feedback.fadingIDs.contains($0.id)
-        }
+        let groups = frozenGroups ?? liveGroups
         let completed = groups.completedToday.filter { !feedback.fadingIDs.contains($0.id) }
 
         Group {
-            if groups.today.isEmpty && groups.tomorrow.isEmpty && completed.isEmpty {
-                ContentUnavailableView(
-                    "今天和明天都没有安排",
-                    systemImage: "sun.max",
-                    description: Text("轻点 + 添加今天的任务")
-                )
-            } else {
                 List {
+                    OverviewCardRow(card: .taskCenter(tasks, now: now), page: .taskCenter)
                     if !groups.today.isEmpty {
-                        Section("今天 · \(groups.today.count)") {
+                        Section {
                             rows(groups.today, groups: groups)
+                        } header: {
+                            SectionLabel(text: "今天 · \(groups.today.count)")
                         }
                     }
                     if !groups.tomorrow.isEmpty {
-                        Section("明天 · \(groups.tomorrow.count)") {
+                        Section {
                             rows(groups.tomorrow, groups: groups)
+                        } header: {
+                            SectionLabel(text: "明天 · \(groups.tomorrow.count)")
                         }
                     }
                     if !completed.isEmpty {
@@ -60,14 +56,16 @@ struct TaskCenterView: View {
                                             isCompact: true
                                         )
                                         .generatedTaskSwipeActions(task, feedback: feedback, context: context)
+                                        .taskCard(priority: task.priority, isDone: true, taskID: task.id)
                                     } else {
                                         TaskRow(
                                             task: task,
                                             onToggle: { withAnimation { task.reopen() } },
-                                            onOpen: { detailTask = task },
+                                            onOpen: { open(task) },
                                             isCompact: true
                                         )
                                         .taskSwipeActions(task) { dateTarget = task }
+                                        .taskCard(priority: task.priority, isDone: true, taskID: task.id)
                                     }
                                 }
                             }
@@ -81,33 +79,28 @@ struct TaskCenterView: View {
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
                 .pageBackground()
+        }
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 0) {
+                ToastSlot(feedback: feedback)
+                ComposerBar(page: .taskCenter, now: now) { text, due, priority in
+                    guard let inbox else { return }
+                    feedback.add(text, due: due, priority: priority, to: inbox, from: .taskCenter, now: now, in: context)
+                }
             }
         }
-        .navigationTitle("任务中心")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                CountBadge(count: TodayQuery.groups(tasks, now: now).count)
-            }
-        }
-        .overlay(alignment: .bottomTrailing) {
-            AddButton { isQuickAddPresented = true }
-                .padding(20)
-        }
-        .modifier(UndoToastOverlay(feedback: feedback))
-        .sheet(isPresented: $isQuickAddPresented) {
-            QuickAddSheet { title in
-                guard let inbox else { return }
-                TaskStore.addTask(titled: title, to: inbox, in: context, dueDate: Calendar.current.startOfDay(for: now))
-            }
-        }
-        .navigationDestination(item: $detailTask) { task in
-            TaskDetailView(task: task)
+        .scrollDisabled(editPanel.isOpen)
+        .onChange(of: editPanel.task?.id) { _, id in
+            if id == nil { withAnimation { frozenGroups = nil } }
         }
         .navigationDestination(item: $detailGoal) { goal in
             GoalDetailView(goal: goal) { feedback.delete(goal: $0, in: context) }
         }
-        .quickDateDialog(for: $dateTarget)
+        .quickDateDialog(for: $dateTarget) { task in
+            if let hint = LeaveHint.message(page: .taskCenter, newDueDate: task.dueDate, now: now) {
+                feedback.showHint(hint)
+            }
+        }
     }
 
     private func rows(_ tasks: [TaskItem], groups: TaskCenterGroups<TaskItem>) -> some View {
@@ -118,10 +111,22 @@ struct TaskCenterView: View {
                 isOverdue: groups.isOverdue(task),
                 feedback: feedback,
                 focus: $subtaskFocus,
-                onOpen: { detailTask = task },
+                onOpen: { open(task) },
                 onSetDate: { dateTarget = task }
             )
         }
+    }
+
+    // Keep just-completed tasks in their open group while their animation plays.
+    private var liveGroups: TaskCenterGroups<TaskItem> {
+        TodayQuery.taskCenter(tasks, now: now) {
+            $0.isActiveOpen || feedback.fadingIDs.contains($0.id)
+        }
+    }
+
+    private func open(_ task: TaskItem) {
+        frozenGroups = liveGroups
+        editPanel.open(task, from: .taskCenter, feedback: feedback)
     }
 
     /// Generated tasks are read-only: they open the goal they came from.
@@ -129,5 +134,18 @@ struct TaskCenterView: View {
         if let goal = TaskStore.sourceGoal(of: task) {
             detailGoal = goal
         }
+    }
+}
+
+/// Group title in the task center, e.g. "今天 · 4".
+private struct SectionLabel: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.footnote.bold())
+            .foregroundStyle(.primary)
+            .textCase(nil)
+            .accessibilityAddTraits(.isHeader)
     }
 }

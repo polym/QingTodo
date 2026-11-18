@@ -4,6 +4,7 @@ import SwiftUI
 struct RootView: View {
     @State private var selection: AppTab = .initial
     @State private var taskCenterRequest = 0
+    @State private var editPanel = EditPanelPresenter()
     @AppStorage("appearance") private var appearance = AppearanceMode.system.rawValue
 
     var body: some View {
@@ -14,6 +15,9 @@ struct RootView: View {
                     .tag(tab)
             }
         }
+        // Above the tab bar so the edit panel covers the whole screen.
+        .overlay { EditPanelOverlay() }
+        .environment(editPanel)
         .environment(\.taskCenterRequest, taskCenterRequest)
         .environment(\.openTaskCenter, OpenTaskCenterAction {
             selection = .tasks

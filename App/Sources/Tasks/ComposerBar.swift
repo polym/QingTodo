@@ -1,0 +1,253 @@
+import QingCore
+import SwiftUI
+
+/// The bottom composer of the task center and the Inbox (task-page EXPERIENCE.md, Component
+/// Patterns "底部输入条"). Collapsed it is one line; expanded it adds tasks in a row with a
+/// due date and priority picked from chips.
+struct ComposerBar: View {
+    let page: TaskPage
+    let now: Date
+    /// Called with the raw text; the caller normalizes and adds the task.
+    let onSubmit: (_ text: String, _ due: Date?, _ priority: TaskPriority) -> Void
+
+    @State private var isExpanded = false
+    @State private var text = ""
+    @State private var due: Date?
+    @State private var priority: TaskPriority = .none
+    @State private var isPickingDate = false
+    @FocusState private var focused: Bool
+
+    private var placeholder: String { page == .taskCenter ? "准备做什么？" : "记下来，稍后整理" }
+    private var canSubmit: Bool { QuickAdd.title(from: text) != nil }
+
+    var body: some View {
+        Group {
+            if isExpanded { expanded } else { collapsed }
+        }
+        .background(Color.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .shadow(color: Color(red: 40 / 255, green: 70 / 255, blue: 30 / 255).opacity(0.18), radius: 10, y: 6)
+        .padding(.horizontal, 12)
+        .padding(.bottom, 8)
+        .onChange(of: focused) { _, isFocused in
+            guard !isFocused else { return }
+            // Dismissing the keyboard collapses the bar; unsent text is kept. Return also
+            // drops focus for a moment before submit takes it back, so check again later.
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(300))
+                if !focused && !isPickingDate && isExpanded { collapse() }
+            }
+        }
+    }
+
+    private var collapsed: some View {
+        Button(action: expand) {
+            HStack(spacing: 10) {
+                plusMark
+                Text(text.isEmpty ? placeholder : text)
+                    .foregroundStyle(text.isEmpty ? Color.textSecondary : .primary)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 48)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("新建任务")
+        .accessibilityHint(placeholder)
+        .accessibilityIdentifier("composer")
+    }
+
+    private var expanded: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                plusMark
+                TextField(placeholder, text: $text)
+                    .focused($focused)
+                    .submitLabel(.done)
+                    .onSubmit(submit)
+                    .accessibilityIdentifier("composerField")
+                Button(action: submit) {
+                    Text("添加")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.onBrand)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 34)
+                        .background(canSubmit ? Color.brand : Color.brand.opacity(0.4), in: Capsule())
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(!canSubmit)
+                    .keyboardShortcut(.defaultAction)
+                    .accessibilityIdentifier("composerSubmit")
+                Button(action: collapse) {
+                    Image(systemName: "chevron.down")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.textSecondary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .keyboardShortcut(.cancelAction)
+                .accessibilityLabel("收起")
+                .accessibilityIdentifier("composerClose")
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach([QuickDate.today, .tomorrow, .nextMonday], id: \.self) { dateChip($0) }
+                    pickDateChip
+                    ForEach([TaskPriority.high, .medium, .low, .none], id: \.self) { priorityChip($0) }
+                }
+            }
+            if isPickingDate {
+                DatePicker("截止日期", selection: Binding(get: { due ?? now }, set: { due = Calendar.current.startOfDay(for: $0) }),
+                           displayedComponents: .date)
+                    .datePickerStyle(.graphical)
+                    .tint(Color.brand)
+                    .labelsHidden()
+            }
+        }
+        .padding(.leading, 14)
+        .padding(.trailing, 4)
+        .padding(.vertical, 6)
+        .accessibilityAction(.escape, collapse)
+    }
+
+    private var plusMark: some View {
+        Image(systemName: "plus")
+            .font(.subheadline.weight(.bold))
+            .foregroundStyle(Color.onBrand)
+            .frame(width: 26, height: 26)
+            .background(Circle().fill(Color.brand))
+            .accessibilityHidden(true)
+    }
+
+    // MARK: Chips
+
+    private func dateChip(_ preset: QuickDate) -> some View {
+        let selected = QuickDate.highlighted(for: due, now: now) == preset
+        return Chip(title: preset.title, isSelected: selected) {
+            due = preset.toggled(current: due, now: now)
+        }
+        .accessibilityHint(selected ? "再次轻点清除日期" : "")
+        .accessibilityIdentifier("composerDate.\(preset.identifier)")
+    }
+
+    private var pickDateChip: some View {
+        let custom = due != nil && QuickDate.highlighted(for: due, now: now) == nil
+        let title = custom ? due!.formatted(.dateTime.month().day()) : "选日期"
+        return Chip(title: title, systemImage: "calendar", isSelected: custom || isPickingDate) {
+            isPickingDate.toggle()
+            // The calendar needs the room the keyboard takes.
+            focused = !isPickingDate
+        }
+        .accessibilityLabel(custom ? "截止日期 \(title)" : "选择日期")
+        .accessibilityHint("展开日历")
+        .accessibilityIdentifier("composerDate.pick")
+    }
+
+    private func priorityChip(_ value: TaskPriority) -> some View {
+        Chip(
+            title: value.title,
+            dot: Color.priority(value),
+            isSelected: priority == value,
+            selectedBorder: Color.priority(value)
+        ) { priority = value }
+        .accessibilityLabel("\(value.title)优先级")
+        .accessibilityIdentifier("composerPriority.\(value.identifier)")
+    }
+
+    // MARK: Actions
+
+    private func expand() {
+        if text.isEmpty {
+            due = ComposerRules.defaultDue(on: page, now: now)
+            priority = .none
+        }
+        withAnimation(.easeOut(duration: 0.2)) { isExpanded = true }
+        focused = true
+    }
+
+    private func collapse() {
+        isPickingDate = false
+        focused = false
+        withAnimation(.easeOut(duration: 0.2)) { isExpanded = false }
+    }
+
+    private func submit() {
+        guard canSubmit else { return }
+        onSubmit(text, due, priority)
+        text = ""
+        if !isPickingDate { focused = true }
+    }
+}
+
+/// A capsule chip; date chips fill with brand green when selected, priority chips get a
+/// colored border and a check mark so selection does not rely on color alone.
+struct Chip: View {
+    let title: String
+    var systemImage: String?
+    var dot: Color?
+    let isSelected: Bool
+    var selectedBorder: Color?
+    let action: () -> Void
+
+    var body: some View {
+        let bordered = selectedBorder != nil
+        Button(action: action) {
+            HStack(spacing: 5) {
+                if isSelected && bordered {
+                    Image(systemName: "checkmark").font(.caption.weight(.bold))
+                } else if let dot {
+                    Circle().fill(dot).frame(width: 8, height: 8)
+                }
+                if let systemImage { Image(systemName: systemImage) }
+                Text(title)
+            }
+            .font(.subheadline)
+            .foregroundStyle(isSelected && !bordered ? Color.onBrand : .primary)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 30)
+            .background(background, in: Capsule())
+            .overlay {
+                if isSelected, let selectedBorder {
+                    Capsule().strokeBorder(selectedBorder, lineWidth: 2)
+                }
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var background: Color {
+        guard isSelected else { return .surfaceChip }
+        return selectedBorder == nil ? .brand : .card
+    }
+}
+
+extension QuickDate {
+    /// Suffix of the chip accessibility identifiers.
+    var identifier: String {
+        switch self {
+        case .today: "today"
+        case .tomorrow: "tomorrow"
+        case .nextMonday: "nextMonday"
+        case .none: "none"
+        }
+    }
+}
+
+extension TaskPriority {
+    /// Suffix of the chip accessibility identifiers.
+    var identifier: String {
+        switch self {
+        case .high: "high"
+        case .medium: "medium"
+        case .low: "low"
+        case .none: "none"
+        }
+    }
+}

@@ -54,6 +54,34 @@ public enum CalendarReview {
         }
     }
 
+    /// An open, non-deleted task that is due after `today`. Only future days list open
+    /// tasks; past days show what was done and today's open tasks live in the task center.
+    private static func isPlanned(_ task: some TaskRecord, today: Date, calendar: Calendar) -> Bool {
+        guard task.isActiveOpen, !task.isGoal, let due = task.dueDate else { return false }
+        return calendar.startOfDay(for: due) > calendar.startOfDay(for: today)
+    }
+
+    /// Open tasks due on a future `day`: highest priority first, then manual order.
+    /// Empty for today and past days.
+    public static func planned<T: TaskRecord>(on day: Date, from tasks: some Sequence<T>, today: Date, calendar: Calendar = .current) -> [T] {
+        tasks
+            .filter { isPlanned($0, today: today, calendar: calendar) && calendar.isDate($0.dueDate!, inSameDayAs: day) }
+            .sorted { a, b in
+                if a.priority != b.priority { return a.priority > b.priority }
+                return a.sortOrder < b.sortOrder
+            }
+    }
+
+    /// Planned-task counts keyed by start of day, for the dots in the week strip and
+    /// month view. Only days after `today` appear.
+    public static func plannedCounts(from tasks: some Sequence<some TaskRecord>, today: Date, calendar: Calendar = .current) -> [Date: Int] {
+        var counts: [Date: Int] = [:]
+        for task in tasks where isPlanned(task, today: today, calendar: calendar) {
+            counts[calendar.startOfDay(for: task.dueDate!), default: 0] += 1
+        }
+        return counts
+    }
+
     /// Time labels for rows sorted by completion: a row repeats no label when it was
     /// completed in the same minute as the row above it.
     public static func timeLabelsShown(for times: [Date], calendar: Calendar = .current) -> [Bool] {

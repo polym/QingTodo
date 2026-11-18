@@ -116,7 +116,7 @@ final class GoalsUITests: XCTestCase {
         XCTAssertTrue(generated.waitForExistence(timeout: 2), "Generated task not listed")
 
         // Unchecking it undoes that check-in.
-        generated.buttons["标记为未完成"].tap()
+        generated.buttons["taskCheckbox"].tap()
         XCTAssertTrue(app.staticTexts["已撤销打卡"].waitForExistence(timeout: 2))
         app.tabBars.buttons["目标进度"].tap()
         waitForValue(goal("跑步"), "已完成 2，目标 10")
@@ -168,7 +168,7 @@ final class GoalsUITests: XCTestCase {
         let generated = app.cells.containing(.button, identifier: "completedTaskRow")
             .containing(NSPredicate(format: "label == '装修'")).firstMatch
         XCTAssertTrue(generated.waitForExistence(timeout: 2))
-        generated.buttons["标记为未完成"].tap()
+        generated.buttons["taskCheckbox"].tap()
         XCTAssertTrue(app.staticTexts["目标已恢复为进行中"].waitForExistence(timeout: 2))
 
         app.tabBars.buttons["目标进度"].tap()

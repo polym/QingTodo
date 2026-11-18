@@ -21,109 +21,114 @@ final class InboxUITests: XCTestCase {
     // MARK: Helpers
 
     private func addTasks(_ titles: String...) {
-        app.buttons["addTask"].tap()
-        let field = app.textFields["quickAddField"]
-        XCTAssertTrue(field.waitForExistence(timeout: 3), "Quick Add field did not appear")
-        for title in titles {
-            field.typeText("\(title)\n")
-        }
-        // Submitting blank input closes the sheet. Wait until it is really gone: a sheet
-        // left open covers the screen and makes every tap underneath miss.
-        field.typeText("\n")
-        let closed = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: field)
-        wait(for: [closed], timeout: 3)
+        addTasks(titles, in: app)
     }
 
     private func task(_ title: String) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label == %@ AND (identifier == 'taskRow' OR identifier == 'completedTaskRow')", title)).firstMatch
     }
 
-    private func openDrawerRow(_ title: String) {
-        app.buttons["openDrawer"].tap()
-        let row = app.buttons["drawer.\(title)"]
-        XCTAssertTrue(row.waitForExistence(timeout: 2), "Drawer row \(title) not found")
-        row.tap()
+    private func segment(_ title: String) -> XCUIElement {
+        app.segmentedControls["tasksSegment"].buttons
+            .matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
     }
 
-    private func openCountLabel() -> String? {
-        let badge = app.staticTexts["openCount"]
-        return badge.waitForExistence(timeout: 1) ? badge.label : nil
+    private func openPage(_ title: String) {
+        let button = segment(title)
+        XCTAssertTrue(button.waitForExistence(timeout: 2), "Segment \(title) not found")
+        button.tap()
+    }
+
+    private func openMenuItem(_ identifier: String) {
+        app.buttons["tasksMore"].tap()
+        let item = app.buttons[identifier]
+        XCTAssertTrue(item.waitForExistence(timeout: 2), "Menu item \(identifier) not found")
+        item.tap()
+    }
+
+    /// The open-task count shown on a segment, nil when it shows none.
+    private func openCount(_ page: String) -> Int? {
+        let button = segment(page)
+        XCTAssertTrue(button.waitForExistence(timeout: 2), "Segment \(page) not found")
+        let digits = button.label.filter(\.isNumber)
+        return digits.isEmpty ? nil : Int(digits)
     }
 
     // MARK: Tests
 
     @MainActor
     func testQuickAddCompleteAndUndo() {
-        openDrawerRow("收集箱")
+        openPage("收集箱")
         addTasks("买牛奶", "交水费")
         XCTAssertTrue(task("买牛奶").waitForExistence(timeout: 2))
         XCTAssertTrue(task("交水费").exists)
-        XCTAssertEqual(openCountLabel(), "2 个未完成")
+        XCTAssertEqual(openCount("收集箱"), 2)
 
-        app.buttons["标记为完成"].firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "identifier == 'taskCheckbox' AND label BEGINSWITH '完成：'")).firstMatch.tap()
         let undo = app.buttons["undo"]
         XCTAssertTrue(undo.waitForExistence(timeout: 2), "Undo toast did not appear")
         undo.tap()
-        XCTAssertEqual(openCountLabel(), "2 个未完成")
+        XCTAssertEqual(openCount("收集箱"), 2)
     }
 
     @MainActor
-    func testEditTitleInDetailAndSwipeToDelete() {
-        openDrawerRow("收集箱")
+    func testEditTitleInPanelAndSwipeToDelete() {
+        openPage("收集箱")
         addTasks("买牛奶")
         task("买牛奶").tap()
 
-        let title = app.descendants(matching: .any)["detailTitle"]
-        XCTAssertTrue(title.waitForExistence(timeout: 2), "Detail title field not found")
+        let title = app.descendants(matching: .any)["panelTitle"]
+        XCTAssertTrue(title.waitForExistence(timeout: 2), "Edit panel title field not found")
         // Tap the trailing edge so the cursor lands after the existing text, then append.
         title.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
         title.typeText("和面包")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.buttons["panelDone"].tap()
         XCTAssertTrue(task("买牛奶和面包").waitForExistence(timeout: 2))
 
         task("买牛奶和面包").swipeLeft()
         app.buttons["删除"].tap()
         XCTAssertFalse(task("买牛奶和面包").waitForExistence(timeout: 1))
-        XCTAssertNil(openCountLabel())
+        XCTAssertNil(openCount("收集箱"))
     }
 
     @MainActor
-    func testTaskAddedFromTaskCenterAppearsInTaskCenterAndInbox() {
+    func testTaskAddedFromTaskCenterIsNotInInbox() {
         // The Tasks tab opens on the task center.
         XCTAssertTrue(app.navigationBars["任务中心"].waitForExistence(timeout: 2))
 
         addTasks("写周报")
         XCTAssertTrue(task("写周报").waitForExistence(timeout: 2))
-        XCTAssertEqual(openCountLabel(), "1 个未完成")
+        XCTAssertEqual(openCount("任务中心"), 1)
 
-        openDrawerRow("收集箱")
+        // It is due today, so the Inbox (undated tasks only) does not list it (ADR 0005).
+        openPage("收集箱")
         XCTAssertTrue(app.navigationBars["收集箱"].waitForExistence(timeout: 2))
-        XCTAssertTrue(task("写周报").waitForExistence(timeout: 2))
+        XCTAssertFalse(task("写周报").waitForExistence(timeout: 1))
     }
 
     @MainActor
     func testDeletedTaskCanBeRestoredFromTrash() {
-        openDrawerRow("收集箱")
+        openPage("收集箱")
         addTasks("交水费")
         task("交水费").swipeLeft()
         app.buttons["删除"].tap()
 
-        openDrawerRow("垃圾桶")
+        openMenuItem("menu.trash")
         // Swipe the whole cell; the label alone is too narrow to trigger the swipe action.
         let row = app.cells.containing(.staticText, identifier: "trashRow").firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 2), "Trashed task not listed")
         row.swipeRight()
         app.buttons["恢复"].tap()
 
-        openDrawerRow("收集箱")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(task("交水费").waitForExistence(timeout: 2))
     }
 
     @MainActor
     func testCompletedGroupCollapsesAndReopens() {
-        openDrawerRow("收集箱")
+        openPage("收集箱")
         addTasks("买牛奶")
-        app.buttons["标记为完成"].firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "identifier == 'taskCheckbox' AND label BEGINSWITH '完成：'")).firstMatch.tap()
 
         let header = app.buttons["completedHeader"]
         XCTAssertTrue(header.waitForExistence(timeout: 2), "Completed header did not appear")
@@ -133,9 +138,9 @@ final class InboxUITests: XCTestCase {
         header.tap()
         XCTAssertTrue(app.buttons["completedTaskRow"].waitForExistence(timeout: 2))
 
-        app.buttons["标记为未完成"].firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "identifier == 'taskCheckbox' AND label BEGINSWITH '恢复：'")).firstMatch.tap()
         XCTAssertTrue(task("买牛奶").waitForExistence(timeout: 2))
-        XCTAssertEqual(openCountLabel(), "1 个未完成")
+        XCTAssertEqual(openCount("收集箱"), 1)
     }
 
     @MainActor
@@ -143,7 +148,7 @@ final class InboxUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["任务中心"].waitForExistence(timeout: 2))
         addTasks("买牛奶")
         XCTAssertTrue(task("买牛奶").waitForExistence(timeout: 2))
-        app.buttons["标记为完成"].firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "identifier == 'taskCheckbox' AND label BEGINSWITH '完成：'")).firstMatch.tap()
 
         let header = app.buttons["completedHeader"]
         XCTAssertTrue(header.waitForExistence(timeout: 3), "Completed today header did not appear")
@@ -153,8 +158,63 @@ final class InboxUITests: XCTestCase {
         header.tap()
         XCTAssertTrue(app.buttons["completedTaskRow"].waitForExistence(timeout: 2))
 
-        app.buttons["标记为未完成"].firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "identifier == 'taskCheckbox' AND label BEGINSWITH '恢复：'")).firstMatch.tap()
         XCTAssertTrue(task("买牛奶").waitForExistence(timeout: 2))
-        XCTAssertEqual(openCountLabel(), "1 个未完成")
+        XCTAssertEqual(openCount("任务中心"), 1)
+    }
+
+    @MainActor
+    func testComposerAddsWithDateAndPriorityAndHintsWhereItWent() {
+        openPage("收集箱")
+        app.buttons["composer"].tap()
+        let field = app.textFields["composerField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        waitForKeyboardFocus(field)
+        // ASCII: CJK typed without Return stays as uncommitted IME text.
+        field.typeText("Water bill")
+        app.buttons["composerDate.today"].tap()
+        app.buttons["composerPriority.high"].tap()
+        app.buttons["composerSubmit"].tap()
+
+        // Due today, so it leaves the Inbox. The hint wording is covered by LeaveHintTests;
+        // it shows for 2 seconds, too short to rely on under a loaded simulator.
+        let field2 = app.textFields["composerField"]
+        XCTAssertEqual(field2.value as? String, field2.placeholderValue, "Composer did not submit")
+        XCTAssertFalse(task("Water bill").waitForExistence(timeout: 1))
+
+        app.buttons["composerClose"].tap()
+        openPage("任务中心")
+        XCTAssertTrue(task("Water bill").waitForExistence(timeout: 2))
+        XCTAssertTrue((task("Water bill").value as? String ?? "").contains("优先级高"))
+    }
+
+    @MainActor
+    func testEditPanelChangesPriorityAndDeletesWithUndo() {
+        addTasks("写周报")
+        task("写周报").tap()
+        XCTAssertTrue(app.descendants(matching: .any)["editPanel"].waitForExistence(timeout: 2), "Edit panel did not open")
+        app.buttons["panelPriority.high"].tap()
+        app.buttons["panelDone"].tap()
+        XCTAssertTrue((task("写周报").value as? String ?? "").contains("优先级高"))
+
+        task("写周报").tap()
+        app.buttons["panelMore"].tap()
+        app.buttons["删除"].tap()
+        let undo = app.buttons["undo"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 3), "Undo toast did not appear")
+        XCTAssertFalse(task("写周报").exists)
+        undo.tap()
+        XCTAssertTrue(task("写周报").waitForExistence(timeout: 2))
+    }
+
+    @MainActor
+    func testSegmentedSwitchKeepsEachPage() {
+        openPage("收集箱")
+        addTasks("整理照片")
+        openPage("任务中心")
+        XCTAssertTrue(app.navigationBars["任务中心"].waitForExistence(timeout: 2))
+        XCTAssertFalse(task("整理照片").exists)
+        openPage("收集箱")
+        XCTAssertTrue(task("整理照片").waitForExistence(timeout: 2))
     }
 }

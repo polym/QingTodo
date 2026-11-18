@@ -39,6 +39,7 @@ struct CalendarTab: View {
 
     var body: some View {
         let counts = CalendarReview.counts(from: tasks, calendar: calendar)
+        let plannedCounts = CalendarReview.plannedCounts(from: tasks, today: today, calendar: calendar)
         let months = CalendarReview.monthRange(
             earliest: tasks.lazy.filter { CalendarReview.isRecorded($0) }.compactMap(\.completedAt).min(),
             now: now,
@@ -52,12 +53,13 @@ struct CalendarTab: View {
                     visibleMonth: $visibleMonth,
                     isOpen: isOpen,
                     counts: counts,
+                    plannedCounts: plannedCounts,
                     today: today,
                     firstWeekday: firstWeekday,
                     onSelect: tap,
                     onSetOpen: setOpen
                 )
-                dayPager(days(in: months))
+                dayPager(days(in: months), plannedCounts: plannedCounts)
             }
             .pageBackground()
             .navigationBarTitleDisplayMode(.inline)
@@ -99,7 +101,7 @@ struct CalendarTab: View {
 
     // MARK: Day pager
 
-    private func dayPager(_ days: [Date]) -> some View {
+    private func dayPager(_ days: [Date], plannedCounts: [Date: Int]) -> some View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
                 ForEach(days, id: \.self) { day in
@@ -107,6 +109,8 @@ struct CalendarTab: View {
                         day: day,
                         today: today,
                         entries: CalendarReview.completed(on: day, from: tasks, calendar: calendar),
+                        // Skip the scan for days with nothing planned (most of them).
+                        planned: plannedCounts[day] == nil ? [] : CalendarReview.planned(on: day, from: tasks, today: today, calendar: calendar),
                         dueOpenCount: CalendarReview.dueOpenCount(on: day, from: tasks, calendar: calendar),
                         onOpen: { sheetTask = $0 },
                         onOpenTaskCenter: { openTaskCenter() }

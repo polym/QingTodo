@@ -17,6 +17,7 @@ struct QingTodoApp: App {
             }
             container = try TaskStore.makeContainer(inMemory: inMemory)
             try TaskStore.ensureInbox(in: container.mainContext)
+            try TaskStore.migrateLegacyData(in: container.mainContext)
         } catch {
             fatalError("Failed to open data store: \(error)")
         }

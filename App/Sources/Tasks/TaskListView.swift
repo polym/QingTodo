@@ -2,54 +2,46 @@ import QingCore
 import SwiftData
 import SwiftUI
 
-/// A stored list (Inbox or user list): open tasks, then a collapsible "Completed" group.
+/// The Inbox page: tasks without a due date (ADR 0005), then a collapsible "Completed" group.
 struct TaskListView: View {
     @Environment(\.modelContext) private var context
     let list: TaskList
 
     @State private var feedback = CompletionFeedback()
-    @State private var isQuickAddPresented = false
-    @State private var detailTask: TaskItem?
+    @Environment(EditPanelPresenter.self) private var editPanel
+    /// The sections as they were when the edit panel opened; cards stay put while editing.
+    @State private var frozen: (open: [TaskItem], completed: [TaskItem])?
     /// Task whose "set date" swipe action is showing the preset dialog.
     @State private var dateTarget: TaskItem?
     /// Task whose inline "add subtask" field has focus.
     @FocusState private var subtaskFocus: UUID?
 
-    @State private var isEditingList = false
-    @State private var isConfirmingDelete = false
-
     /// Open tasks plus ones still playing their completion animation, in the list's sort mode.
     private var openSection: [TaskItem] {
-        list.sortMode.sorted(
+        list.sortMode.inboxEffective.sorted(
             (list.tasks ?? [])
-                .filter { $0.deletedAt == nil && ($0.status == .open || feedback.fadingIDs.contains($0.id)) }
+                .filter { InboxQuery.isShown($0) && ($0.status == .open || feedback.fadingIDs.contains($0.id)) }
         )
     }
 
     private var completedSection: [TaskItem] {
         guard !list.hideCompleted else { return [] }
-        return TaskQueries.completedTasks(list.tasks ?? []).filter { !feedback.fadingIDs.contains($0.id) }
+        return InboxQuery.completedTasks(list.tasks ?? []).filter { !feedback.fadingIDs.contains($0.id) }
     }
 
     var body: some View {
-        let open = openSection
-        let completed = completedSection
+        let open = frozen?.open ?? openSection
+        let completed = frozen?.completed ?? completedSection
 
         Group {
-            if open.isEmpty && completed.isEmpty {
-                ContentUnavailableView(
-                    "没有待办",
-                    systemImage: "checkmark.circle",
-                    description: Text("轻点 + 添加任务")
-                )
-            } else {
                 List {
+                    OverviewCardRow(card: .inbox(list.tasks ?? []), page: .inbox)
                     ForEach(open) { task in
                         ExpandableTaskRows(
                             task: task,
                             feedback: feedback,
                             focus: $subtaskFocus,
-                            onOpen: { detailTask = task },
+                            onOpen: { openPanel(task) },
                             onSetDate: { dateTarget = task }
                         )
                     }
@@ -57,8 +49,9 @@ struct TaskListView: View {
                         Section {
                             if !list.completedCollapsed {
                                 ForEach(completed) { task in
-                                    TaskRow(task: task, onToggle: { reopen(task) }, onOpen: { detailTask = task })
+                                    TaskRow(task: task, onToggle: { reopen(task) }, onOpen: { openPanel(task) })
                                         .taskSwipeActions(task) { dateTarget = task }
+                                        .taskCard(priority: task.priority, isDone: true, taskID: task.id)
                                 }
                             }
                         } header: {
@@ -71,75 +64,33 @@ struct TaskListView: View {
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
                 .pageBackground()
+        }
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 0) {
+                ToastSlot(feedback: feedback)
+                ComposerBar(page: .inbox, now: .now) { text, due, priority in
+                    feedback.add(text, due: due, priority: priority, to: list, from: .inbox, now: .now, in: context)
+                }
             }
         }
-        .navigationTitle(list.name)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                CountBadge(count: TaskQueries.openCount(list.tasks ?? []))
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                moreMenu
-            }
+        .scrollDisabled(editPanel.isOpen)
+        .onChange(of: editPanel.task?.id) { _, id in
+            if id == nil { withAnimation { frozen = nil } }
         }
-        .sheet(isPresented: $isEditingList) {
-            ListEditorSheet(target: .edit(list)) { name, icon in
-                TaskStore.updateList(list, name: name, icon: icon)
+        .quickDateDialog(for: $dateTarget) { task in
+            if let hint = LeaveHint.message(page: .inbox, newDueDate: task.dueDate, now: .now) {
+                feedback.showHint(hint)
             }
         }
-        .confirmationDialog("删除清单“\(list.name)”？", isPresented: $isConfirmingDelete, titleVisibility: .visible) {
-            Button("删除", role: .destructive) { TaskStore.deleteList(list) }
-        } message: {
-            Text("清单和其中的任务会移到垃圾桶，30 天内可以恢复。")
-        }
-        .overlay(alignment: .bottomTrailing) {
-            AddButton { isQuickAddPresented = true }
-                .padding(20)
-        }
-        .modifier(UndoToastOverlay(feedback: feedback))
-        .sheet(isPresented: $isQuickAddPresented) {
-            QuickAddSheet { title in
-                TaskStore.addTask(titled: title, to: list, in: context)
-            }
-        }
-        .navigationDestination(item: $detailTask) { task in
-            TaskDetailView(task: task)
-        }
-        .quickDateDialog(for: $dateTarget)
+    }
+
+    private func openPanel(_ task: TaskItem) {
+        frozen = (openSection, completedSection)
+        editPanel.open(task, from: .inbox, feedback: feedback)
     }
 
     private func reopen(_ task: TaskItem) {
         withAnimation { task.reopen() }
-    }
-
-    /// Sort mode, completed visibility, and edit/delete for user lists.
-    private var moreMenu: some View {
-        Menu {
-            Picker("排序方式", selection: Binding(get: { list.sortMode }, set: { mode in
-                withAnimation { list.sortMode = mode }
-            })) {
-                ForEach(TaskSort.allCases, id: \.self) { Text($0.title).tag($0) }
-            }
-            .pickerStyle(.menu)
-
-            Button(
-                list.hideCompleted ? "显示已完成" : "隐藏已完成",
-                systemImage: list.hideCompleted ? "eye" : "eye.slash"
-            ) {
-                withAnimation { list.hideCompleted.toggle() }
-            }
-
-            if ListRules.isEditable(list.kind) {
-                Divider()
-                Button("编辑清单", systemImage: "pencil") { isEditingList = true }
-                Button("删除清单", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
-            }
-        } label: {
-            Image(systemName: "ellipsis.circle")
-        }
-        .accessibilityLabel("更多")
-        .accessibilityIdentifier("listMore")
     }
 }
 

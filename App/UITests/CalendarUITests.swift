@@ -21,18 +21,10 @@ final class CalendarUITests: XCTestCase {
 
     @MainActor
     func testCompletedTaskShowsOnTodayAndCanBeMarkedNotDone() {
-        app.buttons["openDrawer"].tap()
-        app.buttons["drawer.收集箱"].tap()
-        app.buttons["addTask"].tap()
-        let field = app.textFields["quickAddField"]
-        XCTAssertTrue(field.waitForExistence(timeout: 3))
-        field.typeText("交物业费\n")
-        field.typeText("\n")
-        // Blank input closes the sheet; wait until the row underneath can be tapped.
-        let check = app.buttons["标记为完成"].firstMatch
-        let tappable = expectation(for: NSPredicate(format: "hittable == true"), evaluatedWith: check)
-        wait(for: [tappable], timeout: 10)
-        check.tap()
+        app.segmentedControls["tasksSegment"].buttons
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "收集箱")).firstMatch.tap()
+        addTasks(["交物业费"], in: app)
+        app.buttons.matching(NSPredicate(format: "identifier == 'taskCheckbox' AND label BEGINSWITH '完成：'")).firstMatch.tap()
 
         app.tabBars.buttons["日历"].tap()
         let entry = app.buttons.matching(identifier: "calendarEntry").firstMatch

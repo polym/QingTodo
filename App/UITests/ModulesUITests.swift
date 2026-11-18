@@ -1,6 +1,6 @@
 import XCTest
 
-/// Smoke tests for the top-level tabs and the Settings entry in the drawer.
+/// Smoke tests for the top-level tabs and the Settings entry in the Tasks menu.
 final class ModulesUITests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -40,11 +40,11 @@ final class ModulesUITests: XCTestCase {
     }
 
     @MainActor
-    func testSettingsOpensFromDrawer() {
+    func testSettingsOpensFromMoreMenu() {
         openTab("任务")
-        app.buttons["openDrawer"].tap()
-        let settings = app.buttons["openSettings"]
-        XCTAssertTrue(settings.waitForExistence(timeout: 2), "Settings entry not found in drawer")
+        app.buttons["tasksMore"].tap()
+        let settings = app.buttons["menu.settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 2), "Settings entry not found in the more menu")
         settings.tap()
         XCTAssertTrue(app.navigationBars["设置"].waitForExistence(timeout: 2))
         app.buttons["closeSettings"].tap()

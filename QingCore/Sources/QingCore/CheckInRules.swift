@@ -73,6 +73,22 @@ public enum CheckInRules {
         "打卡 +\(amount)"
     }
 
+    /// The check-in that takes the total from below the target to at or past it. Later
+    /// check-ins do not cross again; undoing and checking in again does.
+    public static func crossesTarget(before: Int, amount: Int, target: Int) -> Bool {
+        target > 0 && before < target && before + amount >= target
+    }
+
+    /// Calendar days from the goal's creation to now, counting both ends.
+    public static func daysTaken(from start: Date, to end: Date, calendar: Calendar = .current) -> Int {
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: start), to: calendar.startOfDay(for: end)).day ?? 0
+        return max(days, 0) + 1
+    }
+
+    public static func celebrationSubtitle(progress: GoalProgress, days: Int) -> String {
+        "\(progress.done) / \(progress.total)，用了 \(days) 天"
+    }
+
     /// VoiceOver announcement after a check-in, with the new total.
     public static func announcement(amount: Int, total: Int) -> String {
         "已打卡 \(amount)，共 \(total)"

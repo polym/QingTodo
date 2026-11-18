@@ -70,13 +70,20 @@ struct GoalRulesTests {
         #expect(!GoalRules.generatesTaskOnCompletion(.counter))
     }
 
-    @Test func completionIsSuggestedOnlyForOpenFullyCheckedChecklists() {
+    @Test func completionIsSuggestedForOpenGoalsThatReachedTheirTotal() {
         let open = goal()
-        let full = SubtaskProgress(done: 3, total: 3)
-        #expect(GoalRules.suggestsCompletion(open, type: .checklist, progress: full))
-        #expect(!GoalRules.suggestsCompletion(open, type: .checklist, progress: SubtaskProgress(done: 2, total: 3)))
-        #expect(!GoalRules.suggestsCompletion(open, type: .checklist, progress: SubtaskProgress(done: 0, total: 0)))
-        #expect(!GoalRules.suggestsCompletion(open, type: .counter, progress: full))
-        #expect(!GoalRules.suggestsCompletion(goal(.completed, completedAt: .now), type: .checklist, progress: full))
+        #expect(GoalRules.suggestsCompletion(open, progress: GoalProgress(done: 3, total: 3)))
+        #expect(GoalRules.suggestsCompletion(open, progress: GoalProgress(done: 120, total: 100)))
+        #expect(!GoalRules.suggestsCompletion(open, progress: GoalProgress(done: 2, total: 3)))
+        #expect(!GoalRules.suggestsCompletion(open, progress: GoalProgress(done: 0, total: 0)))
+        #expect(!GoalRules.suggestsCompletion(goal(.completed, completedAt: .now), progress: GoalProgress(done: 3, total: 3)))
+    }
+
+    @Test func progressStatusSaysWhatIsLeftReachedOrOver() {
+        #expect(GoalProgress(done: 45, total: 100).statusText == "还差 55")
+        #expect(GoalProgress(done: 100, total: 100).statusText == "已达成")
+        #expect(GoalProgress(done: 101, total: 100).statusText == "超出 1")
+        #expect(GoalProgress(done: 101, total: 100).isReached)
+        #expect(!GoalProgress(done: 0, total: 0).isReached)
     }
 }

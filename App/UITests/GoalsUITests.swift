@@ -159,6 +159,34 @@ final class GoalsUITests: XCTestCase {
     }
 
     @MainActor
+    func testReachingTheTotalCelebratesOnceAndOffersToFinish() {
+        openGoals()
+        createCounterGoal("跑步", target: "2")
+        let quick = app.buttons["quickCheckIn"].firstMatch
+        quick.tap()
+        waitForValue(goal("跑步"), "已完成 1，目标 2")
+        XCTAssertFalse(app.descendants(matching: .any)["celebration"].exists)
+
+        // The check-in that reaches the total celebrates; its toast waits for the card.
+        quick.tap()
+        let celebration = app.descendants(matching: .any)["celebration"]
+        XCTAssertTrue(celebration.waitForExistence(timeout: 2), "Celebration card not shown")
+        XCTAssertTrue(app.staticTexts["跑步 达成了"].exists)
+        app.buttons["celebrationContinue"].tap()
+        XCTAssertTrue(app.staticTexts["已打卡 跑步 +1"].waitForExistence(timeout: 2), "Check-in toast not shown after the card")
+
+        // Going past the total does not celebrate again; the row offers to finish.
+        quick.tap()
+        waitForValue(goal("跑步"), "已完成 3，目标 2")
+        XCTAssertFalse(celebration.exists)
+        let finish = app.buttons["reachedComplete"]
+        XCTAssertTrue(finish.exists, "Reached goals offer to finish from the row")
+        finish.tap()
+        XCTAssertTrue(app.staticTexts["目标已完成"].waitForExistence(timeout: 2))
+        XCTAssertFalse(app.buttons["quickCheckIn"].exists)
+    }
+
+    @MainActor
     func testCheckInFromListShowsUndoToast() {
         openGoals()
         createCounterGoal("读书", target: "10")

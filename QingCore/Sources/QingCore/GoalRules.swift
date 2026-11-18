@@ -34,6 +34,13 @@ public struct GoalProgress: Equatable, Sendable {
     }
 
     public var text: String { "\(done)/\(total)" }
+    /// At or past the total (a goal with no total is never reached).
+    public var isReached: Bool { total > 0 && done >= total }
+    /// "还差 55", "已达成" or "超出 1".
+    public var statusText: String {
+        if done < total { return "还差 \(total - done)" }
+        return done == total ? "已达成" : "超出 \(done - total)"
+    }
     public var accessibilityText: String { "已完成 \(done)，目标 \(total)" }
 }
 
@@ -69,9 +76,9 @@ public enum GoalRules {
         type == .checklist
     }
 
-    /// Show the "all done, finish the goal?" banner: an open checklist goal whose items
-    /// are all checked. Goals never finish on their own.
-    public static func suggestsCompletion(_ goal: some TaskRecord, type: GoalType, progress: SubtaskProgress) -> Bool {
-        type == .checklist && goal.isActiveOpen && progress.isComplete
+    /// Offer to finish an open goal that reached its total: every checklist item checked,
+    /// or a counter at or past its target. Goals never finish on their own.
+    public static func suggestsCompletion(_ goal: some TaskRecord, progress: GoalProgress) -> Bool {
+        goal.isActiveOpen && progress.isReached
     }
 }

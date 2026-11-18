@@ -26,7 +26,7 @@ struct GoalDetailView: View {
                 GoalHero(goal: goal, progress: progress)
             }
             if goal.goalType == .checklist {
-                if GoalRules.suggestsCompletion(goal, type: .checklist, progress: SubtaskRules.progress(goal.subtasks ?? [])) {
+                if GoalRules.suggestsCompletion(goal, progress: progress) {
                     Section {
                         CompletionBanner { feedback.complete(goal: goal, in: context) }
                     }
@@ -34,6 +34,13 @@ struct GoalDetailView: View {
                 SubtaskSection(title: "检查项", task: goal, feedback: feedback, focus: $itemFocus)
             }
             if goal.goalType == .counter {
+                if GoalRules.suggestsCompletion(goal, progress: progress) {
+                    Section {
+                        CompletionBanner(message: "达到总数了", identifier: "reachedComplete") {
+                            feedback.complete(goal: goal, in: context)
+                        }
+                    }
+                }
                 if goal.isActiveOpen {
                     Section {
                         Button { isCheckInPresented = true } label: {
@@ -122,24 +129,142 @@ struct GoalDetailView: View {
             CheckInSheet(goal: goal) { feedback.checkIn(goal, amount: $0, in: context) }
         }
         .modifier(UndoToastOverlay(feedback: feedback))
+        .modifier(CelebrationOverlay(feedback: feedback))
     }
 }
 
 /// Shown when every checklist item is checked; the goal still waits for the user.
 struct CompletionBanner: View {
+    var message = "全部完成，标记目标为已完成？"
+    var identifier = "completeGoalBanner"
     let onComplete: () -> Void
 
     var body: some View {
         HStack(spacing: 10) {
-            Text("全部完成，标记目标为已完成？")
+            Text(message)
                 .font(.subheadline)
             Spacer(minLength: 8)
             Button("完成目标", action: onComplete)
                 .font(.subheadline.weight(.semibold))
                 .buttonStyle(.borderedProminent)
-                .accessibilityIdentifier("completeGoalBanner")
+                .accessibilityIdentifier(identifier)
         }
         .listRowBackground(Color.brandTint)
+    }
+}
+
+/// The card shown when a check-in reaches the goal's total: finish the goal or keep going.
+/// Modal for VoiceOver; tapping outside or escape keeps going. Confetti falls for two
+/// seconds unless Reduce Motion is on, which also swaps the spring for a fade.
+struct CelebrationOverlay: ViewModifier {
+    @Environment(\.modelContext) private var context
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let feedback: CompletionFeedback
+
+    func body(content: Content) -> some View {
+        content.overlay {
+            if let goal = feedback.celebratingGoal {
+                ZStack {
+                    Color.scrim.opacity(0.3)
+                        .ignoresSafeArea()
+                        .onTapGesture { feedback.endCelebration(completing: false, in: context) }
+                        .accessibilityHidden(true)
+                    if !reduceMotion { Confetti().ignoresSafeArea().allowsHitTesting(false) }
+                    CelebrationCard(goal: goal) { completing in
+                        feedback.endCelebration(completing: completing, in: context)
+                    }
+                    .padding(.horizontal, 24)
+                    .transition(reduceMotion ? .opacity : .scale(scale: 0.85).combined(with: .opacity))
+                }
+                .transition(.opacity)
+            }
+        }
+        .animation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.3, dampingFraction: 0.8), value: feedback.celebratingGoal?.id)
+    }
+}
+
+private struct CelebrationCard: View {
+    let goal: TaskItem
+    let onClose: (_ completing: Bool) -> Void
+    @AccessibilityFocusState private var titleFocused: Bool
+
+    var body: some View {
+        let progress = goal.goalProgress
+        VStack(spacing: 6) {
+            Image(systemName: "medal.fill")
+                .font(.system(size: 44))
+                .foregroundStyle(Color.brand)
+                .accessibilityHidden(true)
+            Text("\(goal.title) 达成了")
+                .font(.title3.bold())
+                .multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityFocused($titleFocused)
+            Text(CheckInRules.celebrationSubtitle(progress: progress, days: CheckInRules.daysTaken(from: goal.createdAt, to: .now)))
+                .font(.subheadline)
+                .foregroundStyle(Color.textSecondary)
+                .padding(.bottom, 10)
+            HStack(spacing: 8) {
+                button("继续打卡", fill: Color.surfaceChip, text: .primary, id: "celebrationContinue") { onClose(false) }
+                button("完成目标", fill: Color.brand, text: Color.onBrand, id: "celebrationComplete") { onClose(true) }
+            }
+        }
+        .padding(22)
+        .frame(maxWidth: 360)
+        .background(Color.card, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .shadow(color: .black.opacity(0.25), radius: 30, y: 24)
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
+        .accessibilityAction(.escape) { onClose(false) }
+        .accessibilityIdentifier("celebration")
+        .onAppear { titleFocused = true }
+    }
+
+    private func button(_ title: String, fill: Color, text: Color, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(text)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(fill, in: RoundedRectangle(cornerRadius: 12))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(id)
+    }
+}
+
+/// Brand-colored pieces falling for two seconds, then removed so the app goes idle again.
+private struct Confetti: View {
+    @State private var start = Date.now
+    @State private var isDone = false
+    private static let colors: [Color] = [.brand, .brandCheck, .priority(.medium), .priority(.low), .priority(.high), .brandTint]
+
+    var body: some View {
+        if !isDone { falling.task { try? await Task.sleep(for: .seconds(2.4)); isDone = true } }
+    }
+
+    private var falling: some View {
+        TimelineView(.animation) { timeline in
+            Canvas { context, size in
+                let t = timeline.date.timeIntervalSince(start)
+                guard t < 2.4 else { return }
+                for i in 0..<28 {
+                    // Fixed pseudo-random spread per piece, so the fall is the same every frame.
+                    let x = size.width * Double((i * 37) % 100) / 100
+                    let delay = Double((i * 53) % 10) / 10 * 0.6
+                    let fall = max(t - delay, 0)
+                    let y = -12 + fall * size.height / 1.6
+                    let rect = CGRect(x: x, y: y, width: 7, height: 11)
+                    context.drawLayer { layer in
+                        layer.translateBy(x: rect.midX, y: rect.midY)
+                        layer.rotate(by: .degrees(fall * 360 + Double(i * 40)))
+                        layer.fill(Path(roundedRect: CGRect(x: -3.5, y: -5.5, width: 7, height: 11), cornerRadius: 2),
+                                   with: .color(Self.colors[i % Self.colors.count]))
+                    }
+                }
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 

@@ -62,6 +62,30 @@ struct CheckInRulesTests {
         #expect(CheckInRules.quickAmounts == [1, 5, 10, 20])
     }
 
+    @Test func onlyTheCheckInThatReachesTheTotalCrossesIt() {
+        #expect(CheckInRules.crossesTarget(before: 96, amount: 5, target: 100))
+        #expect(CheckInRules.crossesTarget(before: 95, amount: 5, target: 100))
+        #expect(!CheckInRules.crossesTarget(before: 90, amount: 5, target: 100))
+        // Already past the total: later check-ins do not celebrate again.
+        #expect(!CheckInRules.crossesTarget(before: 100, amount: 5, target: 100))
+        #expect(!CheckInRules.crossesTarget(before: 0, amount: 5, target: 0))
+    }
+
+    @Test func daysTakenCountsCalendarDaysIncludingBothEnds() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Shanghai")!
+        let start = calendar.date(from: DateComponents(year: 2026, month: 11, day: 1, hour: 23))!
+        #expect(CheckInRules.daysTaken(from: start, to: start, calendar: calendar) == 1)
+        let nextMorning = calendar.date(from: DateComponents(year: 2026, month: 11, day: 2, hour: 7))!
+        #expect(CheckInRules.daysTaken(from: start, to: nextMorning, calendar: calendar) == 2)
+        let later = calendar.date(from: DateComponents(year: 2026, month: 11, day: 26, hour: 9))!
+        #expect(CheckInRules.daysTaken(from: start, to: later, calendar: calendar) == 26)
+    }
+
+    @Test func celebrationSubtitle() {
+        #expect(CheckInRules.celebrationSubtitle(progress: GoalProgress(done: 101, total: 100), days: 26) == "101 / 100，用了 26 天")
+    }
+
     @Test func counterProgressSumsCheckIns() {
         let p = CheckInRules.progress([FakeCheckIn(60, at: 1), FakeCheckIn(60, at: 2)], target: 100)
         #expect(p == GoalProgress(done: 120, total: 100))

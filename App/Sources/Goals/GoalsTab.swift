@@ -71,6 +71,7 @@ struct GoalsTab: View {
                 GoalDetailView(goal: goal) { feedback.delete(goal: $0, in: context) }
             }
             .modifier(UndoToastOverlay(feedback: feedback))
+            .modifier(CelebrationOverlay(feedback: feedback))
         }
     }
 
@@ -81,12 +82,17 @@ struct GoalsTab: View {
     }
 
     private func row(_ goal: TaskItem) -> some View {
-        GoalRow(
+        let reached = goal.goalType == .counter && GoalRules.suggestsCompletion(goal, progress: goal.goalProgress)
+        return GoalRow(
             goal: goal,
             onOpen: { detailGoal = goal },
             onQuickCheckIn: { feedback.checkIn(goal, amount: $0, in: context) },
-            onCheckIn: { checkInGoal = goal }
+            onCheckIn: { checkInGoal = goal },
+            onComplete: reached ? { feedback.complete(goal: goal, in: context) } : nil
         )
+        .listRowBackground(reached
+            ? LinearGradient(colors: [Color.badgeGoalFill, .clear], startPoint: .leading, endPoint: .trailing)
+            : LinearGradient(colors: [.clear], startPoint: .leading, endPoint: .trailing))
     }
 }
 
@@ -109,10 +115,13 @@ struct GoalRow: View {
     let onQuickCheckIn: (Int) -> Void
     /// Opens the amount sheet.
     let onCheckIn: () -> Void
+    /// Set when a counter goal reached its total: finishes it from the row.
+    var onComplete: (() -> Void)?
 
     var body: some View {
         let progress = goal.goalProgress
         let finished = goal.status == .completed
+        VStack(alignment: .leading, spacing: 10) {
         HStack(alignment: .top, spacing: 12) {
             Button(action: onOpen) {
                 VStack(alignment: .leading, spacing: 8) {
@@ -131,6 +140,11 @@ struct GoalRow: View {
                         Text(progress.text)
                             .font(.footnote.monospacedDigit())
                             .foregroundStyle(Color.textSecondary)
+                        if progress.isReached && goal.goalType == .counter {
+                            Text(progress.statusText)
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(Color.brand)
+                        }
                     }
                 }
                 .contentShape(Rectangle())
@@ -150,6 +164,18 @@ struct GoalRow: View {
                     onLongPress: onCheckIn
                 )
                 .padding(.vertical, -6)
+            }
+        }
+            if let onComplete {
+                HStack {
+                    Text("达到总数了")
+                        .font(.subheadline)
+                    Spacer(minLength: 8)
+                    Button("完成目标", action: onComplete)
+                        .font(.subheadline.weight(.semibold))
+                        .buttonStyle(.borderedProminent)
+                        .accessibilityIdentifier("reachedComplete")
+                }
             }
         }
         .padding(.vertical, 6)

@@ -87,14 +87,40 @@ final class CompletionFeedback {
     }
 
     /// Every check-in goes through here: light haptic, an undo toast, and the new total
-    /// read out by VoiceOver. Undo removes the check-in and its generated task.
+    /// read out by VoiceOver. Undo removes the check-in and its generated task. The check-in
+    /// that reaches the total gets a success haptic and the celebration card first; its toast
+    /// waits until the card closes.
     func checkIn(_ goal: TaskItem, amount: Int, in context: ModelContext) {
+        let before = goal.goalProgress.done
         guard let checkIn = withAnimation(.default, { try? TaskStore.checkIn(goal, amount: amount, in: context) }) else { return }
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
-        show(
-            CheckInRules.toastMessage(goal: goal.title, amount: amount),
-            announcement: CheckInRules.announcement(amount: amount, total: goal.goalProgress.done)
-        ) { try? TaskStore.undoCheckIn(checkIn, in: context) }
+        let showToast: () -> Void = { [weak self] in
+            self?.show(
+                CheckInRules.toastMessage(goal: goal.title, amount: amount),
+                announcement: CheckInRules.announcement(amount: amount, total: goal.goalProgress.done)
+            ) { try? TaskStore.undoCheckIn(checkIn, in: context) }
+        }
+        if CheckInRules.crossesTarget(before: before, amount: amount, target: goal.goalTarget ?? 0) {
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            afterCelebration = showToast
+            withAnimation { celebratingGoal = goal }
+        } else {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            showToast()
+        }
+    }
+
+    /// The goal whose check-in just reached its total, while its celebration card is up.
+    private(set) var celebratingGoal: TaskItem?
+    @ObservationIgnored private var afterCelebration: (() -> Void)?
+
+    /// Closes the celebration card ("继续打卡" or "完成目标"), then shows the check-in toast,
+    /// or the goal-finished toast when the goal is completed.
+    func endCelebration(completing: Bool, in context: ModelContext) {
+        guard let goal = celebratingGoal else { return }
+        withAnimation { celebratingGoal = nil }
+        let toast = afterCelebration
+        afterCelebration = nil
+        if completing { complete(goal: goal, in: context) } else { toast?() }
     }
 
     /// Deletes a check-in from the log together with its generated task (with undo).

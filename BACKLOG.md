@@ -51,6 +51,17 @@
 - [x] 30 编辑面板（功能）：`RootView` 层的面板和 presenter，盖住导航栏和标签栏；字段即时写入、空标题恢复、面板内图形日历、子任务全部操作；「完成」按钮、点背景、下滑、Esc 都能关闭；··· 放弃和删除带撤销（`CompletionFeedback` 新接口）；编辑期间钉住卡片；VoiceOver 模态、焦点顺序与回退；降低透明度下不模糊；任务 Tab 不再 push `TaskDetailView`；改写 `detailTitle` 相关测试。转场先用淡入淡出
 - [x] 31 编辑面板（转场）：卡片上报位置，从原位放大和缩回，原卡片不透明度降到 15%，取不到位置时淡出；减弱动态效果下改为淡入淡出；在 iPhone 14 和 iPhone 16 Pro 上手动检查键盘场景，用最大辅助功能字号和 VoiceOver 各走一遍 Flow 1
 
+切片 32 到 39 是目标进度改版，视觉规范见 [DESIGN.md](_bmad-output/planning-artifacts/ux-designs/ux-QingTodo-goals-2026-11-18/DESIGN.md)，交互规范见 [EXPERIENCE.md](_bmad-output/planning-artifacts/ux-designs/ux-QingTodo-goals-2026-11-18/EXPERIENCE.md)，原型见 [mockups/goal-progress.html](_bmad-output/planning-artifacts/ux-designs/ux-QingTodo-goals-2026-11-18/mockups/goal-progress.html)。规范与原型冲突时以规范为准。切片按顺序依赖，32 先做。
+
+- [ ] 32 打卡反馈与撤销：所有打卡入口（列表、详情、`CheckInSheet`）改为经过页面的 `CompletionFeedback`；打卡 Toast「已打卡 读书 +5 · 撤销」，撤销同时删除生成任务；轻触感反馈；进度条约 500ms 动画，减弱动态效果下直接跳到新值；VoiceOver 播报「已打卡 5，共 50」；UI 测试覆盖列表打卡后撤销
+- [ ] 33 一键打卡与数量面板：列表目标卡的「+N」按上次数量直接打卡（N 来自 `CheckInRules.defaultAmount`），按钮回弹和飘字；长按 0.4 秒和 VoiceOver 自定义操作「输入数量」打开数量面板；面板打开时不弹键盘，快捷 chip 1 / 5 / 10 / 20，预览「打卡后 45 → 50，还差 50」，按钮「打卡 +5」；轻点数字弹出键盘并切到 `.large`，按钮保持可见；Return 打卡、Esc 关闭；在 iPhone 14 上手动确认键盘场景
+- [ ] 34 计数型达成：`GoalRules.suggestsCompletion` 放开计数型（进行中且累计 ≥ 总数）；QingCore 新增「本次打卡是否跨过总数」判断 + 测试（撤销后再跨过要再触发，修改总数不触发）；已达成卡片样式和达成提示条（列表和详情）；超额显示「超出 N」；达成卡（模态、焦点到标题、escape 等于继续打卡、成功触感、彩纸 2 秒，减弱动态效果下不放彩纸、改为淡入），达成卡关闭后再显示打卡 Toast
+- [ ] 35 目标列表改版：目标卡样式（`goal-card`，继续用 `List`）；第三行「45 / 100」和「还差 55」；QingCore `GoalsSummary` + 测试（本周打卡次数按设置的一周起始日、完成环 = 已达成的进行中计数型 / 进行中）；目标概览卡与空状态（只剩概览卡，去掉 `ContentUnavailableView`）；FAB 改为导航栏右上「+」；已完成卡片显示完成日期、灰色进度条；辅助功能字号布局；补 `ColorContrastTests`（已完成进度条在轨道上 ≥ 3.0）
+- [ ] 36 目标详情改版与编辑面板：详情大卡显示「还差」、开始或完成日期，去掉「计数型 / 清单型」；进行中计数型目标的底部打卡栏（「+N」和「打卡…」）；··· 改为打开编辑面板（复用任务编辑面板外观和关闭方式），名称、总数即时写入，清空名称或无效总数关闭时恢复原值，类型只读，面板内完成 / 恢复 / 删除；删除改名和改总数的两个 alert 及其测试标识符，同步改 `GoalsUITests`
+- [ ] 37 新建目标类型卡：分段 Picker 换成两张类型卡（累计数量、完成检查项，各带一句说明和例子），默认累计数量；文案按 EXPERIENCE.md Voice and Tone；`goalType.counter`、`goalType.checklist` 标识符
+- [ ] 38 单位：`TaskItem.goalUnit: String?`（轻量迁移，旧目标为 nil）；新建和编辑面板的单位输入，最多 4 个字，可以不填；列表、详情、数量面板、Toast、达成卡、VoiceOver 文案都带单位，没有单位时只写数字；清单型固定「项」；`CheckInRules.generatedTitle` 带单位（「读书 +5 本」）+ 测试，已生成的旧任务标题不改
+- [ ] 39 节奏、7 天柱状图、记录按天分组：QingCore 按天汇总、日均（累计 / 从第一次打卡到今天的天数，含首尾，保留一位小数）、预计达成日期（有打卡的天数少于 3 天、已达成或已完成时不给）+ 测试（含跨午夜）；详情页节奏卡和最近 7 天柱状图（只用于计数型，没有打卡时不显示）；打卡记录按天分组，组头显示当天合计，左滑删除沿用；辅助功能：柱状图和节奏卡各合并成一个元素；补 `ColorContrastTests`（柱子在卡片底上 ≥ 3.0）
+
 ## 暂不做
 
-重复任务、自然语言识别日期、拖到其他清单、清单文件夹 UI、iCloud 同步、会员与付费、协作共享、日历 Tab 接入编辑面板和底部输入条、任务中心「以后」分组、新建时直接输入子任务。
+重复任务、自然语言识别日期、拖到其他清单、清单文件夹 UI、iCloud 同步、会员与付费、协作共享、日历 Tab 接入编辑面板和底部输入条、任务中心「以后」分组、新建时直接输入子任务、目标拖动排序、目标截止日期、目标页底部输入条。

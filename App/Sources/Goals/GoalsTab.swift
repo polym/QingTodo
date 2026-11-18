@@ -2,13 +2,15 @@ import QingCore
 import SwiftData
 import SwiftUI
 
-/// The Goals tab: goals in progress, then a collapsible group of finished goals.
+/// The Goals tab: the week's overview card, goals in progress, then a collapsible group of
+/// finished goals (goal-progress EXPERIENCE.md).
 struct GoalsTab: View {
     @Environment(\.modelContext) private var context
     @Query(filter: #Predicate<TaskItem> { $0.kindRaw == "goal" && $0.deletedAt == nil })
     private var goals: [TaskItem]
 
     @AppStorage("goalsCompletedCollapsed") private var completedCollapsed = true
+    @AppStorage("firstWeekday") private var firstWeekday = 2
     @State private var isNewGoalPresented = false
     @State private var feedback = CompletionFeedback()
     @State private var detailGoal: TaskItem?
@@ -21,42 +23,39 @@ struct GoalsTab: View {
         let completed = GoalRules.completed(goals)
 
         NavigationStack {
-            Group {
-                if active.isEmpty && completed.isEmpty {
-                    ContentUnavailableView(
-                        "还没有目标",
-                        systemImage: "target",
-                        description: Text("轻点 + 新建一个目标")
-                    )
-                    .accessibilityIdentifier("goalsEmpty")
-                } else {
-                    List {
-                        if !active.isEmpty {
-                            Section("进行中 · \(active.count)") {
-                                ForEach(active) { row($0) }
-                            }
+            List {
+                OverviewCardRow(card: overview(active: active), page: .taskCenter, identifier: "goalsHero")
+                if !active.isEmpty {
+                    Section {
+                        ForEach(active) { row($0) }
+                    } header: {
+                        sectionLabel("进行中 · \(active.count)")
+                    }
+                }
+                if !completed.isEmpty {
+                    Section {
+                        if !completedCollapsed {
+                            ForEach(completed) { row($0) }
                         }
-                        if !completed.isEmpty {
-                            Section {
-                                if !completedCollapsed {
-                                    ForEach(completed) { row($0) }
-                                }
-                            } header: {
-                                CompletedHeader(count: completed.count, isCollapsed: completedCollapsed) {
-                                    withAnimation { completedCollapsed.toggle() }
-                                }
-                            }
+                    } header: {
+                        CompletedHeader(count: completed.count, isCollapsed: completedCollapsed) {
+                            withAnimation { completedCollapsed.toggle() }
                         }
                     }
-                    .listStyle(.plain)
-                    .scrollContentBackground(.hidden)
-                    .pageBackground()
                 }
             }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .pageBackground()
             .navigationTitle("目标进度")
-            .overlay(alignment: .bottomTrailing) {
-                AddButton(label: "新建目标", identifier: "addGoal") { isNewGoalPresented = true }
-                    .padding(20)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { isNewGoalPresented = true } label: {
+                        Image(systemName: "plus")
+                    }
+                    .accessibilityLabel("新建目标")
+                    .accessibilityIdentifier("addGoal")
+                }
             }
             .sheet(isPresented: $isNewGoalPresented, onDismiss: openCreatedChecklist) {
                 NewGoalSheet { name, type, target in
@@ -75,6 +74,22 @@ struct GoalsTab: View {
         }
     }
 
+    private func overview(active: [TaskItem]) -> OverviewCard {
+        let checkIns = goals.flatMap { $0.checkIns ?? [] }.filter { $0.deletedAt == nil }.map(\.createdAt)
+        let reached = active.filter { $0.goalType == .counter && $0.goalProgress.isReached }.count
+        return OverviewCard.goals(
+            openCount: active.count, reachedCount: reached, hasGoals: !goals.isEmpty,
+            checkInDates: checkIns, now: .now, firstWeekday: firstWeekday
+        )
+    }
+
+    private func sectionLabel(_ text: String) -> some View {
+        Text(text)
+            .font(.footnote.bold())
+            .foregroundStyle(Color.primary)
+            .accessibilityAddTraits(.isHeader)
+    }
+
     private func openCreatedChecklist() {
         guard let goal = createdChecklist else { return }
         createdChecklist = nil
@@ -90,9 +105,9 @@ struct GoalsTab: View {
             onCheckIn: { checkInGoal = goal },
             onComplete: reached ? { feedback.complete(goal: goal, in: context) } : nil
         )
-        .listRowBackground(reached
-            ? LinearGradient(colors: [Color.badgeGoalFill, .clear], startPoint: .leading, endPoint: .trailing)
-            : LinearGradient(colors: [.clear], startPoint: .leading, endPoint: .trailing))
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
     }
 }
 
@@ -106,8 +121,9 @@ extension TaskItem {
     }
 }
 
-/// Two lines: the name with its action (quick check-in for counters, type icon for
-/// checklists), then a thin progress bar and its numbers. Tapping the row opens the goal.
+/// A goal card: the name with its action (quick check-in for counters, a "清单" tag for
+/// checklists), a progress bar, then "45/100" and what is left. Tapping the card opens the
+/// goal. A counter at its total gets a green card and a finish banner.
 struct GoalRow: View {
     let goal: TaskItem
     let onOpen: () -> Void
@@ -118,54 +134,25 @@ struct GoalRow: View {
     /// Set when a counter goal reached its total: finishes it from the row.
     var onComplete: (() -> Void)?
 
-    var body: some View {
-        let progress = goal.goalProgress
-        let finished = goal.status == .completed
-        VStack(alignment: .leading, spacing: 10) {
-        HStack(alignment: .top, spacing: 12) {
-            Button(action: onOpen) {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Text(goal.title)
-                            .font(.body.weight(.medium))
-                            .foregroundStyle(finished ? Color.textSecondary : .primary)
-                        Spacer(minLength: 8)
-                        if goal.goalType == .checklist {
-                            Image(systemName: "checklist")
-                                .foregroundStyle(Color.textSecondary)
-                        }
-                    }
-                    HStack(spacing: 10) {
-                        GoalProgressBar(fraction: progress.fraction)
-                        Text(progress.text)
-                            .font(.footnote.monospacedDigit())
-                            .foregroundStyle(Color.textSecondary)
-                        if progress.isReached && goal.goalType == .counter {
-                            Text(progress.statusText)
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(Color.brand)
-                        }
-                    }
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(goal.title)
-            .accessibilityValue(progress.accessibilityText)
-            .accessibilityHint("打开目标详情")
-            .accessibilityAddTraits(.isButton)
-            .accessibilityIdentifier("goalRow")
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.colorSchemeContrast) private var contrast
 
-            if goal.goalType == .counter && goal.isActiveOpen {
-                QuickCheckInButton(
-                    amount: CheckInRules.defaultAmount(goal.checkIns ?? []),
-                    onCheckIn: onQuickCheckIn,
-                    onLongPress: onCheckIn
-                )
-                .padding(.vertical, -6)
+    private var finished: Bool { goal.status == .completed }
+    private var showsQuickCheckIn: Bool { goal.goalType == .counter && goal.isActiveOpen }
+
+    var body: some View {
+        let large = dynamicTypeSize.isAccessibilitySize
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        VStack(alignment: .leading, spacing: 10) {
+            if large {
+                info(reservesTrailing: false)
+                if showsQuickCheckIn { quickButton }
+            } else {
+                info(reservesTrailing: showsQuickCheckIn)
+                    .overlay(alignment: .topTrailing) {
+                        if showsQuickCheckIn { quickButton.padding(.top, -10).padding(.trailing, -6) }
+                    }
             }
-        }
             if let onComplete {
                 HStack {
                     Text("达到总数了")
@@ -176,9 +163,93 @@ struct GoalRow: View {
                         .buttonStyle(.borderedProminent)
                         .accessibilityIdentifier("reachedComplete")
                 }
+                .padding(.top, 10)
+                .overlay(alignment: .top) {
+                    Line().stroke(Color.brandTint, style: StrokeStyle(lineWidth: 1, dash: [4, 3])).frame(height: 1)
+                }
             }
         }
-        .padding(.vertical, 6)
+        .padding(14)
+        .background(background, in: shape)
+        .overlay {
+            if contrast == .increased { shape.strokeBorder(Color.textSecondary, lineWidth: 1) }
+        }
+        .shadow(color: finished ? .clear : Color(red: 40 / 255, green: 70 / 255, blue: 30 / 255).opacity(0.12), radius: 9, y: 6)
+        .contentShape(shape)
+        .onTapGesture(perform: onOpen)
+    }
+
+    private var background: AnyShapeStyle {
+        if finished { return AnyShapeStyle(Color.cardDone) }
+        if onComplete != nil {
+            return AnyShapeStyle(LinearGradient(colors: [.badgeGoalFill, .card], startPoint: .leading, endPoint: UnitPoint(x: 0.8, y: 0.5)))
+        }
+        return AnyShapeStyle(Color.card)
+    }
+
+    /// Name, bar and numbers as one VoiceOver element that opens the goal.
+    private func info(reservesTrailing: Bool) -> some View {
+        let progress = goal.goalProgress
+        let status = statusText(progress)
+        let meta = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(spacing: 8))
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Text(goal.title)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(finished ? Color.textDone : .primary)
+                Spacer(minLength: 0)
+                if goal.goalType == .checklist {
+                    Text("清单")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(Color.brand)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(Color.badgeGoalFill, in: RoundedRectangle(cornerRadius: 6))
+                }
+            }
+            .padding(.trailing, reservesTrailing ? 64 : 0)
+            GoalProgressBar(fraction: progress.fraction, height: 8, fill: finished ? .textDone : .brand)
+            meta {
+                Text("\(progress.done) / \(progress.total)")
+                    .font(.footnote.weight(.semibold).monospacedDigit())
+                if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
+                Text(status)
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(onComplete != nil ? Color.brand : Color.textSecondary)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(goal.title)
+        .accessibilityValue("\(progress.accessibilityText)，\(status)")
+        .accessibilityHint("打开目标详情")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(.default, onOpen)
+        .accessibilityIdentifier("goalRow")
+    }
+
+    /// "还差 55", "已达成", "超出 1", or the finish date of a completed goal.
+    private func statusText(_ progress: GoalProgress) -> String {
+        if finished, let completedAt = goal.completedAt {
+            return "\(completedAt.formatted(.dateTime.month().day()))完成"
+        }
+        return progress.statusText
+    }
+
+    private var quickButton: some View {
+        QuickCheckInButton(
+            amount: CheckInRules.defaultAmount(goal.checkIns ?? []),
+            onCheckIn: onQuickCheckIn,
+            onLongPress: onCheckIn
+        )
+    }
+}
+
+/// A horizontal line for the dashed divider above the finish banner.
+private struct Line: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { $0.move(to: .zero); $0.addLine(to: CGPoint(x: rect.width, y: 0)) }
     }
 }
 
@@ -241,12 +312,13 @@ struct GoalProgressBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let fraction: Double
     var height: CGFloat = 6
+    var fill: Color = .accentColor
 
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.brandTint)
-                Capsule().fill(Color.accentColor)
+                Capsule().fill(fill)
                     .frame(width: proxy.size.width * fraction)
             }
             .animation(reduceMotion ? nil : .easeOut(duration: 0.5), value: fraction)

@@ -30,7 +30,7 @@ final class GoalsUITests: XCTestCase {
     @MainActor
     func testCreateCounterAndChecklistGoals() {
         openGoals()
-        XCTAssertTrue(app.descendants(matching: .any)["goalsEmpty"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'goalsHero' AND label CONTAINS '还没有目标'")).firstMatch.waitForExistence(timeout: 2))
 
         app.buttons["addGoal"].tap()
         let name = app.textFields["goalNameField"]
@@ -47,7 +47,7 @@ final class GoalsUITests: XCTestCase {
 
         let counter = goal("跑步")
         XCTAssertTrue(counter.waitForExistence(timeout: 2), "Counter goal not listed")
-        XCTAssertEqual(counter.value as? String, "已完成 0，目标 100")
+        XCTAssertEqual(counter.value as? String, "已完成 0，目标 100，还差 100")
 
         app.buttons["addGoal"].tap()
         XCTAssertTrue(name.waitForExistence(timeout: 2))
@@ -92,7 +92,8 @@ final class GoalsUITests: XCTestCase {
     }
 
     private func waitForValue(_ element: XCUIElement, _ value: String) {
-        let predicate = NSPredicate(format: "value == %@", value)
+        // Goal rows add what is left after the progress ("…，还差 7"); detail's hero does not.
+        let predicate = NSPredicate(format: "value == %@ OR value BEGINSWITH %@", value, value + "，")
         wait(for: [expectation(for: predicate, evaluatedWith: element)], timeout: 3)
     }
 
@@ -215,7 +216,11 @@ final class GoalsUITests: XCTestCase {
         let field = app.textFields["subtaskAddField"]
         XCTAssertTrue(field.waitForExistence(timeout: 3), "Checklist detail did not open")
         field.tap()
-        field.typeText("刷墙\n铺地板\n")
+        // One item per call: Return drops focus for a moment, and keys typed then are lost.
+        field.typeText("刷墙\n")
+        waitForKeyboardFocus(field)
+        field.typeText("铺地板\n")
+        XCTAssertEqual(app.buttons.matching(identifier: "subtaskCheckbox").count, 2, "Both items should be added")
         let unchecked = app.buttons.matching(NSPredicate(format: "identifier == 'subtaskCheckbox' AND label == '标记为完成'"))
         XCTAssertTrue(unchecked.firstMatch.waitForExistence(timeout: 2))
         unchecked.firstMatch.tap()
@@ -242,7 +247,7 @@ final class GoalsUITests: XCTestCase {
         app.tabBars.buttons["目标进度"].tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(goal("装修").waitForExistence(timeout: 2))
-        XCTAssertEqual(goal("装修").value as? String, "已完成 2，目标 2")
+        XCTAssertEqual((goal("装修").value as? String)?.hasPrefix("已完成 2，目标 2，"), true)
     }
 
     private func goalMenu(_ item: String) {
@@ -298,7 +303,7 @@ final class GoalsUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 2))
 
         app.tabBars.buttons["目标进度"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["goalsEmpty"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'goalsHero' AND label CONTAINS '还没有目标'")).firstMatch.waitForExistence(timeout: 2))
         XCTAssertFalse(app.staticTexts["已删除目标"].exists)
     }
 }

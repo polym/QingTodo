@@ -607,27 +607,6 @@ struct OverdueBadge: View {
     }
 }
 
-struct AddButton: View {
-    var label = "添加任务"
-    var identifier = "addTask"
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: "plus")
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(Color.onBrand)
-                .frame(width: 56, height: 56)
-                .background(Circle().fill(Color.accentColor))
-                // Spec 8.4: 0 6 20 rgba(80,120,70,0.25).
-                .shadow(color: Color(red: 80 / 255, green: 120 / 255, blue: 70 / 255).opacity(0.25), radius: 10, y: 6)
-        }
-        .buttonStyle(PressScaleStyle())
-        .accessibilityLabel(label)
-        .accessibilityIdentifier(identifier)
-    }
-}
-
 struct ToastView: View {
     let message: String
     /// Nil for a plain message without an action.
@@ -721,6 +700,7 @@ extension TaskPriority {
 struct OverviewCardRow: View {
     let card: OverviewCard
     let page: TaskPage
+    var identifier = "heroCard"
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.colorSchemeContrast) private var contrast
@@ -756,7 +736,7 @@ struct OverviewCardRow: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(card.spoken)
-        .accessibilityIdentifier("heroCard")
+        .accessibilityIdentifier(identifier)
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
         .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))

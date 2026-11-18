@@ -43,15 +43,6 @@ extension View {
     }
 }
 
-/// Shrinks to 0.92 while pressed (spec 8.6 FAB).
-struct PressScaleStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.92 : 1)
-            .animation(.spring(response: 0.25, dampingFraction: 0.6), value: configuration.isPressed)
-    }
-}
-
 // MARK: Calendar heat colors (DESIGN.md of the calendar review spec)
 
 extension Color {

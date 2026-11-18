@@ -53,6 +53,25 @@ public struct OverviewCard: Equatable, Sendable {
         return OverviewCard(title: title, spokenTitle: spokenTitle, headline: "今天和明天都没有安排", detail: ["在下方输入框添加"])
     }
 
+    /// Goals tab: this week's check-ins (week start from settings), goals in progress and
+    /// how many of them reached their total. The ring is reached / in progress.
+    public static func goals(
+        openCount: Int, reachedCount: Int, hasGoals: Bool, checkInDates: some Sequence<Date>,
+        now: Date, firstWeekday: Int, calendar: Calendar = .current
+    ) -> OverviewCard {
+        guard openCount > 0 else {
+            return OverviewCard(title: "本周", headline: hasGoals ? "没有进行中的目标" : "还没有目标", detail: ["从右上角新建一个"])
+        }
+        var week = calendar
+        week.firstWeekday = firstWeekday
+        let start = week.dateInterval(of: .weekOfYear, for: now)?.start ?? now
+        let count = checkInDates.filter { $0 >= start && $0 <= now }.count
+        var detail = ["\(openCount) 个目标进行中"]
+        if reachedCount > 0 { detail.append("\(reachedCount) 个已达成") }
+        return OverviewCard(title: "本周", headline: count > 0 ? "打卡 \(count) 次" : "本周还没打卡", detail: detail,
+                            ring: Ring(done: reachedCount, total: openCount))
+    }
+
     public static func inbox<T: TaskRecord>(_ tasks: some Sequence<T>) -> OverviewCard {
         let count = InboxQuery.openCount(tasks)
         guard count > 0 else {

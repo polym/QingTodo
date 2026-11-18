@@ -5,6 +5,12 @@ struct ColorContrastTests {
     typealias L = ColorTokens.Light
     typealias D = ColorTokens.Dark
 
+    /// Goals tab: a finished goal's gray bar fill on the brand-tint track (graphic AA).
+    @Test func finishedGoalBarStandsOutOnItsTrack() {
+        #expect(ColorContrast.ratio(L.textDone, L.brandTint) >= ColorContrast.graphicAA)
+        #expect(ColorContrast.ratio(D.textDone, D.brandTint) >= ColorContrast.graphicAA)
+    }
+
     @Test func knownRatios() {
         #expect(abs(ColorContrast.ratio(0x000000, 0xFFFFFF) - 21) < 0.01)
         #expect(ColorContrast.ratio(0x777777, 0x777777) == 1)

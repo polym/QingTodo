@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Runs app unit and UI tests on every iPhone 14-16 model. Run before merging to main.
-# Builds once, then tests each device in turn and prints a pass/fail summary.
+# Runs app unit and UI tests on every device in MATRIX_DEVICES. Run before merging to main.
+# Builds once, then tests all devices at the same time and prints a pass/fail summary.
 set -uo pipefail
 
 cd "$(dirname "$0")/.."
 source scripts/devices.sh
 
 if [[ -z "$(sim_runtime)" ]]; then
-  echo "No iOS runtime supporting all iPhone 14-16 models is installed." >&2
+  echo "No iOS runtime supporting all matrix devices is installed." >&2
   exit 1
 fi
 
@@ -20,22 +20,35 @@ xcodebuild build-for-testing -scheme QingTodo -destination 'generic/platform=iOS
 
 mkdir -p "$DERIVED/logs"
 failed=()
+pids=()
+udids=()
 for device in "${MATRIX_DEVICES[@]}"; do
   udid=$(sim_udid "$device")
+  udids+=("$udid")
   if [[ -z "$udid" ]]; then
-    echo "FAIL  $device (could not create simulator)"
-    failed+=("$device")
+    pids+=("")
     continue
   fi
   log="$DERIVED/logs/${device// /_}.log"
-  if xcodebuild test-without-building -scheme QingTodo -destination "id=$udid" \
-       -derivedDataPath "$DERIVED" > "$log" 2>&1; then
+  # shellcheck disable=SC2046
+  xcodebuild test-without-building -scheme QingTodo -destination "id=$udid" \
+    -derivedDataPath "$DERIVED" $(test_flags) > "$log" 2>&1 &
+  pids+=("$!")
+done
+
+for i in "${!MATRIX_DEVICES[@]}"; do
+  device="${MATRIX_DEVICES[$i]}"
+  log="$DERIVED/logs/${device// /_}.log"
+  if [[ -z "${pids[$i]}" ]]; then
+    echo "FAIL  $device (could not create simulator)"
+    failed+=("$device")
+  elif wait "${pids[$i]}"; then
     echo "PASS  $device"
   else
     echo "FAIL  $device (see $log)"
     failed+=("$device")
   fi
-  xcrun simctl shutdown "$udid" 2>/dev/null || true
+  [[ -n "${udids[$i]}" ]] && xcrun simctl shutdown "${udids[$i]}" 2>/dev/null || true
 done
 
 echo

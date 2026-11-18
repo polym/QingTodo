@@ -15,11 +15,19 @@ extension XCTestCase {
         let field = app.textFields["composerField"]
         XCTAssertTrue(field.waitForExistence(timeout: 3), "Composer field did not appear")
         waitForKeyboardFocus(field)
+        // On a freshly created simulator the field can report focus before the keyboard is
+        // ready, and the first keystrokes and taps are dropped.
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3), "Keyboard did not appear")
         for title in titles {
             field.typeText("\(title)\n")
         }
-        // Close the composer so the keyboard does not cover the list.
-        app.buttons["composerClose"].tap()
-        wait(for: [expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: field)], timeout: 3)
+        // Close the composer so the keyboard does not cover the list. The tap is sometimes
+        // dropped by the simulator, so try again before giving up.
+        let gone = NSPredicate(format: "exists == false")
+        for _ in 0..<3 where field.exists {
+            app.buttons["composerClose"].tap()
+            if XCTWaiter.wait(for: [expectation(for: gone, evaluatedWith: field)], timeout: 2) == .completed { break }
+        }
+        XCTAssertFalse(field.exists, "Composer did not close")
     }
 }

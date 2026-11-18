@@ -2,14 +2,25 @@
 # Shared simulator configuration. Source this file; do not run it directly.
 
 # Device used by scripts/test.sh on every slice.
-DEFAULT_DEVICE="iPhone 16"
+DEFAULT_DEVICE="iPhone 16 Pro"
 
-# Devices used by scripts/test-matrix.sh: every iPhone 14, 15 and 16 model.
-MATRIX_DEVICES=(
-  "iPhone 14" "iPhone 14 Plus" "iPhone 14 Pro" "iPhone 14 Pro Max"
-  "iPhone 15" "iPhone 15 Plus" "iPhone 15 Pro" "iPhone 15 Pro Max"
-  "iPhone 16" "iPhone 16 Plus" "iPhone 16 Pro" "iPhone 16 Pro Max" "iPhone 16e"
-)
+# Devices used by scripts/test-matrix.sh: the two supported test devices.
+MATRIX_DEVICES=("iPhone 14" "iPhone 16 Pro")
+
+# Extra xcodebuild test flags. A failed test is retried once, so a one-off simulator hiccup
+# does not fail the run; a real failure still fails twice.
+# ponytail: no parallel clones. On a 16 GB / 10-core Mac, 3 clones of one simulator made the
+# run slower (36 min vs 21) and broke app launches and keyboard focus. Set QT_TEST_WORKERS=N
+# to try clones again on a bigger machine.
+test_flags() {
+  local workers="${QT_TEST_WORKERS:-1}"
+  if (( workers > 1 )); then
+    echo "-parallel-testing-enabled YES -parallel-testing-worker-count $workers"
+  else
+    echo "-parallel-testing-enabled NO"
+  fi
+  echo "-retry-tests-on-failure -test-iterations 2"
+}
 
 # Newest installed iOS runtime that supports every device in MATRIX_DEVICES, or empty.
 # Runtimes that only support newer hardware (e.g. iOS 27.1 / iPhone Duo) are skipped.

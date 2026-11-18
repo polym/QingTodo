@@ -20,37 +20,6 @@ public enum HeatLevel: Int, Sendable, CaseIterable {
     }
 }
 
-/// A group in a day's summary line ("工作 2 · 生活 1 · 目标打卡 1").
-public enum SummaryGroup: Hashable, Sendable {
-    /// A user list, with its manual order.
-    case list(name: String, order: Int)
-    case inbox
-    /// Everything in the hidden goals list: check-ins and finished checklist goals.
-    case goals
-
-    public var title: String {
-        switch self {
-        case .list(let name, _): name
-        case .inbox: "收集箱"
-        case .goals: "目标打卡"
-        }
-    }
-
-    /// Tie-break rank: user lists in list order, then the Inbox. Goals are always last.
-    fileprivate var tieRank: (Int, Int) {
-        switch self {
-        case .list(_, let order): (0, order)
-        case .inbox: (1, 0)
-        case .goals: (2, 0)
-        }
-    }
-}
-
-public struct SummaryItem: Equatable, Sendable {
-    public let group: SummaryGroup
-    public let count: Int
-}
-
 /// Rules for the Calendar tab, which reviews what was done. Tasks are placed on the
 /// local day of `completedAt`, not of their due date.
 public enum CalendarReview {
@@ -85,20 +54,6 @@ public enum CalendarReview {
         }
     }
 
-    /// Groups for the summary line: most tasks first; ties keep user lists in list order
-    /// before the Inbox. The goals group is always last.
-    public static func summary<T>(_ tasks: [T], group: (T) -> SummaryGroup) -> [SummaryItem] {
-        var counts: [SummaryGroup: Int] = [:]
-        for task in tasks { counts[group(task), default: 0] += 1 }
-        return counts
-            .map { SummaryItem(group: $0.key, count: $0.value) }
-            .sorted { a, b in
-                if (a.group == .goals) != (b.group == .goals) { return b.group == .goals }
-                if a.count != b.count { return a.count > b.count }
-                return a.group.tieRank < b.group.tieRank
-            }
-    }
-
     /// Time labels for rows sorted by completion: a row repeats no label when it was
     /// completed in the same minute as the row above it.
     public static func timeLabelsShown(for times: [Date], calendar: Calendar = .current) -> [Bool] {
@@ -108,11 +63,13 @@ public enum CalendarReview {
         }
     }
 
-    /// Months the calendar can scroll through: from the month of the earliest completion
-    /// (at least the current month) to 12 months after the current one.
+    /// Months the calendar can scroll through: from 12 months before the current one (or
+    /// the month of the earliest completion, if older) to 12 months after it. Past months
+    /// stay reachable even with little history, so the month pager never dead-ends.
     public static func monthRange(earliest: Date?, now: Date, calendar: Calendar = .current) -> [Date] {
-        guard let current = calendar.dateInterval(of: .month, for: now)?.start else { return [] }
-        let first = earliest.flatMap { calendar.dateInterval(of: .month, for: $0)?.start }.map { min($0, current) } ?? current
+        guard let current = calendar.dateInterval(of: .month, for: now)?.start,
+              let yearAgo = calendar.date(byAdding: .month, value: -12, to: current) else { return [] }
+        let first = earliest.flatMap { calendar.dateInterval(of: .month, for: $0)?.start }.map { min($0, yearAgo) } ?? yearAgo
         guard let last = calendar.date(byAdding: .month, value: 12, to: current) else { return [current] }
         var months: [Date] = []
         var month = first

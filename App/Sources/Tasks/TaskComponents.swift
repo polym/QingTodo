@@ -96,7 +96,9 @@ final class CompletionFeedback {
 
     func dismissWhenExpired(_ shown: UndoToast) async {
         // Assistive tech users need longer than the default to reach the undo button.
+        // UI tests get the long duration too, so a slow simulator does not miss the toast.
         let assisted = UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning
+            || ProcessInfo.processInfo.arguments.contains("-uiTesting")
         let remaining = assisted
             ? UndoToast.assistedDuration - (UndoToast.duration - shown.expiresAt.timeIntervalSinceNow)
             : shown.expiresAt.timeIntervalSinceNow

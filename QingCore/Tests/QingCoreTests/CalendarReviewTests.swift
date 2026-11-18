@@ -83,18 +83,6 @@ struct CalendarReviewTests {
         #expect(CalendarReview.dueOpenCount(on: at(15), from: [due, startedOnly, doneTask, trashed, goal, otherDay], calendar: calendar) == 1)
     }
 
-    @Test func summaryOrdersByCountThenListOrderThenInboxWithGoalsLast() {
-        let groups: [SummaryGroup] = [
-            .goals, .goals, .goals,
-            .inbox,
-            .list(name: "生活", order: 2), .list(name: "生活", order: 2),
-            .list(name: "工作", order: 1),
-        ]
-        let items = CalendarReview.summary(groups) { $0 }
-        #expect(items.map(\.group.title) == ["生活", "工作", "收集箱", "目标打卡"])
-        #expect(items.map(\.count) == [2, 1, 1, 3])
-    }
-
     @Test func repeatedMinuteHidesTimeLabel() {
         let shown = CalendarReview.timeLabelsShown(
             for: [at(12, 14, 0, second: 5), at(12, 14, 0, second: 40), at(12, 22, 5), at(12, 22, 6)],
@@ -103,16 +91,21 @@ struct CalendarReviewTests {
         #expect(shown == [true, false, true, true])
     }
 
-    @Test func monthRangeStartsAtEarliestCompletionAndRunsAYearAhead() {
-        let months = CalendarReview.monthRange(earliest: calendar.date(from: DateComponents(year: 2026, month: 8, day: 20))!, now: at(15), calendar: calendar)
-        #expect(months.first == calendar.date(from: DateComponents(year: 2026, month: 8, day: 1)))
+    @Test func monthRangeCoversAYearEachWay() {
+        let months = CalendarReview.monthRange(earliest: nil, now: at(15), calendar: calendar)
+        #expect(months.first == calendar.date(from: DateComponents(year: 2025, month: 11, day: 1)))
         #expect(months.last == calendar.date(from: DateComponents(year: 2027, month: 11, day: 1)))
-        #expect(months.count == 16)
+        #expect(months.count == 25)
     }
 
-    @Test func monthRangeWithoutHistoryStartsThisMonth() {
-        let months = CalendarReview.monthRange(earliest: nil, now: at(15), calendar: calendar)
-        #expect(months.first == at(1))
-        #expect(months.count == 13)
+    @Test func monthRangeReachesBackToOlderHistory() {
+        let old = calendar.date(from: DateComponents(year: 2024, month: 3, day: 9))!
+        let months = CalendarReview.monthRange(earliest: old, now: at(15), calendar: calendar)
+        #expect(months.first == calendar.date(from: DateComponents(year: 2024, month: 3, day: 1)))
+    }
+
+    @Test func recentHistoryDoesNotShortenTheRange() {
+        let months = CalendarReview.monthRange(earliest: at(3), now: at(15), calendar: calendar)
+        #expect(months.first == calendar.date(from: DateComponents(year: 2025, month: 11, day: 1)))
     }
 }

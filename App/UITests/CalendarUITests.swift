@@ -28,9 +28,11 @@ final class CalendarUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 3))
         field.typeText("交物业费\n")
         field.typeText("\n")
-        let closed = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: field)
-        wait(for: [closed], timeout: 6)
-        app.buttons["标记为完成"].firstMatch.tap()
+        // Blank input closes the sheet; wait until the row underneath can be tapped.
+        let check = app.buttons["标记为完成"].firstMatch
+        let tappable = expectation(for: NSPredicate(format: "hittable == true"), evaluatedWith: check)
+        wait(for: [tappable], timeout: 10)
+        check.tap()
 
         app.tabBars.buttons["日历"].tap()
         let entry = app.buttons.matching(identifier: "calendarEntry").firstMatch
@@ -51,15 +53,24 @@ final class CalendarUITests: XCTestCase {
     }
 
     @MainActor
-    func testMonthViewOpensADay() {
+    func testUnfoldMonthAndPickADayFoldsItBack() {
         app.tabBars.buttons["日历"].tap()
-        XCTAssertTrue(app.buttons["calendarToday"].waitForExistence(timeout: 2))
-        XCTAssertEqual(app.buttons.matching(identifier: "weekDay").count, 7)
+        let title = app.buttons["calendarTitle"]
+        XCTAssertTrue(title.waitForExistence(timeout: 2))
+        // No page hierarchy: the first screen has no back button.
+        XCTAssertFalse(app.navigationBars.buttons["BackButton"].exists)
 
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        let day = app.buttons.matching(identifier: "monthDay").firstMatch
-        XCTAssertTrue(day.waitForExistence(timeout: 2), "Month view did not appear")
+        title.tap()
+        XCTAssertTrue(app.staticTexts["calendarMonthSummary"].waitForExistence(timeout: 2), "Month did not unfold")
+        XCTAssertTrue(app.buttons["上个月"].exists)
+
+        let day = app.buttons.matching(NSPredicate(format: "identifier == 'calendarDay' AND label BEGINSWITH '今天'")).firstMatch
+        XCTAssertTrue(day.waitForExistence(timeout: 2))
         day.tap()
-        XCTAssertTrue(app.buttons.matching(identifier: "weekDay").firstMatch.waitForExistence(timeout: 2))
+        XCTAssertFalse(app.staticTexts["calendarMonthSummary"].waitForExistence(timeout: 1), "Month did not fold back")
+
+        app.buttons["calendarToday"].tap()
+        let today = app.buttons.matching(NSPredicate(format: "identifier == 'calendarDay' AND label BEGINSWITH '今天' AND selected == true")).firstMatch
+        XCTAssertTrue(today.waitForExistence(timeout: 2), "Today is not selected")
     }
 }

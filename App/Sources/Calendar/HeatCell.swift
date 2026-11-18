@@ -79,7 +79,7 @@ enum DayAccessibility {
     }
 
     static func largeContent(_ day: Date, count: Int, isFuture: Bool) -> String {
-        let date = day.formatted(.dateTime.day().weekday(.wide))
+        let date = CalendarFormat.dayTitle(day)
         return isFuture ? date : "\(date) · 完成 \(count) 件"
     }
 }

@@ -39,21 +39,24 @@ struct CalendarMonthTests {
         #expect(CalendarMonth.weekdaySymbols(firstWeekday: 1, calendar: calendar).first == calendar.veryShortStandaloneWeekdaySymbols[0])
     }
 
-    @Test func weekStartsOnFirstWeekday() {
-        // 2026-10-17 is a Saturday.
-        let monday = CalendarMonth.week(containing: day(10, 17, hour: 15), firstWeekday: 2, calendar: calendar)
-        #expect(monday.count == 7)
-        #expect(monday.first == day(10, 12))
-        #expect(monday.last == day(10, 18))
-        let sunday = CalendarMonth.week(containing: day(10, 17), firstWeekday: 1, calendar: calendar)
-        #expect(sunday.first == day(10, 11))
-        #expect(sunday.last == day(10, 17))
+    @Test func weeksAreCompleteAndIncludeNeighboringDays() {
+        // October 2026 starts on a Thursday and ends on a Saturday.
+        let weeks = CalendarMonth.weeks(containing: day(10, 17), firstWeekday: 2, calendar: calendar)
+        #expect(weeks.count == 5)
+        #expect(weeks.allSatisfy { $0.count == 7 })
+        #expect(weeks.first?.first == day(9, 28))
+        #expect(weeks.last?.last == day(11, 1))
     }
 
-    @Test func weekSpansMonthBoundary() {
-        let week = CalendarMonth.week(containing: day(11, 1), firstWeekday: 2, calendar: calendar)
-        #expect(week.first == day(10, 26))
-        #expect(week.last == day(11, 1))
+    @Test func weeksFollowFirstWeekday() {
+        let weeks = CalendarMonth.weeks(containing: day(10, 17), firstWeekday: 1, calendar: calendar)
+        #expect(weeks.first?.first == day(9, 27))
+        #expect(weeks.last?.last == day(10, 31))
+    }
+
+    @Test func sixWeekMonth() {
+        // November 2026 starts on a Sunday: Monday-first needs six rows.
+        #expect(CalendarMonth.weeks(containing: day(11, 15), firstWeekday: 2, calendar: calendar).count == 6)
     }
 
     @Test func shiftingMonths() {

@@ -28,50 +28,61 @@ enum CalendarEntryKind {
 
 @MainActor
 extension TaskItem {
-    /// Summary group: everything in the hidden goals list counts as a goal check-in,
-    /// even after its goal is deleted (which clears `sourceGoalId`).
-    var summaryGroup: SummaryGroup {
-        switch list?.kind {
-        case .goals: .goals
-        case .user: .list(name: list?.name ?? "", order: list?.sortOrder ?? 0)
-        case .inbox, nil: .inbox
-        }
-    }
-
-    /// Caption under the title of a calendar entry row.
-    var calendarCaption: String {
+    /// Caption under the title of a calendar entry row, or nil for a plain task.
+    /// Lists are not shown: the calendar is about what was done, not where it was filed.
+    var calendarCaption: String? {
         switch CalendarEntryKind(self) {
         case .checkIn(let goal): return "目标打卡 · \(goal.title)"
         case .goalCompletion(let goal): return "目标完成 · \(goal.title)"
         case .orphanGoalTask: return "目标打卡"
         case .task:
-            let name = summaryGroup.title
             let progress = SubtaskRules.progress(subtasks ?? [])
-            return progress.isShown ? "\(name) · 子任务 \(progress.text)" : name
+            return progress.isShown ? "子任务 \(progress.text)" : nil
         }
     }
 
     var isGoalEntry: Bool { list?.kind == .goals }
 }
 
+/// Dates on the calendar follow the app's language (Chinese), not the device's, so an
+/// English device does not mix "Wednesday" and "M T W" into Chinese screens.
 enum CalendarFormat {
+    static let locale = Locale(identifier: "zh_Hans")
+
+    /// Weekday symbols (一 二 … 日) come from this calendar; date math uses `.current`.
+    static var symbolCalendar: Calendar {
+        var calendar = Calendar.current
+        calendar.locale = locale
+        return calendar
+    }
+
+    /// "11月18日 星期三"
     static func dayTitle(_ day: Date) -> String {
-        day.formatted(.dateTime.month(.defaultDigits).day().weekday(.wide))
+        "\(shortDate(day)) \(day.formatted(.dateTime.weekday(.wide).locale(locale)))"
     }
 
-    static func monthName(_ day: Date) -> String {
-        day.formatted(.dateTime.month(.wide))
+    /// "11月", or "2025年11月" outside the current year.
+    static func monthTitle(_ month: Date, now: Date) -> String {
+        let style = Calendar.current.isDate(month, equalTo: now, toGranularity: .year)
+            ? Date.FormatStyle().month(.defaultDigits)
+            : Date.FormatStyle().year().month(.defaultDigits)
+        return month.formatted(style.locale(locale))
     }
 
+    /// "11月18日"
+    static func shortDate(_ date: Date) -> String {
+        // Built from parts: the zh format style renders month + day as "11/18".
+        let parts = Calendar.current.dateComponents([.month, .day], from: date)
+        return "\(parts.month ?? 0)月\(parts.day ?? 0)日"
+    }
+
+    /// "11月18日 15:50"
+    static func dateTime(_ date: Date) -> String {
+        "\(shortDate(date)) \(time(date))"
+    }
+
+    /// "15:50"
     static func time(_ date: Date) -> String {
-        date.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
-    }
-
-    /// "生活 2 · 工作 1" and its spoken form "生活 2 件，工作 1 件".
-    static func summary(_ items: [SummaryItem]) -> (text: String, spoken: String) {
-        (
-            items.map { "\($0.group.title) \($0.count)" }.joined(separator: " · "),
-            items.map { "\($0.group.title) \($0.count) 件" }.joined(separator: "，")
-        )
+        date.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).locale(locale))
     }
 }

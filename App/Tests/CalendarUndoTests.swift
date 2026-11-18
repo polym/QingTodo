@@ -47,13 +47,13 @@ struct CalendarUndoTests {
         #expect(generated.first?.completedAt == past)
     }
 
-    @Test func goalEntriesGroupAsCheckInsEvenAfterTheGoalIsDeleted() throws {
+    @Test func goalEntriesStayCheckInsEvenAfterTheGoalIsDeleted() throws {
         let goal = try #require(try TaskStore.addGoal(named: "跑步", type: .counter, targetInput: "12", in: context))
         try TaskStore.checkIn(goal, amount: 1, at: past, in: context)
         let generated = try #require(try context.fetch(FetchDescriptor<TaskItem>()).first { $0.sourceGoalId == goal.id })
-        #expect(generated.summaryGroup == .goals)
+        #expect(generated.calendarCaption == "目标打卡 · 跑步")
         try TaskStore.deleteGoal(goal, in: context)
-        #expect(generated.summaryGroup == .goals)
+        #expect(generated.calendarCaption == "目标打卡")
         if case .orphanGoalTask = CalendarEntryKind(generated) {} else { Issue.record("expected an orphan goal task") }
     }
 }

@@ -1,74 +1,9 @@
 import QingCore
 import SwiftUI
 
-/// One day of the completion diary: the week strip, a one-line summary and the
-/// completed tasks in the order they were done.
-struct DayPage: View {
-    @Binding var selectedDay: Date
-    let tasks: [TaskItem]
-    let counts: [Date: Int]
-    let today: Date
-    let firstWeekday: Int
-    let feedback: CompletionFeedback
-    let onOpen: (TaskItem) -> Void
-    let onToday: () -> Void
-
-    @Environment(\.openTaskCenter) private var openTaskCenter
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// +1 when moving to a later day, -1 to an earlier one.
-    @State private var direction = 1
-
-    private var calendar: Calendar { .current }
-
-    var body: some View {
-        VStack(spacing: 0) {
-            WeekStrip(selectedDay: selectedDay, counts: counts, today: today, firstWeekday: firstWeekday, onSelect: select)
-            ZStack(alignment: .top) {
-                DayContent(
-                    day: selectedDay,
-                    today: today,
-                    entries: CalendarReview.completed(on: selectedDay, from: tasks, calendar: calendar),
-                    dueOpenCount: CalendarReview.dueOpenCount(on: selectedDay, from: tasks, calendar: calendar),
-                    onOpen: onOpen,
-                    onOpenTaskCenter: { openTaskCenter() }
-                )
-                .id(selectedDay)
-                .transition(pageTransition)
-            }
-            .frame(maxHeight: .infinity, alignment: .top)
-            .clipped()
-        }
-        .pageBackground()
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("今天", action: onToday)
-                    .accessibilityIdentifier("calendarToday")
-            }
-        }
-        .accessibilityAction(named: "撤销") {
-            if feedback.canUndo { feedback.undo() }
-        }
-    }
-
-    private var pageTransition: AnyTransition {
-        guard !reduceMotion else { return .opacity }
-        return .asymmetric(
-            insertion: .offset(x: CGFloat(40 * direction)).combined(with: .opacity),
-            removal: .offset(x: CGFloat(-40 * direction)).combined(with: .opacity)
-        )
-    }
-
-    private func select(_ day: Date) {
-        let day = calendar.startOfDay(for: day)
-        guard day != selectedDay else { return }
-        direction = day > selectedDay ? 1 : -1
-        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .easeOut(duration: 0.32)) {
-            selectedDay = day
-        }
-    }
-}
-
-private struct DayContent: View {
+/// One day of the completion diary: header, one-line summary and the completed
+/// tasks in the order they were done. One page of the calendar's day pager.
+struct DayContent: View {
     let day: Date
     let today: Date
     let entries: [TaskItem]
@@ -148,10 +83,9 @@ private struct DayHeader: View {
                 }
             }
             if !entries.isEmpty {
-                let summary = CalendarFormat.summary(CalendarReview.summary(entries) { $0.summaryGroup })
-                (Text("完成了 ") + Text("\(entries.count)").bold().foregroundColor(.brand) + Text(" 件事：\(summary.text)"))
+                (Text("完成了 ") + Text("\(entries.count)").bold().foregroundColor(.brand) + Text(" 件事"))
                     .font(.subheadline)
-                    .accessibilityLabel("完成了 \(entries.count) 件事，\(summary.spoken)")
+                    .accessibilityLabel("完成了 \(entries.count) 件事")
                     .accessibilityIdentifier("daySummary")
             }
         }
@@ -215,7 +149,7 @@ private struct EntryRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(task.title)，\(task.calendarCaption)，\(time) 完成")
+        .accessibilityLabel([task.title, task.calendarCaption, "\(time) 完成"].compactMap { $0 }.joined(separator: "，"))
         .accessibilityHint("打开详情")
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("calendarEntry")
@@ -243,9 +177,11 @@ private struct EntryRow: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(task.title)
                 .foregroundStyle(.primary)
-            Text(task.calendarCaption)
-                .font(.caption)
-                .foregroundStyle(Color.textSecondary)
+            if let caption = task.calendarCaption {
+                Text(caption)
+                    .font(.caption)
+                    .foregroundStyle(Color.textSecondary)
+            }
         }
     }
 }

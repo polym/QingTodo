@@ -27,13 +27,18 @@ public enum CalendarMonth {
         return Array(symbols[shift...] + symbols[..<shift])
     }
 
-    /// The seven days of the week containing `date`, starting on `firstWeekday`
-    /// (1 = Sunday, 2 = Monday). Each day is its start of day.
-    public static func week(containing date: Date, firstWeekday: Int, calendar: Calendar = .current) -> [Date] {
-        let day = calendar.startOfDay(for: date)
-        let offset = (calendar.component(.weekday, from: day) - firstWeekday + 7) % 7
-        guard let start = calendar.date(byAdding: .day, value: -offset, to: day) else { return [] }
-        return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
+    /// Whole weeks covering the month containing `date`, starting on `firstWeekday`.
+    /// Unlike `grid`, days of the neighboring months fill the first and last weeks,
+    /// so a folded calendar can show any one of these weeks complete.
+    public static func weeks(containing date: Date, firstWeekday: Int, calendar: Calendar = .current) -> [[Date]] {
+        guard let first = calendar.dateInterval(of: .month, for: date)?.start,
+              let count = calendar.range(of: .day, in: .month, for: date)?.count else { return [] }
+        let lead = (calendar.component(.weekday, from: first) - firstWeekday + 7) % 7
+        guard let start = calendar.date(byAdding: .day, value: -lead, to: first) else { return [] }
+        let rows = (lead + count + 6) / 7
+        return (0..<rows).map { row in
+            (0..<7).compactMap { calendar.date(byAdding: .day, value: row * 7 + $0, to: start) }
+        }
     }
 
     /// First day of the month `value` months away from the month containing `date`.

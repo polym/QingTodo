@@ -32,7 +32,7 @@ struct EntrySheet: View {
                 }
                 Section {
                     if let completedAt = task.completedAt {
-                        infoRow("完成于 \(completedAt.formatted(.dateTime.month().day().hour().minute()))")
+                        infoRow("完成于 \(CalendarFormat.dateTime(completedAt))")
                     }
                     details(for: kind)
                 }
@@ -54,8 +54,7 @@ struct EntrySheet: View {
     private func details(for kind: CalendarEntryKind) -> some View {
         switch kind {
         case .task:
-            let due = task.dueDate.map { "截止 \($0.formatted(.dateTime.month().day()))" } ?? "没有截止日"
-            infoRow("\(due) · 清单：\(task.summaryGroup.title)")
+            infoRow(task.dueDate.map { "截止 \(CalendarFormat.shortDate($0))" } ?? "没有截止日")
             let progress = SubtaskRules.progress(task.subtasks ?? [])
             if progress.isShown {
                 let titles = (task.subtasks ?? []).filter { $0.deletedAt == nil }.sorted { $0.sortOrder < $1.sortOrder }.map(\.title)

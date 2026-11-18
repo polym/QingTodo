@@ -97,7 +97,13 @@ private struct EditPanelScreen: View {
                     .background(GeometryReader { proxy in
                         Color.clear
                             .onAppear { panelFrame = proxy.frame(in: .global) }
-                            .onChange(of: proxy.frame(in: .global)) { _, new in panelFrame = new }
+                            // The global frame includes the zoom's own scale and offset. Taking it
+                            // while zoomed feeds the transform back into itself and the layout never
+                            // settles (closing with the keyboard up hung the main thread), so only
+                            // the untransformed frame counts.
+                            .onChange(of: proxy.frame(in: .global)) { _, new in
+                                if lifted || zoomSource == nil { panelFrame = new }
+                            }
                     })
                     .modifier(ZoomFromCard(source: zoomSource, target: panelFrame, isAtTarget: lifted))
                     .padding(.horizontal, 14)

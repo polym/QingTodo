@@ -86,6 +86,17 @@ final class CompletionFeedback {
         }
     }
 
+    /// Every check-in goes through here: light haptic, an undo toast, and the new total
+    /// read out by VoiceOver. Undo removes the check-in and its generated task.
+    func checkIn(_ goal: TaskItem, amount: Int, in context: ModelContext) {
+        guard let checkIn = withAnimation(.default, { try? TaskStore.checkIn(goal, amount: amount, in: context) }) else { return }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        show(
+            CheckInRules.toastMessage(goal: goal.title, amount: amount),
+            announcement: CheckInRules.announcement(amount: amount, total: goal.goalProgress.done)
+        ) { try? TaskStore.undoCheckIn(checkIn, in: context) }
+    }
+
     /// Deletes a check-in from the log together with its generated task (with undo).
     func undo(_ checkIn: GoalCheckIn, in context: ModelContext) {
         withAnimation { try? TaskStore.undoCheckIn(checkIn, in: context) }
@@ -130,10 +141,10 @@ final class CompletionFeedback {
     private static let undoDuration: TimeInterval =
         ProcessInfo.processInfo.arguments.contains("-uiTesting") ? 10 : UndoToast.duration
 
-    private func show(_ message: String, undo: @escaping () -> Void) {
+    private func show(_ message: String, announcement: String? = nil, undo: @escaping () -> Void) {
         pendingUndo = undo
         withAnimation { toast = UndoToast(message: message, now: .now, duration: Self.undoDuration) }
-        AccessibilityNotification.Announcement("\(message)，可撤销").post()
+        AccessibilityNotification.Announcement("\(announcement ?? message)，可撤销").post()
     }
 
     func dismissWhenExpired(_ shown: UndoToast) async {

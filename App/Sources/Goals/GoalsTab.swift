@@ -65,7 +65,7 @@ struct GoalsTab: View {
                 }
             }
             .sheet(item: $checkInGoal) { goal in
-                CheckInSheet(goal: goal)
+                CheckInSheet(goal: goal) { feedback.checkIn(goal, amount: $0, in: context) }
             }
             .navigationDestination(item: $detailGoal) { goal in
                 GoalDetailView(goal: goal) { feedback.delete(goal: $0, in: context) }
@@ -156,6 +156,7 @@ struct GoalRow: View {
 }
 
 struct GoalProgressBar: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let fraction: Double
     var height: CGFloat = 6
 
@@ -166,6 +167,7 @@ struct GoalProgressBar: View {
                 Capsule().fill(Color.accentColor)
                     .frame(width: proxy.size.width * fraction)
             }
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.5), value: fraction)
         }
         .frame(height: height)
         .accessibilityHidden(true)

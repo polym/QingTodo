@@ -119,7 +119,7 @@ struct GoalDetailView: View {
             .accessibilityIdentifier("saveTarget")
         }
         .sheet(isPresented: $isCheckInPresented) {
-            CheckInSheet(goal: goal)
+            CheckInSheet(goal: goal) { feedback.checkIn(goal, amount: $0, in: context) }
         }
         .modifier(UndoToastOverlay(feedback: feedback))
     }
@@ -197,9 +197,10 @@ struct CheckInLogRow: View {
 
 /// Half-height sheet: a large amount with -/+ steps, pre-filled with the last amount.
 struct CheckInSheet: View {
-    @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     let goal: TaskItem
+    /// Records the check-in on the presenting page, which shows the undo toast.
+    let onCheckIn: (Int) -> Void
 
     @State private var input = ""
 
@@ -226,7 +227,7 @@ struct CheckInSheet: View {
                     .foregroundStyle(Color.textSecondary)
                 Button {
                     guard let amount else { return }
-                    try? TaskStore.checkIn(goal, amount: amount, in: context)
+                    onCheckIn(amount)
                     dismiss()
                 } label: {
                     Text("打卡")

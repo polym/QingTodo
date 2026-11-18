@@ -53,7 +53,7 @@
 
 切片 32 到 39 是目标进度改版，视觉规范见 [DESIGN.md](_bmad-output/planning-artifacts/ux-designs/ux-QingTodo-goals-2026-11-18/DESIGN.md)，交互规范见 [EXPERIENCE.md](_bmad-output/planning-artifacts/ux-designs/ux-QingTodo-goals-2026-11-18/EXPERIENCE.md)，原型见 [mockups/goal-progress.html](_bmad-output/planning-artifacts/ux-designs/ux-QingTodo-goals-2026-11-18/mockups/goal-progress.html)。规范与原型冲突时以规范为准。切片按顺序依赖，32 先做。
 
-- [ ] 32 打卡反馈与撤销：所有打卡入口（列表、详情、`CheckInSheet`）改为经过页面的 `CompletionFeedback`；打卡 Toast「已打卡 读书 +5 · 撤销」，撤销同时删除生成任务；轻触感反馈；进度条约 500ms 动画，减弱动态效果下直接跳到新值；VoiceOver 播报「已打卡 5，共 50」；UI 测试覆盖列表打卡后撤销
+- [x] 32 打卡反馈与撤销：所有打卡入口（列表、详情、`CheckInSheet`）改为经过页面的 `CompletionFeedback`；打卡 Toast「已打卡 读书 +5 · 撤销」，撤销同时删除生成任务；轻触感反馈；进度条约 500ms 动画，减弱动态效果下直接跳到新值；VoiceOver 播报「已打卡 5，共 50」；UI 测试覆盖列表打卡后撤销
 - [ ] 33 一键打卡与数量面板：列表目标卡的「+N」按上次数量直接打卡（N 来自 `CheckInRules.defaultAmount`），按钮回弹和飘字；长按 0.4 秒和 VoiceOver 自定义操作「输入数量」打开数量面板；面板打开时不弹键盘，快捷 chip 1 / 5 / 10 / 20，预览「打卡后 45 → 50，还差 50」，按钮「打卡 +5」；轻点数字弹出键盘并切到 `.large`，按钮保持可见；Return 打卡、Esc 关闭；在 iPhone 14 上手动确认键盘场景
 - [ ] 34 计数型达成：`GoalRules.suggestsCompletion` 放开计数型（进行中且累计 ≥ 总数）；QingCore 新增「本次打卡是否跨过总数」判断 + 测试（撤销后再跨过要再触发，修改总数不触发）；已达成卡片样式和达成提示条（列表和详情）；超额显示「超出 N」；达成卡（模态、焦点到标题、escape 等于继续打卡、成功触感、彩纸 2 秒，减弱动态效果下不放彩纸、改为淡入），达成卡关闭后再显示打卡 Toast
 - [ ] 35 目标列表改版：目标卡样式（`goal-card`，继续用 `List`）；第三行「45 / 100」和「还差 55」；QingCore `GoalsSummary` + 测试（本周打卡次数按设置的一周起始日、完成环 = 已达成的进行中计数型 / 进行中）；目标概览卡与空状态（只剩概览卡，去掉 `ContentUnavailableView`）；FAB 改为导航栏右上「+」；已完成卡片显示完成日期、灰色进度条；辅助功能字号布局；补 `ColorContrastTests`（已完成进度条在轨道上 ≥ 3.0）

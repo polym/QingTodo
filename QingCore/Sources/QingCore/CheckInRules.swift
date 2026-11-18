@@ -53,6 +53,16 @@ public enum CheckInRules {
     public static func generatedTitle(goal: String, amount: Int) -> String {
         "\(goal) +\(amount)"
     }
+
+    /// Undo toast after a check-in, e.g. "已打卡 读书 +5".
+    public static func toastMessage(goal: String, amount: Int) -> String {
+        "已打卡 \(goal) +\(amount)"
+    }
+
+    /// VoiceOver announcement after a check-in, with the new total.
+    public static func announcement(amount: Int, total: Int) -> String {
+        "已打卡 \(amount)，共 \(total)"
+    }
 }
 
 extension CheckInRecord {

@@ -134,6 +134,21 @@ final class GoalsUITests: XCTestCase {
     }
 
     @MainActor
+    func testCheckInFromListShowsUndoToast() {
+        openGoals()
+        createCounterGoal("读书", target: "10")
+        checkIn("3", expectingDefault: "1")
+        waitForValue(goal("读书"), "已完成 3，目标 10")
+        XCTAssertTrue(app.staticTexts["已打卡 读书 +3"].waitForExistence(timeout: 2), "Check-in toast not shown")
+
+        // Undo takes the check-in back together with its generated task.
+        app.buttons["undo"].tap()
+        waitForValue(goal("读书"), "已完成 0，目标 10")
+        app.tabBars.buttons["任务"].tap()
+        XCTAssertFalse(app.buttons["completedHeader"].waitForExistence(timeout: 1))
+    }
+
+    @MainActor
     func testFinishingChecklistGoalAddsTaskAndUncheckingReopensIt() {
         openGoals()
         app.buttons["addGoal"].tap()

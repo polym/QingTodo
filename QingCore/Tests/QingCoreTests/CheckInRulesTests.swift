@@ -46,6 +46,11 @@ struct CheckInRulesTests {
         #expect(CheckInRules.generatedTitle(goal: "跑步", amount: 5) == "跑步 +5")
     }
 
+    @Test func checkInToastAndAnnouncement() {
+        #expect(CheckInRules.toastMessage(goal: "读书", amount: 5) == "已打卡 读书 +5")
+        #expect(CheckInRules.announcement(amount: 5, total: 50) == "已打卡 5，共 50")
+    }
+
     @Test func counterProgressSumsCheckIns() {
         let p = CheckInRules.progress([FakeCheckIn(60, at: 1), FakeCheckIn(60, at: 2)], target: 100)
         #expect(p == GoalProgress(done: 120, total: 100))

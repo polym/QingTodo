@@ -78,7 +78,8 @@ final class GoalsUITests: XCTestCase {
     }
 
     private func checkIn(_ amount: String, expectingDefault expected: String) {
-        app.buttons["checkInButton"].firstMatch.tap()
+        // A long press on "+N" opens the amount sheet; a tap would check in right away.
+        app.buttons["quickCheckIn"].firstMatch.press(forDuration: 0.8)
         let field = app.textFields["checkInAmountField"]
         XCTAssertTrue(field.waitForExistence(timeout: 2), "Check-in sheet did not open")
         XCTAssertEqual(field.value as? String, expected)
@@ -134,12 +135,36 @@ final class GoalsUITests: XCTestCase {
     }
 
     @MainActor
+    func testQuickCheckInUsesLastAmountAndSheetChipsSetIt() {
+        openGoals()
+        createCounterGoal("背单词", target: "100")
+        let quick = app.buttons["quickCheckIn"].firstMatch
+        XCTAssertEqual(quick.label, "打卡 1")
+        quick.tap()
+        waitForValue(goal("背单词"), "已完成 1，目标 100")
+        XCTAssertTrue(app.staticTexts["已打卡 背单词 +1"].waitForExistence(timeout: 2))
+
+        // The sheet opens without the keyboard; a chip sets the amount and the preview follows.
+        quick.press(forDuration: 0.8)
+        let chip = app.buttons["amountChip.20"]
+        XCTAssertTrue(chip.waitForExistence(timeout: 2), "Amount sheet did not open")
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "Keyboard should wait for a tap on the number")
+        chip.tap()
+        XCTAssertTrue(app.staticTexts["打卡后 1 → 21，还差 79"].exists)
+        app.buttons["confirmCheckIn"].tap()
+        waitForValue(goal("背单词"), "已完成 21，目标 100")
+
+        // The quick button now repeats the last amount.
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == 'quickCheckIn' AND label == '打卡 20'")).firstMatch.waitForExistence(timeout: 2))
+    }
+
+    @MainActor
     func testCheckInFromListShowsUndoToast() {
         openGoals()
         createCounterGoal("读书", target: "10")
-        checkIn("3", expectingDefault: "1")
-        waitForValue(goal("读书"), "已完成 3，目标 10")
-        XCTAssertTrue(app.staticTexts["已打卡 读书 +3"].waitForExistence(timeout: 2), "Check-in toast not shown")
+        app.buttons["quickCheckIn"].firstMatch.tap()
+        waitForValue(goal("读书"), "已完成 1，目标 10")
+        XCTAssertTrue(app.staticTexts["已打卡 读书 +1"].waitForExistence(timeout: 2), "Check-in toast not shown")
 
         // Undo takes the check-in back together with its generated task.
         app.buttons["undo"].tap()

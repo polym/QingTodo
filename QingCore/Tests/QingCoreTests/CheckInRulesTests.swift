@@ -51,6 +51,17 @@ struct CheckInRulesTests {
         #expect(CheckInRules.announcement(amount: 5, total: 50) == "已打卡 5，共 50")
     }
 
+    @Test func checkInPreviewShowsWhatIsLeftOrThatTheGoalIsReached() {
+        #expect(CheckInRules.preview(done: 45, amount: 5, target: 100) == "打卡后 45 → 50，还差 50")
+        #expect(CheckInRules.preview(done: 96, amount: 5, target: 100) == "打卡后 96 → 101，达成目标")
+        #expect(CheckInRules.preview(done: 100, amount: 5, target: 100) == "打卡后 100 → 105，达成目标")
+    }
+
+    @Test func checkInButtonTitleAndQuickAmounts() {
+        #expect(CheckInRules.buttonTitle(amount: 5) == "打卡 +5")
+        #expect(CheckInRules.quickAmounts == [1, 5, 10, 20])
+    }
+
     @Test func counterProgressSumsCheckIns() {
         let p = CheckInRules.progress([FakeCheckIn(60, at: 1), FakeCheckIn(60, at: 2)], target: 100)
         #expect(p == GoalProgress(done: 120, total: 100))

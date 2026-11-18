@@ -59,6 +59,20 @@ public enum CheckInRules {
         "已打卡 \(goal) +\(amount)"
     }
 
+    /// One-tap amounts in the check-in sheet.
+    public static let quickAmounts = [1, 5, 10, 20]
+
+    /// What a check-in would do, shown in the sheet before confirming.
+    public static func preview(done: Int, amount: Int, target: Int) -> String {
+        let after = done + amount
+        let result = after >= target ? "达成目标" : "还差 \(target - after)"
+        return "打卡后 \(done) → \(after)，\(result)"
+    }
+
+    public static func buttonTitle(amount: Int) -> String {
+        "打卡 +\(amount)"
+    }
+
     /// VoiceOver announcement after a check-in, with the new total.
     public static func announcement(amount: Int, total: Int) -> String {
         "已打卡 \(amount)，共 \(total)"

@@ -81,7 +81,12 @@ struct GoalsTab: View {
     }
 
     private func row(_ goal: TaskItem) -> some View {
-        GoalRow(goal: goal, onOpen: { detailGoal = goal }, onCheckIn: { checkInGoal = goal })
+        GoalRow(
+            goal: goal,
+            onOpen: { detailGoal = goal },
+            onQuickCheckIn: { feedback.checkIn(goal, amount: $0, in: context) },
+            onCheckIn: { checkInGoal = goal }
+        )
     }
 }
 
@@ -95,11 +100,14 @@ extension TaskItem {
     }
 }
 
-/// Two lines: the name with its action (check-in for counters, type icon for checklists),
-/// then a thin progress bar and its numbers. Tapping the row opens the goal.
+/// Two lines: the name with its action (quick check-in for counters, type icon for
+/// checklists), then a thin progress bar and its numbers. Tapping the row opens the goal.
 struct GoalRow: View {
     let goal: TaskItem
     let onOpen: () -> Void
+    /// Checks in the last amount right away.
+    let onQuickCheckIn: (Int) -> Void
+    /// Opens the amount sheet.
     let onCheckIn: () -> Void
 
     var body: some View {
@@ -136,22 +144,70 @@ struct GoalRow: View {
             .accessibilityIdentifier("goalRow")
 
             if goal.goalType == .counter && goal.isActiveOpen {
-                Button(action: onCheckIn) {
-                    Image(systemName: "plus")
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(Color.accentColor)
-                        .frame(width: 30, height: 30)
-                        .overlay(Circle().stroke(Color.accentColor, lineWidth: 1.8))
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
+                QuickCheckInButton(
+                    amount: CheckInRules.defaultAmount(goal.checkIns ?? []),
+                    onCheckIn: onQuickCheckIn,
+                    onLongPress: onCheckIn
+                )
                 .padding(.vertical, -6)
-                .accessibilityLabel("打卡")
-                .accessibilityIdentifier("checkInButton")
             }
         }
         .padding(.vertical, 6)
+    }
+}
+
+/// "+N": a tap checks in N (the last amount), a long press opens the amount sheet.
+/// VoiceOver gets the sheet as a custom action, since it cannot long press.
+struct QuickCheckInButton: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let amount: Int
+    let onCheckIn: (Int) -> Void
+    let onLongPress: () -> Void
+
+    @State private var taps = 0
+
+    var body: some View {
+        Text("+\(amount)")
+            .font(.subheadline.weight(.bold).monospacedDigit())
+            .foregroundStyle(Color.onBrand)
+            .padding(.horizontal, 12)
+            .frame(minWidth: 52, minHeight: 34)
+            .background(Color.accentColor, in: Capsule())
+            .shadow(color: Color.accentColor.opacity(0.35), radius: 5, y: 3)
+            .phaseAnimator([false, true], trigger: taps) { content, pressed in
+                content.scaleEffect(pressed && !reduceMotion ? 0.88 : 1)
+            } animation: { _ in .spring(response: 0.18, dampingFraction: 0.6) }
+            .overlay(alignment: .top) { floatingAmount }
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+            .onTapGesture {
+                taps += 1
+                onCheckIn(amount)
+            }
+            .onLongPressGesture(minimumDuration: 0.4, perform: onLongPress)
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel("打卡 \(amount)")
+            .accessibilityAction { onCheckIn(amount) }
+            .accessibilityAction(named: "输入数量", onLongPress)
+            .accessibilityIdentifier("quickCheckIn")
+    }
+
+    /// "+N" rising out of the button after each tap; skipped under Reduce Motion.
+    @ViewBuilder private var floatingAmount: some View {
+        if taps > 0 && !reduceMotion {
+            Text("+\(amount)")
+                .font(.subheadline.weight(.bold).monospacedDigit())
+                .foregroundStyle(Color.accentColor)
+                .keyframeAnimator(initialValue: 1.0, trigger: taps) { content, progress in
+                    content.offset(y: -34 * progress).opacity(1 - progress)
+                } keyframes: { _ in
+                    MoveKeyframe(0)
+                    LinearKeyframe(1, duration: 0.9)
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
     }
 }
 

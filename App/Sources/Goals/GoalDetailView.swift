@@ -195,7 +195,9 @@ struct CheckInLogRow: View {
     }
 }
 
-/// Half-height sheet: a large amount with -/+ steps, pre-filled with the last amount.
+/// Half-height sheet: a large amount with -/+ steps and quick amounts, pre-filled with the
+/// last amount. The keyboard only comes up when the number is tapped; the sheet then grows
+/// to full height so the check-in button stays above it.
 struct CheckInSheet: View {
     @Environment(\.dismiss) private var dismiss
     let goal: TaskItem
@@ -203,34 +205,42 @@ struct CheckInSheet: View {
     let onCheckIn: (Int) -> Void
 
     @State private var input = ""
+    @State private var detent: PresentationDetent = .medium
+    @FocusState private var amountFocused: Bool
+    /// Return can reach both the field's submit and the default button; check in once.
+    @State private var didConfirm = false
 
     private var amount: Int? { CheckInRules.amount(from: input) }
 
     var body: some View {
         let done = goal.goalProgress.done
         NavigationStack {
-            VStack(spacing: 18) {
+            VStack(spacing: 16) {
                 HStack(spacing: 24) {
                     stepButton("minus", label: "减少") { step(-1) }
                         .disabled((amount ?? 1) <= 1)
                     TextField("", text: $input)
                         .keyboardType(.numberPad)
+                        .focused($amountFocused)
                         .multilineTextAlignment(.center)
                         .font(.system(size: 44, weight: .semibold).monospacedDigit())
                         .frame(width: 120)
+                        .onSubmit(confirm)
                         .accessibilityLabel("数量")
                         .accessibilityIdentifier("checkInAmountField")
                     stepButton("plus", label: "增加") { step(1) }
                 }
-                Text(amount.map { "打卡后 \(done) → \(done + $0) / \(goal.goalTarget ?? 0)" } ?? "请输入正整数")
+                HStack(spacing: 8) {
+                    ForEach(CheckInRules.quickAmounts, id: \.self) { value in
+                        Chip(title: "\(value)", isSelected: amount == value) { input = "\(value)" }
+                            .accessibilityIdentifier("amountChip.\(value)")
+                    }
+                }
+                Text(amount.map { CheckInRules.preview(done: done, amount: $0, target: goal.goalTarget ?? 0) } ?? "请输入正整数")
                     .font(.footnote)
                     .foregroundStyle(Color.textSecondary)
-                Button {
-                    guard let amount else { return }
-                    onCheckIn(amount)
-                    dismiss()
-                } label: {
-                    Text("打卡")
+                Button(action: confirm) {
+                    Text(amount.map { CheckInRules.buttonTitle(amount: $0) } ?? "打卡")
                         .font(.headline)
                         .foregroundStyle(Color.onBrand)
                         .frame(maxWidth: .infinity, minHeight: 48)
@@ -238,6 +248,7 @@ struct CheckInSheet: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(amount == nil)
+                .keyboardShortcut(.defaultAction)
                 .accessibilityIdentifier("confirmCheckIn")
                 Spacer(minLength: 0)
             }
@@ -247,11 +258,22 @@ struct CheckInSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("取消") { dismiss() }
+                        .keyboardShortcut(.cancelAction)
                 }
             }
         }
-        .presentationDetents([.medium])
+        .presentationDetents([.medium, .large], selection: $detent)
+        .onChange(of: amountFocused) { _, focused in
+            if focused { withAnimation { detent = .large } }
+        }
         .onAppear { input = "\(CheckInRules.defaultAmount(goal.checkIns ?? []))" }
+    }
+
+    private func confirm() {
+        guard let amount, !didConfirm else { return }
+        didConfirm = true
+        onCheckIn(amount)
+        dismiss()
     }
 
     private func step(_ delta: Int) {

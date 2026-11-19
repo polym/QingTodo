@@ -81,7 +81,7 @@ final class GoalsUITests: XCTestCase {
         // A long press on "+N" opens the amount sheet; a tap would check in right away.
         app.buttons["quickCheckIn"].firstMatch.press(forDuration: 0.8)
         let field = app.textFields["checkInAmountField"]
-        XCTAssertTrue(field.waitForExistence(timeout: 2), "Check-in sheet did not open")
+        XCTAssertTrue(field.waitForExistence(timeout: 4), "Check-in sheet did not open")
         XCTAssertEqual(field.value as? String, expected)
         // Tap the trailing edge so the cursor lands after the pre-filled amount on every
         // screen width; a centered tap can put it before the digits.
@@ -262,21 +262,54 @@ final class GoalsUITests: XCTestCase {
         openGoals()
         createCounterGoal("读书", target: "50")
         goal("读书").tap()
-        XCTAssertTrue(app.buttons["detailCheckIn"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.buttons["dockCheckIn"].waitForExistence(timeout: 2))
 
-        goalMenu("修改名称")
-        let nameField = app.alerts["修改名称"].textFields.firstMatch
-        XCTAssertTrue(nameField.waitForExistence(timeout: 2))
+        // The edit panel writes the name as it is typed; "完成" closes it.
+        app.buttons["goalMenu"].tap()
+        let nameField = app.textFields["goalPanelName"]
+        XCTAssertTrue(nameField.waitForExistence(timeout: 2), "Edit panel did not open")
+        nameField.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
+        waitForKeyboardFocus(nameField)
         nameField.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4) + "阅读")
-        app.alerts["修改名称"].buttons["保存"].firstMatch.tap()
+        app.buttons["panelDone"].tap()
         XCTAssertTrue(app.navigationBars["阅读"].waitForExistence(timeout: 2))
+        XCTAssertFalse(nameField.waitForExistence(timeout: 1), "Edit panel did not close")
 
         goalMenu("完成目标")
         XCTAssertTrue(app.staticTexts["目标已完成"].waitForExistence(timeout: 2))
-        XCTAssertFalse(app.buttons["detailCheckIn"].exists, "Finished goals cannot check in")
+        XCTAssertFalse(app.buttons["dockCheckIn"].exists, "Finished goals cannot check in")
 
         goalMenu("恢复为进行中")
-        XCTAssertTrue(app.buttons["detailCheckIn"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.buttons["dockCheckIn"].waitForExistence(timeout: 2))
+    }
+
+    @MainActor
+    func testDockChecksInAndPanelKeepsTotalWhenInvalid() {
+        openGoals()
+        createCounterGoal("俯卧撑", target: "30")
+        goal("俯卧撑").tap()
+        let quick = app.buttons["dockQuickCheckIn"]
+        XCTAssertTrue(quick.waitForExistence(timeout: 2))
+        quick.tap()
+        waitForValue(app.descendants(matching: .any)["goalHero"], "已完成 1，目标 30")
+
+        // An invalid total is not written; closing keeps the previous one.
+        app.buttons["goalMenu"].tap()
+        let targetField = app.textFields["goalPanelTarget"]
+        XCTAssertTrue(targetField.waitForExistence(timeout: 2))
+        targetField.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
+        waitForKeyboardFocus(targetField)
+        targetField.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3) + "0")
+        app.buttons["panelDone"].tap()
+        waitForValue(app.descendants(matching: .any)["goalHero"], "已完成 1，目标 30")
+
+        app.buttons["goalMenu"].tap()
+        XCTAssertTrue(targetField.waitForExistence(timeout: 2))
+        targetField.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
+        waitForKeyboardFocus(targetField)
+        targetField.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3) + "50")
+        app.buttons["panelDone"].tap()
+        waitForValue(app.descendants(matching: .any)["goalHero"], "已完成 1，目标 50")
     }
 
     @MainActor

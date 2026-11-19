@@ -3,7 +3,8 @@ import SwiftData
 import SwiftUI
 
 /// Goal detail: a large progress block, then the check-in log (counter goals) or the
-/// checklist items (checklist goals).
+/// checklist items (checklist goals). Open counter goals check in from a bar at the bottom;
+/// "···" opens the edit panel.
 struct GoalDetailView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
@@ -13,10 +14,7 @@ struct GoalDetailView: View {
 
     @State private var feedback = CompletionFeedback()
     @State private var isCheckInPresented = false
-    @State private var isEditingTarget = false
-    @State private var targetInput = ""
-    @State private var isRenaming = false
-    @State private var nameInput = ""
+    @State private var isEditing = false
     @FocusState private var itemFocus: UUID?
 
     var body: some View {
@@ -41,21 +39,6 @@ struct GoalDetailView: View {
                         }
                     }
                 }
-                if goal.isActiveOpen {
-                    Section {
-                        Button { isCheckInPresented = true } label: {
-                            Text("打卡")
-                                .font(.headline)
-                                .foregroundStyle(Color.onBrand)
-                                .frame(maxWidth: .infinity, minHeight: 44)
-                                .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 12))
-                        }
-                        .buttonStyle(.plain)
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
-                        .accessibilityIdentifier("detailCheckIn")
-                    }
-                }
                 let log = CheckInRules.log(goal.checkIns ?? [])
                 if !log.isEmpty {
                     Section("记录") {
@@ -75,55 +58,40 @@ struct GoalDetailView: View {
         .pageBackground()
         .navigationTitle(goal.title)
         .navigationBarTitleDisplayMode(.inline)
+        .safeAreaInset(edge: .bottom) {
+            if goal.goalType == .counter && goal.isActiveOpen {
+                CheckInDock(amount: CheckInRules.defaultAmount(goal.checkIns ?? [])) {
+                    feedback.checkIn(goal, amount: $0, in: context)
+                } onOpenSheet: {
+                    isCheckInPresented = true
+                }
+            }
+        }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Button("修改名称", systemImage: "pencil") {
-                        nameInput = goal.title
-                        isRenaming = true
-                    }
-                    if goal.goalType == .counter {
-                        Button("修改总数", systemImage: "number") {
-                            targetInput = "\(goal.goalTarget ?? 0)"
-                            isEditingTarget = true
-                        }
-                    }
-                    if goal.status == .completed {
-                        Button("恢复为进行中", systemImage: "arrow.uturn.backward") {
-                            feedback.reopen(goal, in: context)
-                        }
-                    } else {
-                        Button("完成目标", systemImage: "checkmark.circle") {
-                            feedback.complete(goal: goal, in: context)
-                        }
-                    }
-                    Button("删除目标", systemImage: "trash", role: .destructive) {
-                        dismiss()
-                        onDelete(goal)
-                    }
+                Button {
+                    // The panel fades in by itself; skip the cover's slide-up.
+                    var transaction = Transaction()
+                    transaction.disablesAnimations = true
+                    withTransaction(transaction) { isEditing = true }
                 } label: {
                     Image(systemName: "ellipsis.circle")
                 }
-                .accessibilityLabel("更多操作")
+                .accessibilityLabel("编辑目标")
                 .accessibilityIdentifier("goalMenu")
             }
         }
-        .alert("修改名称", isPresented: $isRenaming) {
-            TextField("目标名称", text: $nameInput)
-                .accessibilityIdentifier("editNameField")
-            Button("取消", role: .cancel) {}
-            Button("保存") { TaskStore.renameGoal(goal, to: nameInput) }
-                .accessibilityIdentifier("saveName")
-        }
-        .alert("修改总数", isPresented: $isEditingTarget) {
-            TextField("正整数", text: $targetInput)
-                .keyboardType(.numberPad)
-                .accessibilityIdentifier("editTargetField")
-            Button("取消", role: .cancel) {}
-            Button("保存") {
-                if let target = GoalRules.target(from: targetInput) { goal.goalTarget = target }
+        .fullScreenCover(isPresented: $isEditing) {
+            GoalEditPanel(goal: goal) { action in
+                switch action {
+                case .complete: feedback.complete(goal: goal, in: context)
+                case .reopen: feedback.reopen(goal, in: context)
+                case .delete:
+                    dismiss()
+                    onDelete(goal)
+                }
             }
-            .accessibilityIdentifier("saveTarget")
+            .presentationBackground(.clear)
         }
         .sheet(isPresented: $isCheckInPresented) {
             CheckInSheet(goal: goal) { feedback.checkIn(goal, amount: $0, in: context) }
@@ -268,25 +236,31 @@ private struct Confetti: View {
     }
 }
 
-/// Big numbers, a thick bar, the percentage and the goal type.
+/// Big numbers and what is left, a thick bar, the percentage and the start (or finish) date.
 struct GoalHero: View {
     let goal: TaskItem
     let progress: GoalProgress
 
     var body: some View {
+        let finished = goal.status == .completed
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text("\(progress.done)")
-                    .font(.largeTitle.bold().monospacedDigit())
-                Text("/ \(progress.total)")
-                    .font(.title3.monospacedDigit())
-                    .foregroundStyle(Color.textSecondary)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("\(progress.done)")
+                        .font(.largeTitle.bold().monospacedDigit())
+                    Text("/ \(progress.total)")
+                        .font(.title3.monospacedDigit())
+                        .foregroundStyle(Color.textSecondary)
+                }
+                Text(progress.statusText)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.brand)
             }
-            GoalProgressBar(fraction: progress.fraction, height: 10)
+            GoalProgressBar(fraction: progress.fraction, height: 12, fill: finished ? .textDone : .brand)
             HStack {
                 Text("\(Int((progress.fraction * 100).rounded()))%")
                 Spacer()
-                Text(goal.goalType == .checklist ? "清单型" : "计数型")
+                Text(dateText)
             }
             .font(.caption)
             .foregroundStyle(Color.textSecondary)
@@ -294,8 +268,207 @@ struct GoalHero: View {
         .padding(.vertical, 6)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("进度")
-        .accessibilityValue(progress.accessibilityText)
+        .accessibilityValue("\(progress.accessibilityText)，\(progress.statusText)，\(dateText)")
         .accessibilityIdentifier("goalHero")
+    }
+
+    private var dateText: String {
+        if goal.status == .completed, let completedAt = goal.completedAt {
+            return "\(completedAt.formatted(.dateTime.month().day()))完成"
+        }
+        return "\(goal.createdAt.formatted(.dateTime.month().day()))开始"
+    }
+}
+
+/// Bottom bar of an open counter goal: "+N" checks in the last amount, "打卡…" opens the sheet.
+private struct CheckInDock: View {
+    let amount: Int
+    let onCheckIn: (Int) -> Void
+    let onOpenSheet: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Button { onCheckIn(amount) } label: {
+                Text("+\(amount)")
+                    .font(.headline.monospacedDigit())
+                    .foregroundStyle(Color.brand)
+                    .frame(minWidth: 56, minHeight: 48)
+                    .padding(.horizontal, 4)
+                    .background(Color.card, in: RoundedRectangle(cornerRadius: 12))
+                    .shadow(color: .black.opacity(0.08), radius: 7, y: 4)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("打卡 \(amount)")
+            .accessibilityIdentifier("dockQuickCheckIn")
+            Button(action: onOpenSheet) {
+                Text("打卡…")
+                    .font(.headline)
+                    .foregroundStyle(Color.onBrand)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .background(Color.brand, in: RoundedRectangle(cornerRadius: 12))
+                    .shadow(color: Color.brand.opacity(0.35), radius: 10, y: 8)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("输入数量打卡")
+            .accessibilityIdentifier("dockCheckIn")
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+    }
+}
+
+/// The goal's edit panel, styled like the task edit panel: name and (for counters) total,
+/// written as they change; the type is read-only. Closing with a blank name or an invalid
+/// total puts back the value the panel opened with (digits deleted on the way may have
+/// written a shorter total meanwhile). Closes with "完成", a tap on the backdrop, a swipe down
+/// on the header, Esc or the VoiceOver escape gesture.
+private struct GoalEditPanel: View {
+    enum Action { case complete, reopen, delete }
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
+    let goal: TaskItem
+    let onAction: (Action) -> Void
+
+    @State private var name = ""
+    @State private var target = ""
+    @State private var originalName = ""
+    @State private var originalTarget: Int?
+    @State private var isShown = false
+    @AccessibilityFocusState private var titleFocused: Bool
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
+        ZStack(alignment: .top) {
+            backdrop
+            VStack(alignment: .leading, spacing: 10) {
+                header
+                field("名称") {
+                    TextField("目标名称", text: $name)
+                        .accessibilityIdentifier("goalPanelName")
+                }
+                if goal.goalType == .counter {
+                    field("总数") {
+                        TextField("正整数", text: $target)
+                            .keyboardType(.numberPad)
+                            .accessibilityIdentifier("goalPanelTarget")
+                    }
+                }
+                Text("类型：\(goal.goalType == .checklist ? "完成检查项" : "累计数量")（创建后不能修改）")
+                    .font(.caption)
+                    .foregroundStyle(Color.textSecondary)
+                VStack(spacing: 0) {
+                    Divider()
+                    if goal.status == .completed {
+                        menuButton("恢复为进行中") { close(then: .reopen) }
+                    } else {
+                        menuButton("完成目标") { close(then: .complete) }
+                    }
+                    Divider()
+                    menuButton("删除目标", role: .destructive) { close(then: .delete) }
+                }
+            }
+            .padding(18)
+            .background(Color.card, in: shape)
+            .overlay {
+                if contrast == .increased { shape.strokeBorder(Color.textSecondary, lineWidth: 1) }
+            }
+            .shadow(color: .black.opacity(0.25), radius: 30, y: 24)
+            .padding(.horizontal, 14)
+            .padding(.top, 80)
+            .scaleEffect(isShown || reduceMotion ? 1 : 0.94)
+            .opacity(isShown ? 1 : 0)
+            .accessibilityElement(children: .contain)
+            .accessibilityAddTraits(.isModal)
+            .accessibilityAction(.escape) { close() }
+            .accessibilityIdentifier("editPanel")
+        }
+        .onChange(of: name) { _, new in _ = TaskStore.renameGoal(goal, to: new) }
+        .onChange(of: target) { _, new in
+            if let value = GoalRules.target(from: new) { goal.goalTarget = value }
+        }
+        .onAppear {
+            name = goal.title
+            originalName = goal.title
+            originalTarget = goal.goalTarget
+            target = "\(goal.goalTarget ?? 0)"
+            withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.3, dampingFraction: 0.85)) { isShown = true }
+            titleFocused = true
+        }
+    }
+
+    private var header: some View {
+        HStack {
+            Text("编辑目标")
+                .font(.title3.bold())
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityFocused($titleFocused)
+            Spacer()
+            Button("完成") { close() }
+                .font(.body.weight(.semibold))
+                .frame(minWidth: 44, minHeight: 44)
+                .keyboardShortcut(.cancelAction)
+                .accessibilityIdentifier("panelDone")
+        }
+        .contentShape(Rectangle())
+        .gesture(DragGesture(minimumDistance: 20).onEnded { value in
+            if value.translation.height > 60 { close() }
+        })
+        .accessibilityAction(named: "收起") { close() }
+    }
+
+    private var backdrop: some View {
+        ZStack {
+            if reduceTransparency {
+                Color.scrim.opacity(0.6)
+            } else {
+                Rectangle().fill(.ultraThinMaterial)
+                Color.scrim.opacity(0.25)
+            }
+        }
+        .ignoresSafeArea()
+        .opacity(isShown ? 1 : 0)
+        .contentShape(Rectangle())
+        .onTapGesture { close() }
+        .accessibilityHidden(true)
+    }
+
+    private func field(_ label: String, @ViewBuilder content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label)
+                .font(.caption)
+                .foregroundStyle(Color.textSecondary)
+            content()
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.surfaceNote, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private func menuButton(_ title: String, role: ButtonRole? = nil, action: @escaping () -> Void) -> some View {
+        Button(role: role, action: action) {
+            Text(title)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .foregroundStyle(role == .destructive ? Color.priority(.high) : .primary)
+    }
+
+    /// Fades the panel out, then dismisses the cover without its slide and runs the action.
+    private func close(then action: Action? = nil) {
+        if GoalRules.name(from: name) == nil { goal.title = originalName }
+        if goal.goalType == .counter, GoalRules.target(from: target) == nil { goal.goalTarget = originalTarget }
+        withAnimation(.easeOut(duration: 0.2)) { isShown = false }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(200))
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) { dismiss() }
+            if let action { onAction(action) }
+        }
     }
 }
 

@@ -228,6 +228,28 @@ final class GoalsUITests: XCTestCase {
     }
 
     @MainActor
+    func testDetailShowsPaceWeekChartAndLogByDay() {
+        openGoals()
+        createCounterGoal("跳绳", target: "100", unit: "个")
+        let quick = app.buttons["quickCheckIn"].firstMatch
+        quick.tap()
+        waitForValue(goal("跳绳"), "已完成 1 个，目标 100 个")
+        quick.tap()
+        waitForValue(goal("跳绳"), "已完成 2 个，目标 100 个")
+
+        goal("跳绳").tap()
+        let chart = app.descendants(matching: .any)["weekChart"]
+        XCTAssertTrue(chart.waitForExistence(timeout: 2), "Week chart not shown")
+        XCTAssertTrue((chart.value as? String ?? "").hasPrefix("共 2 个"), "Chart total: \(chart.value ?? "nil")")
+        // One day of history: the average only, no projected date yet.
+        XCTAssertEqual(app.descendants(matching: .any)["paceTile"].label, "日均 2.0 个")
+        let header = app.descendants(matching: .any)["checkInDayHeader"]
+        XCTAssertTrue(header.exists)
+        XCTAssertTrue(header.label.contains("今天") && header.label.contains("+2 个"), "Day header: \(header.label)")
+        XCTAssertEqual(app.cells.containing(.any, identifier: "checkInLogRow").count, 2)
+    }
+
+    @MainActor
     func testCheckInFromListShowsUndoToast() {
         openGoals()
         createCounterGoal("读书", target: "10")

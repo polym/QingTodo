@@ -11,6 +11,12 @@ struct ColorContrastTests {
         #expect(ColorContrast.ratio(D.textDone, D.brandTint) >= ColorContrast.graphicAA)
     }
 
+    /// Goal detail: the 7-day chart's bars on the card (graphic AA).
+    @Test func weekChartBarsStandOutOnTheCard() {
+        #expect(ColorContrast.ratio(L.brandCheck, L.card) >= ColorContrast.graphicAA)
+        #expect(ColorContrast.ratio(D.brandCheck, D.card) >= ColorContrast.graphicAA)
+    }
+
     @Test func knownRatios() {
         #expect(abs(ColorContrast.ratio(0x000000, 0xFFFFFF) - 21) < 0.01)
         #expect(ColorContrast.ratio(0x777777, 0x777777) == 1)

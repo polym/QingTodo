@@ -22,6 +22,15 @@ struct GoalDetailView: View {
         List {
             Section {
                 GoalHero(goal: goal, progress: progress)
+                if goal.goalType == .counter,
+                   let pace = CheckInRules.pace(goal.checkIns ?? [], target: progress.total, isOpen: goal.isActiveOpen, now: .now) {
+                    PaceTiles(pace: pace, unit: goal.goalUnit)
+                }
+            }
+            if goal.goalType == .counter, !(goal.checkIns ?? []).filter({ $0.deletedAt == nil }).isEmpty {
+                Section {
+                    WeekChart(days: CheckInRules.dailyTotals(goal.checkIns ?? [], now: .now), unit: goal.goalUnit)
+                }
             }
             if goal.goalType == .checklist {
                 if GoalRules.suggestsCompletion(goal, progress: progress) {
@@ -39,10 +48,9 @@ struct GoalDetailView: View {
                         }
                     }
                 }
-                let log = CheckInRules.log(goal.checkIns ?? [])
-                if !log.isEmpty {
-                    Section("记录") {
-                        ForEach(log, id: \.record.id) { entry in
+                ForEach(CheckInRules.logByDay(goal.checkIns ?? []), id: \.day) { group in
+                    Section {
+                        ForEach(group.entries, id: \.record.id) { entry in
                             CheckInLogRow(entry: entry)
                                 .swipeActions(edge: .trailing) {
                                     Button("删除", systemImage: "trash", role: .destructive) {
@@ -50,6 +58,15 @@ struct GoalDetailView: View {
                                     }
                                 }
                         }
+                    } header: {
+                        HStack {
+                            Text(Calendar.current.isDateInToday(group.day) ? "今天" : CalendarFormat.dayTitle(group.day))
+                            Spacer()
+                            Text("+\(CheckInRules.quantity(group.total, unit: goal.goalUnit))")
+                                .monospacedDigit()
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("checkInDayHeader")
                     }
                 }
             }
@@ -274,9 +291,9 @@ struct GoalHero: View {
 
     private var dateText: String {
         if goal.status == .completed, let completedAt = goal.completedAt {
-            return "\(completedAt.formatted(.dateTime.month().day()))完成"
+            return "\(CalendarFormat.shortDate(completedAt))完成"
         }
-        return "\(goal.createdAt.formatted(.dateTime.month().day()))开始"
+        return "\(CalendarFormat.shortDate(goal.createdAt))开始"
     }
 }
 
@@ -485,6 +502,100 @@ private struct GoalEditPanel: View {
     }
 }
 
+/// Daily average and, with enough history, when the goal would be reached at that rate.
+private struct PaceTiles: View {
+    let pace: CheckInPace
+    let unit: String?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 8))
+        let projection = pace.projectedDate.map { "\(CalendarFormat.shortDate($0))达成" }
+        layout {
+            tile(caption: "日均", value: pace.averageText(unit: unit).replacingOccurrences(of: "日均 ", with: ""))
+            if let projection {
+                tile(caption: "按这个速度", value: projection)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([pace.averageText(unit: unit), projection.map { "按这个速度 \($0)" }].compactMap { $0 }.joined(separator: "，"))
+        .accessibilityIdentifier("paceTile")
+    }
+
+    private func tile(caption: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(caption)
+                .font(.caption)
+                .foregroundStyle(Color.textSecondary)
+            Text(value)
+                .font(.headline.monospacedDigit())
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 9)
+        .background(Color.surfaceNote, in: RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+/// The last seven days as bars scaled to the busiest day; empty days are a thin line.
+private struct WeekChart: View {
+    let days: [DayTotal]
+    let unit: String?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        let peak = max(days.map(\.total).max() ?? 0, 1)
+        let sum = days.reduce(0) { $0 + $1.total }
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("最近 7 天").font(.subheadline.weight(.semibold))
+                Spacer()
+                Text("共 \(CheckInRules.quantity(sum, unit: unit))")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.textSecondary)
+            }
+            HStack(alignment: .bottom, spacing: 8) {
+                ForEach(days, id: \.day) { day in
+                    let isToday = Calendar.current.isDateInToday(day.day)
+                    VStack(spacing: 4) {
+                        RoundedRectangle(cornerRadius: day.total > 0 ? 5 : 1.5)
+                            .fill(day.total == 0 ? Color.surfaceChip : (isToday ? Color.brand : Color.brandCheck))
+                            .frame(height: day.total > 0 ? max(64 * CGFloat(day.total) / CGFloat(peak), 4) : 3)
+                        Text(label(day.day, isToday: isToday))
+                            .font(.caption2)
+                            .foregroundStyle(Color.textSecondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .frame(height: 84, alignment: .bottom)
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("最近 7 天")
+        .accessibilityValue(spokenValue(sum: sum))
+        .accessibilityIdentifier("weekChart")
+    }
+
+    /// "今天" for today, otherwise the weekday ("四"; the same short form at accessibility sizes).
+    private func label(_ day: Date, isToday: Bool) -> String {
+        if isToday && !dynamicTypeSize.isAccessibilitySize { return "今天" }
+        return day.formatted(.dateTime.weekday(.narrow).locale(CalendarFormat.locale))
+    }
+
+    private func spokenValue(sum: Int) -> String {
+        let parts = days.map { day in
+            let name = Calendar.current.isDateInToday(day.day) ? "今天" : day.day.formatted(.dateTime.weekday(.wide).locale(CalendarFormat.locale))
+            return "\(name) \(day.total)"
+        }
+        return (["共 \(CheckInRules.quantity(sum, unit: unit))"] + parts).joined(separator: "，")
+    }
+}
+
 struct CheckInLogRow: View {
     let entry: CheckInLogEntry<GoalCheckIn>
 
@@ -497,7 +608,7 @@ struct CheckInLogRow: View {
             Text("\(entry.before) → \(entry.after)")
                 .monospacedDigit()
             Spacer()
-            Text(entry.record.createdAt, format: .dateTime.month().day().hour().minute())
+            Text(entry.record.createdAt, format: .dateTime.hour().minute())
                 .font(.caption)
                 .foregroundStyle(Color.textSecondary)
         }

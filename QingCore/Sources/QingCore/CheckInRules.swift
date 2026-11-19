@@ -16,6 +16,32 @@ public struct CheckInLogEntry<C: CheckInRecord> {
     public var after: Int { before + record.amount }
 }
 
+/// One calendar day's check-in total.
+public struct DayTotal: Equatable, Sendable {
+    public let day: Date
+    public let total: Int
+}
+
+/// A day of the check-in log: its total and its entries, newest first.
+public struct DayLog<C: CheckInRecord> {
+    public let day: Date
+    public let total: Int
+    public let entries: [CheckInLogEntry<C>]
+}
+
+/// How fast a counter goal moves: the daily average since the first check-in, and when the
+/// goal would be reached at that rate (only when there is enough history to say).
+public struct CheckInPace: Equatable, Sendable {
+    /// Rounded to one decimal.
+    public let dailyAverage: Double
+    public let projectedDate: Date?
+
+    public func averageText(unit: String?) -> String {
+        let value = String(format: "%.1f", dailyAverage)
+        return "日均 " + (unit.map { "\(value) \($0)" } ?? value)
+    }
+}
+
 public enum CheckInRules {
     public static func visible<C: CheckInRecord>(_ checkIns: some Sequence<C>) -> [C] {
         checkIns.filter { $0.deletedAt == nil }.sorted { $0.createdAt < $1.createdAt }
@@ -38,6 +64,53 @@ public enum CheckInRules {
             running += checkIn.amount
         }
         return entries.reversed()
+    }
+
+    /// The last `days` calendar days ending today, oldest first, with each day's total.
+    public static func dailyTotals(
+        _ checkIns: some Sequence<some CheckInRecord>, days: Int = 7, now: Date, calendar: Calendar = .current
+    ) -> [DayTotal] {
+        let today = calendar.startOfDay(for: now)
+        var totals: [Date: Int] = [:]
+        for checkIn in checkIns where checkIn.deletedAt == nil {
+            totals[calendar.startOfDay(for: checkIn.createdAt), default: 0] += checkIn.amount
+        }
+        return (0..<days).reversed().compactMap { offset in
+            calendar.date(byAdding: .day, value: -offset, to: today).map { DayTotal(day: $0, total: totals[$0] ?? 0) }
+        }
+    }
+
+    /// The log grouped by calendar day, newest day first.
+    public static func logByDay<C: CheckInRecord>(_ checkIns: some Sequence<C>, calendar: Calendar = .current) -> [DayLog<C>] {
+        var groups: [DayLog<C>] = []
+        for entry in log(checkIns) {
+            let day = calendar.startOfDay(for: entry.record.createdAt)
+            if let last = groups.last, last.day == day {
+                groups[groups.count - 1] = DayLog(day: day, total: last.total + entry.amount, entries: last.entries + [entry])
+            } else {
+                groups.append(DayLog(day: day, total: entry.amount, entries: [entry]))
+            }
+        }
+        return groups
+    }
+
+    /// Nil without check-ins. The projection needs check-ins on at least three days and an
+    /// open goal still short of its target.
+    public static func pace(
+        _ checkIns: some Sequence<some CheckInRecord>, target: Int, isOpen: Bool, now: Date, calendar: Calendar = .current
+    ) -> CheckInPace? {
+        let live = visible(checkIns)
+        guard let first = live.first else { return nil }
+        let total = live.reduce(0) { $0 + $1.amount }
+        let days = daysTaken(from: first.createdAt, to: now, calendar: calendar)
+        let average = Double(total) / Double(days)
+        let activeDays = Set(live.map { calendar.startOfDay(for: $0.createdAt) }).count
+        var projected: Date?
+        if isOpen, activeDays >= 3, total < target, average > 0 {
+            let more = Int((Double(target - total) / average).rounded(.up))
+            projected = calendar.date(byAdding: .day, value: more, to: calendar.startOfDay(for: now))
+        }
+        return CheckInPace(dailyAverage: (average * 10).rounded() / 10, projectedDate: projected)
     }
 
     /// Pre-filled amount in the check-in sheet: the latest check-in's, or 1.

@@ -233,7 +233,7 @@ struct GoalRow: View {
     /// "还差 55", "已达成", "超出 1", or the finish date of a completed goal.
     private func statusText(_ progress: GoalProgress) -> String {
         if finished, let completedAt = goal.completedAt {
-            return "\(completedAt.formatted(.dateTime.month().day()))完成"
+            return "\(CalendarFormat.shortDate(completedAt))完成"
         }
         return progress.statusText
     }

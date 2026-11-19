@@ -95,7 +95,7 @@ struct OverviewCardTests {
         #expect(card.title == "本周")
         #expect(card.headline == "打卡 3 次")
         #expect(card.detail == "4 个目标进行中 · 1 个已达成")
-        #expect(card.ring == OverviewCard.Ring(done: 1, total: 4))
+        #expect(card.ring == nil)
         #expect(card.spoken == "本周，打卡 3 次，4 个目标进行中，1 个已达成")
 
         // Week starts Sunday: Sun 11-15 only.
@@ -107,7 +107,7 @@ struct OverviewCardTests {
     @Test func goalsCardWithoutCheckInsOrGoals() {
         let quiet = OverviewCard.goals(openCount: 2, reachedCount: 0, hasGoals: true, checkInDates: [], now: now, firstWeekday: 2, calendar: calendar)
         #expect(quiet.headline == "本周还没打卡")
-        #expect(quiet.ring == OverviewCard.Ring(done: 0, total: 2))
+        #expect(quiet.ring == nil)
 
         let empty = OverviewCard.goals(openCount: 0, reachedCount: 0, hasGoals: false, checkInDates: [], now: now, firstWeekday: 2, calendar: calendar)
         #expect(empty.headline == "还没有目标")

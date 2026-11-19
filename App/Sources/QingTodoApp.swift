@@ -11,7 +11,7 @@ struct QingTodoApp: App {
             let inMemory = ProcessInfo.processInfo.arguments.contains("-uiTesting")
             if inMemory {
                 // Collapse state kept in UserDefaults would leak between UI tests.
-                for key in ["taskCenterCompletedCollapsed", "goalsCompletedCollapsed"] {
+                for key in ["taskCenterCompletedCollapsed"] {
                     UserDefaults.standard.removeObject(forKey: key)
                 }
             }

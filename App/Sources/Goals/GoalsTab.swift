@@ -2,16 +2,23 @@ import QingCore
 import SwiftData
 import SwiftUI
 
-/// The Goals tab: the week's overview card, goals in progress, then a collapsible group of
-/// finished goals (goal-progress EXPERIENCE.md).
+/// The two pages of the Goals tab, switched in the navigation bar like the Tasks tab.
+enum GoalsSegment: Hashable {
+    case active, completed
+}
+
+/// The Goals tab (goal-progress EXPERIENCE.md, bento): an inline bar with 进行中 / 已完成,
+/// the week block, the goals, and a "新目标" capsule above the tab bar.
 struct GoalsTab: View {
     @Environment(\.modelContext) private var context
     @Query(filter: #Predicate<TaskItem> { $0.kindRaw == "goal" && $0.deletedAt == nil })
     private var goals: [TaskItem]
 
-    @AppStorage("goalsCompletedCollapsed") private var completedCollapsed = true
     @AppStorage("firstWeekday") private var firstWeekday = 2
+    /// Cold start shows goals in progress.
+    @State private var segment: GoalsSegment = .active
     @State private var isNewGoalPresented = false
+    @State private var isSettingsPresented = false
     @State private var feedback = CompletionFeedback()
     @State private var detailGoal: TaskItem?
     @State private var checkInGoal: TaskItem?
@@ -21,40 +28,43 @@ struct GoalsTab: View {
     var body: some View {
         let active = GoalRules.active(goals)
         let completed = GoalRules.completed(goals)
+        let shown = segment == .active ? active : completed
 
         NavigationStack {
             List {
-                OverviewCardRow(card: overview(active: active), page: .taskCenter, identifier: "goalsHero")
-                if !active.isEmpty {
-                    Section {
-                        ForEach(active) { row($0) }
-                    } header: {
-                        sectionLabel("进行中 · \(active.count)")
-                    }
+                WeekBlock(card: overview(active: active), reached: reachedCount(active))
+                if segment == .completed && completed.isEmpty {
+                    Text("完成的目标会出现在这里")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.goalInkSecondary)
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                 }
-                if !completed.isEmpty {
-                    Section {
-                        if !completedCollapsed {
-                            ForEach(completed) { row($0) }
-                        }
-                    } header: {
-                        CompletedHeader(count: completed.count, isCollapsed: completedCollapsed) {
-                            withAnimation { completedCollapsed.toggle() }
-                        }
-                    }
-                }
+                ForEach(shown) { row($0) }
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
-            .pageBackground()
+            .background(Color.goalPage.ignoresSafeArea())
+            // Not displayed (the segmented switch takes its place) but names the bar.
             .navigationTitle("目标进度")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .principal) { segmentedSwitch(active: active.count, completed: completed.count) }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { isNewGoalPresented = true } label: {
-                        Image(systemName: "plus")
+                    Menu {
+                        Button("设置", systemImage: "gearshape") { isSettingsPresented = true }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
                     }
-                    .accessibilityLabel("新建目标")
-                    .accessibilityIdentifier("addGoal")
+                    .accessibilityLabel("更多")
+                    .accessibilityIdentifier("goalsMore")
+                }
+            }
+            .safeAreaInset(edge: .bottom) {
+                VStack(spacing: 0) {
+                    ToastSlot(feedback: feedback)
+                    NewGoalCapsule { isNewGoalPresented = true }
+                        .padding(.bottom, 10)
                 }
             }
             .sheet(isPresented: $isNewGoalPresented, onDismiss: openCreatedChecklist) {
@@ -63,31 +73,42 @@ struct GoalsTab: View {
                     if type == .checklist { createdChecklist = goal }
                 }
             }
+            .sheet(isPresented: $isSettingsPresented) { SettingsView() }
             .sheet(item: $checkInGoal) { goal in
                 CheckInSheet(goal: goal) { feedback.checkIn(goal, amount: $0, in: context) }
             }
             .navigationDestination(item: $detailGoal) { goal in
                 GoalDetailView(goal: goal) { feedback.delete(goal: $0, in: context) }
             }
-            .modifier(UndoToastOverlay(feedback: feedback))
             .modifier(CelebrationOverlay(feedback: feedback))
         }
     }
 
-    private func overview(active: [TaskItem]) -> OverviewCard {
-        let checkIns = goals.flatMap { $0.checkIns ?? [] }.filter { $0.deletedAt == nil }.map(\.createdAt)
-        let reached = active.filter { $0.goalType == .counter && $0.goalProgress.isReached }.count
-        return OverviewCard.goals(
-            openCount: active.count, reachedCount: reached, hasGoals: !goals.isEmpty,
-            checkInDates: checkIns, now: .now, firstWeekday: firstWeekday
-        )
+    private func segmentedSwitch(active: Int, completed: Int) -> some View {
+        Picker("目标页面", selection: $segment) {
+            segmentLabel("进行中", count: active).tag(GoalsSegment.active)
+            segmentLabel("已完成", count: completed).tag(GoalsSegment.completed)
+        }
+        .pickerStyle(.segmented)
+        .fixedSize()
+        .accessibilityIdentifier("goalsSegment")
     }
 
-    private func sectionLabel(_ text: String) -> some View {
-        Text(text)
-            .font(.footnote.bold())
-            .foregroundStyle(Color.primary)
-            .accessibilityAddTraits(.isHeader)
+    private func segmentLabel(_ title: String, count: Int) -> some View {
+        Text(count > 0 ? "\(title) \(count)" : title)
+            .accessibilityLabel(count > 0 ? "\(title)，\(count) 个" : title)
+    }
+
+    private func reachedCount(_ active: [TaskItem]) -> Int {
+        active.filter { $0.goalType == .counter && $0.goalProgress.isReached }.count
+    }
+
+    private func overview(active: [TaskItem]) -> OverviewCard {
+        let checkIns = goals.flatMap { $0.checkIns ?? [] }.filter { $0.deletedAt == nil }.map(\.createdAt)
+        return OverviewCard.goals(
+            openCount: active.count, reachedCount: reachedCount(active), hasGoals: !goals.isEmpty,
+            checkInDates: checkIns, now: .now, firstWeekday: firstWeekday
+        )
     }
 
     private func openCreatedChecklist() {
@@ -108,6 +129,72 @@ struct GoalsTab: View {
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
         .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+    }
+}
+
+/// The ink strip at the top of the Goals tab: this week's check-ins and, in lime, how many
+/// goals reached their total. One VoiceOver element.
+private struct WeekBlock: View {
+    let card: OverviewCard
+    let reached: Int
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(card.title)
+                    .font(.caption)
+                    .opacity(0.75)
+                Text(card.headline.hasPrefix("打卡") ? "\(card.headline) 🔥" : card.headline)
+                    .font(.title2.weight(.black))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if reached > 0 {
+                Text("\(reached) 个已达成")
+                    .font(.footnote.weight(.heavy))
+                    .foregroundStyle(Color(light: ColorTokens.Light.goalInk, dark: ColorTokens.Light.goalInk))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(Color.goalLime, in: RoundedRectangle(cornerRadius: 14))
+            }
+        }
+        .foregroundStyle(Color.goalPage)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .background(Color.goalInk, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(card.spoken)
+        .accessibilityIdentifier("goalsHero")
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets(top: 4, leading: 13, bottom: 8, trailing: 13))
+    }
+}
+
+/// "新目标" above the tab bar, in the thumb zone: ink in light mode, lime in dark.
+private struct NewGoalCapsule: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: "plus")
+                    .font(.caption.weight(.black))
+                    .foregroundStyle(Color(light: ColorTokens.Light.goalInk, dark: ColorTokens.Light.goalLime))
+                    .frame(width: 22, height: 22)
+                    .background(Color(light: ColorTokens.Light.goalLime, dark: ColorTokens.Light.goalInk), in: Circle())
+                Text("新目标")
+                    .font(.body.weight(.heavy))
+            }
+            .foregroundStyle(Color.onGoalAction)
+            .padding(.leading, 14)
+            .padding(.trailing, 20)
+            .frame(minHeight: 46)
+            .background(Color.goalAction, in: Capsule())
+            .shadow(color: Color(red: 24 / 255, green: 32 / 255, blue: 26 / 255).opacity(0.35), radius: 12, y: 10)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("新目标")
+        .accessibilityIdentifier("addGoal")
     }
 }
 

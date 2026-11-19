@@ -54,7 +54,7 @@ public struct OverviewCard: Equatable, Sendable {
     }
 
     /// Goals tab: this week's check-ins (week start from settings), goals in progress and
-    /// how many of them reached their total. The ring is reached / in progress.
+    /// how many of them reached their total. The week block shows no ring.
     public static func goals(
         openCount: Int, reachedCount: Int, hasGoals: Bool, checkInDates: some Sequence<Date>,
         now: Date, firstWeekday: Int, calendar: Calendar = .current
@@ -68,8 +68,7 @@ public struct OverviewCard: Equatable, Sendable {
         let count = checkInDates.filter { $0 >= start && $0 <= now }.count
         var detail = ["\(openCount) 个目标进行中"]
         if reachedCount > 0 { detail.append("\(reachedCount) 个已达成") }
-        return OverviewCard(title: "本周", headline: count > 0 ? "打卡 \(count) 次" : "本周还没打卡", detail: detail,
-                            ring: Ring(done: reachedCount, total: openCount))
+        return OverviewCard(title: "本周", headline: count > 0 ? "打卡 \(count) 次" : "本周还没打卡", detail: detail)
     }
 
     public static func inbox<T: TaskRecord>(_ tasks: some Sequence<T>) -> OverviewCard {

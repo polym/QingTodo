@@ -117,6 +117,20 @@ extension Color {
     static let badgeText = Color(light: LT.badgeText, dark: DK.badgeText)
     static let badgeGoalFill = Color(light: LT.badgeGoalFill, dark: DK.badgeGoalFill)
 
+    // Goals tab (goal-progress DESIGN.md, bento).
+    static let goalInk = Color(light: LT.goalInk, dark: DK.goalInk)
+    static let goalInkSecondary = Color(light: LT.goalInkSecondary, dark: DK.goalInkSecondary)
+    static let goalLime = Color(light: LT.goalLime, dark: DK.goalLime)
+    static let goalPage = Color(light: LT.goalPage, dark: DK.goalPage)
+    /// Fill of the +N button and the new goal capsule: ink in light mode, lime in dark.
+    static let goalAction = Color(light: LT.goalInk, dark: DK.goalLime)
+    /// Text on `goalAction`.
+    static let onGoalAction = Color(light: 0xFFFFFF, dark: LT.goalInk)
+
+    static func goal(_ color: GoalColor) -> Color {
+        Color(light: LT.goalColors[color.index], dark: DK.goalColors[color.index])
+    }
+
     /// Overview card gradient for a page of the Tasks tab, start then end.
     static func hero(_ page: TaskPage) -> [Color] {
         let (light, dark) = page == .taskCenter ? (LT.heroCenter, DK.heroCenter) : (LT.heroInbox, DK.heroInbox)

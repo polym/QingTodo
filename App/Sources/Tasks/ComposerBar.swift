@@ -30,8 +30,8 @@ struct ComposerBar: View {
         .padding(.bottom, 8)
         .onChange(of: focused) { _, isFocused in
             guard !isFocused else { return }
-            // Dismissing the keyboard collapses the bar; unsent text is kept. Return also
-            // drops focus for a moment before submit takes it back, so check again later.
+            // Dismissing the keyboard collapses the bar; unsent text is kept. Opening the date
+            // picker drops focus for a moment, so check again later.
             Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(300))
                 if !focused && !isPickingDate && isExpanded { collapse() }
@@ -62,10 +62,17 @@ struct ComposerBar: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
                 plusMark
-                TextField(placeholder, text: $text)
+                // Vertical axis: Return types a newline instead of ending editing, so the
+                // keyboard stays up for the next task and keys typed right after are not lost.
+                TextField(placeholder, text: $text, axis: .vertical)
+                    .lineLimit(1...3)
                     .focused($focused)
                     .submitLabel(.done)
-                    .onSubmit(submit)
+                    .onChange(of: text) { _, new in
+                        guard new.contains("\n") else { return }
+                        text = new.replacingOccurrences(of: "\n", with: "")
+                        submit()
+                    }
                     .accessibilityIdentifier("composerField")
                 Button(action: submit) {
                     Text("添加")

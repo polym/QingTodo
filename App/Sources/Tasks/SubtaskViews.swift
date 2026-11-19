@@ -51,10 +51,16 @@ struct SubtaskAddField: View {
             Image(systemName: "plus")
                 .foregroundStyle(Color.accentColor)
                 .frame(width: 20)
-            TextField(placeholder, text: $text)
+            // Vertical axis: Return types a newline instead of ending editing, so the keyboard
+            // stays up between items and keys typed right after Return are not lost.
+            TextField(placeholder, text: $text, axis: .vertical)
                 .focused(focus, equals: task.id)
                 .submitLabel(.done)
-                .onSubmit(submit)
+                .onChange(of: text) { _, new in
+                    guard new.contains("\n") else { return }
+                    text = new.replacingOccurrences(of: "\n", with: "")
+                    submit()
+                }
                 .accessibilityIdentifier(identifier)
         }
     }
@@ -62,11 +68,6 @@ struct SubtaskAddField: View {
     private func submit() {
         guard TaskStore.addSubtask(titled: text, to: task, in: context) != nil else { return }
         text = ""
-        focus.wrappedValue = task.id
-        // Return drops focus before the new row is inserted; take it back afterwards.
-        let focus = focus
-        let id = task.id
-        Task { @MainActor in focus.wrappedValue = id }
     }
 }
 

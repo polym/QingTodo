@@ -58,8 +58,8 @@ struct GoalsTab: View {
                 }
             }
             .sheet(isPresented: $isNewGoalPresented, onDismiss: openCreatedChecklist) {
-                NewGoalSheet { name, type, target in
-                    let goal = try? TaskStore.addGoal(named: name, type: type, targetInput: target, in: context)
+                NewGoalSheet { name, type, target, unit in
+                    let goal = try? TaskStore.addGoal(named: name, type: type, targetInput: target, unitInput: unit, in: context)
                     if type == .checklist { createdChecklist = goal }
                 }
             }
@@ -116,7 +116,8 @@ extension TaskItem {
     var goalProgress: GoalProgress {
         switch goalType {
         case .checklist: GoalProgress(SubtaskRules.progress(subtasks ?? []))
-        case .counter, nil: CheckInRules.progress(checkIns ?? [], target: goalTarget ?? 0)
+        case .counter, nil:
+            GoalProgress(done: CheckInRules.total(checkIns ?? []), total: goalTarget ?? 0, unit: goalUnit)
         }
     }
 }
@@ -212,7 +213,7 @@ struct GoalRow: View {
             .padding(.trailing, reservesTrailing ? 64 : 0)
             GoalProgressBar(fraction: progress.fraction, height: 8, fill: finished ? .textDone : .brand)
             meta {
-                Text("\(progress.done) / \(progress.total)")
+                Text(progress.amountText)
                     .font(.footnote.weight(.semibold).monospacedDigit())
                 if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
                 Text(status)
@@ -240,6 +241,7 @@ struct GoalRow: View {
     private var quickButton: some View {
         QuickCheckInButton(
             amount: CheckInRules.defaultAmount(goal.checkIns ?? []),
+            unit: goal.goalUnit,
             onCheckIn: onQuickCheckIn,
             onLongPress: onCheckIn
         )
@@ -258,6 +260,7 @@ private struct Line: Shape {
 struct QuickCheckInButton: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let amount: Int
+    var unit: String?
     let onCheckIn: (Int) -> Void
     let onLongPress: () -> Void
 
@@ -291,7 +294,7 @@ struct QuickCheckInButton: View {
             )
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isButton)
-            .accessibilityLabel("打卡 \(amount)")
+            .accessibilityLabel("打卡 \(CheckInRules.quantity(amount, unit: unit))")
             .accessibilityAction { onCheckIn(amount) }
             .accessibilityAction(named: "输入数量", onLongPress)
             .accessibilityIdentifier("quickCheckIn")
@@ -377,11 +380,12 @@ private struct TypeCard: View {
 /// Name, type (locked after creation), and the target for counter goals.
 struct NewGoalSheet: View {
     @Environment(\.dismiss) private var dismiss
-    let onCreate: (String, GoalType, String) -> Void
+    let onCreate: (_ name: String, _ type: GoalType, _ target: String, _ unit: String) -> Void
 
     @State private var name = ""
     @State private var type: GoalType = .counter
     @State private var target = ""
+    @State private var unit = ""
     @FocusState private var nameFocused: Bool
 
     var body: some View {
@@ -414,9 +418,16 @@ struct NewGoalSheet: View {
                 }
                 if type == .counter {
                     Section {
-                        TextField("正整数", text: $target)
-                            .keyboardType(.numberPad)
-                            .accessibilityIdentifier("goalTargetField")
+                        HStack {
+                            TextField("正整数", text: $target)
+                                .keyboardType(.numberPad)
+                                .accessibilityIdentifier("goalTargetField")
+                            Divider()
+                            TextField("单位，可不填", text: $unit)
+                                .accessibilityLabel("单位")
+                                .accessibilityIdentifier("goalUnitField")
+                                .onChange(of: unit) { _, new in if new.count > 4 { unit = String(new.prefix(4)) } }
+                        }
                     } header: {
                         Text("总数")
                     } footer: {
@@ -432,7 +443,7 @@ struct NewGoalSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("创建") {
-                        onCreate(name, type, target)
+                        onCreate(name, type, target, unit)
                         dismiss()
                     }
                     .disabled(!GoalRules.canCreate(name: name, type: type, targetInput: target))

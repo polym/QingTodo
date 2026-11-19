@@ -62,7 +62,7 @@ struct GoalRulesTests {
 
     @Test func checklistProgressComesFromSubtasks() {
         let p = GoalProgress(SubtaskProgress(done: 3, total: 5))
-        #expect(p == GoalProgress(done: 3, total: 5))
+        #expect(p == GoalProgress(done: 3, total: 5, unit: "项"))
     }
 
     @Test func onlyChecklistGoalsGenerateATaskWhenFinished() {
@@ -77,6 +77,23 @@ struct GoalRulesTests {
         #expect(!GoalRules.suggestsCompletion(open, progress: GoalProgress(done: 2, total: 3)))
         #expect(!GoalRules.suggestsCompletion(open, progress: GoalProgress(done: 0, total: 0)))
         #expect(!GoalRules.suggestsCompletion(goal(.completed, completedAt: .now), progress: GoalProgress(done: 3, total: 3)))
+    }
+
+    @Test func unitsFollowNumbersWithASpaceAndAreOptional() {
+        let p = GoalProgress(done: 45, total: 100, unit: "本")
+        #expect(p.amountText == "45 / 100 本")
+        #expect(p.statusText == "还差 55 本")
+        #expect(p.accessibilityText == "已完成 45 本，目标 100 本")
+        #expect(GoalProgress(done: 101, total: 100, unit: "公里").statusText == "超出 1 公里")
+        #expect(GoalProgress(done: 100, total: 100, unit: "公里").statusText == "已达成")
+        #expect(GoalProgress(done: 45, total: 100).amountText == "45 / 100")
+    }
+
+    @Test func unitInputIsTrimmedOptionalAndAtMostFourCharacters() {
+        #expect(GoalRules.unit(from: " 本 ") == "本")
+        #expect(GoalRules.unit(from: "   ") == nil)
+        #expect(GoalRules.unit(from: "") == nil)
+        #expect(GoalRules.unit(from: "公里每天跑") == "公里每天")
     }
 
     @Test func progressStatusSaysWhatIsLeftReachedOrOver() {

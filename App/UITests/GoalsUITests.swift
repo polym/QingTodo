@@ -70,7 +70,7 @@ final class GoalsUITests: XCTestCase {
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label == '跑步'")).firstMatch.waitForExistence(timeout: 1))
     }
 
-    private func createCounterGoal(_ name: String, target: String) {
+    private func createCounterGoal(_ name: String, target: String, unit: String? = nil) {
         app.buttons["addGoal"].tap()
         let field = app.textFields["goalNameField"]
         XCTAssertTrue(field.waitForExistence(timeout: 2))
@@ -79,6 +79,12 @@ final class GoalsUITests: XCTestCase {
         let targetField = app.textFields["goalTargetField"]
         targetField.tap()
         targetField.typeText(target)
+        if let unit {
+            let unitField = app.textFields["goalUnitField"]
+            unitField.tap()
+            waitForKeyboardFocus(unitField)
+            unitField.typeText(unit)
+        }
         app.buttons["createGoal"].tap()
         XCTAssertTrue(goal(name).waitForExistence(timeout: 2))
         // A long press while the sheet is still sliding away is lost; wait until it is gone.
@@ -204,6 +210,24 @@ final class GoalsUITests: XCTestCase {
     }
 
     @MainActor
+    func testUnitFollowsNumbersInRowsToastsAndGeneratedTasks() {
+        openGoals()
+        createCounterGoal("读书", target: "10", unit: "本")
+        let quick = app.buttons["quickCheckIn"].firstMatch
+        XCTAssertEqual(quick.label, "打卡 1 本")
+        quick.tap()
+        XCTAssertTrue(app.staticTexts["已打卡 读书 +1 本"].waitForExistence(timeout: 2), "Toast without unit")
+        waitForValue(goal("读书"), "已完成 1 本，目标 10 本")
+        XCTAssertEqual(goal("读书").value as? String, "已完成 1 本，目标 10 本，还差 9 本")
+
+        app.tabBars.buttons["任务"].tap()
+        let header = app.buttons["completedHeader"]
+        XCTAssertTrue(header.waitForExistence(timeout: 2))
+        header.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == 'completedTaskRow' AND label == '读书 +1 本'")).firstMatch.waitForExistence(timeout: 2))
+    }
+
+    @MainActor
     func testCheckInFromListShowsUndoToast() {
         openGoals()
         createCounterGoal("读书", target: "10")
@@ -264,7 +288,7 @@ final class GoalsUITests: XCTestCase {
         app.tabBars.buttons["目标进度"].tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(goal("装修").waitForExistence(timeout: 2))
-        XCTAssertEqual((goal("装修").value as? String)?.hasPrefix("已完成 2，目标 2，"), true)
+        XCTAssertEqual((goal("装修").value as? String)?.hasPrefix("已完成 2 项，目标 2 项，"), true)
     }
 
     private func goalMenu(_ item: String) {

@@ -95,8 +95,8 @@ final class CompletionFeedback {
         guard let checkIn = withAnimation(.default, { try? TaskStore.checkIn(goal, amount: amount, in: context) }) else { return }
         let showToast: () -> Void = { [weak self] in
             self?.show(
-                CheckInRules.toastMessage(goal: goal.title, amount: amount),
-                announcement: CheckInRules.announcement(amount: amount, total: goal.goalProgress.done)
+                CheckInRules.toastMessage(goal: goal.title, amount: amount, unit: goal.goalUnit),
+                announcement: CheckInRules.announcement(amount: amount, total: goal.goalProgress.done, unit: goal.goalUnit)
             ) { try? TaskStore.undoCheckIn(checkIn, in: context) }
         }
         if CheckInRules.crossesTarget(before: before, amount: amount, target: goal.goalTarget ?? 0) {

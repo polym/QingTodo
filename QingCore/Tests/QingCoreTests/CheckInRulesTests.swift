@@ -86,6 +86,16 @@ struct CheckInRulesTests {
         #expect(CheckInRules.celebrationSubtitle(progress: GoalProgress(done: 101, total: 100), days: 26) == "101 / 100，用了 26 天")
     }
 
+    @Test func checkInTextsCarryTheUnit() {
+        #expect(CheckInRules.generatedTitle(goal: "读书", amount: 5, unit: "本") == "读书 +5 本")
+        #expect(CheckInRules.toastMessage(goal: "读书", amount: 5, unit: "本") == "已打卡 读书 +5 本")
+        #expect(CheckInRules.announcement(amount: 5, total: 50, unit: "本") == "已打卡 5 本，共 50 本")
+        #expect(CheckInRules.preview(done: 45, amount: 5, target: 100, unit: "本") == "打卡后 45 → 50 本，还差 50 本")
+        #expect(CheckInRules.preview(done: 96, amount: 5, target: 100, unit: "公里") == "打卡后 96 → 101 公里，达成目标")
+        #expect(CheckInRules.buttonTitle(amount: 5, unit: "本") == "打卡 +5 本")
+        #expect(CheckInRules.celebrationSubtitle(progress: GoalProgress(done: 101, total: 100, unit: "公里"), days: 26) == "101 / 100 公里，用了 26 天")
+    }
+
     @Test func counterProgressSumsCheckIns() {
         let p = CheckInRules.progress([FakeCheckIn(60, at: 1), FakeCheckIn(60, at: 2)], target: 100)
         #expect(p == GoalProgress(done: 120, total: 100))

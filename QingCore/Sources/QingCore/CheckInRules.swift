@@ -49,28 +49,33 @@ public enum CheckInRules {
         GoalRules.target(from: input)
     }
 
-    /// Title of the completed task a check-in adds to today, e.g. "跑步 +5".
-    public static func generatedTitle(goal: String, amount: Int) -> String {
-        "\(goal) +\(amount)"
+    /// "5 本", or "5" without a unit.
+    public static func quantity(_ value: Int, unit: String?) -> String {
+        unit.map { "\(value) \($0)" } ?? "\(value)"
     }
 
-    /// Undo toast after a check-in, e.g. "已打卡 读书 +5".
-    public static func toastMessage(goal: String, amount: Int) -> String {
-        "已打卡 \(goal) +\(amount)"
+    /// Title of the completed task a check-in adds to today, e.g. "跑步 +5 公里".
+    public static func generatedTitle(goal: String, amount: Int, unit: String? = nil) -> String {
+        "\(goal) +\(quantity(amount, unit: unit))"
+    }
+
+    /// Undo toast after a check-in, e.g. "已打卡 读书 +5 本".
+    public static func toastMessage(goal: String, amount: Int, unit: String? = nil) -> String {
+        "已打卡 \(goal) +\(quantity(amount, unit: unit))"
     }
 
     /// One-tap amounts in the check-in sheet.
     public static let quickAmounts = [1, 5, 10, 20]
 
     /// What a check-in would do, shown in the sheet before confirming.
-    public static func preview(done: Int, amount: Int, target: Int) -> String {
+    public static func preview(done: Int, amount: Int, target: Int, unit: String? = nil) -> String {
         let after = done + amount
-        let result = after >= target ? "达成目标" : "还差 \(target - after)"
-        return "打卡后 \(done) → \(after)，\(result)"
+        let result = after >= target ? "达成目标" : "还差 \(quantity(target - after, unit: unit))"
+        return "打卡后 \(done) → \(quantity(after, unit: unit))，\(result)"
     }
 
-    public static func buttonTitle(amount: Int) -> String {
-        "打卡 +\(amount)"
+    public static func buttonTitle(amount: Int, unit: String? = nil) -> String {
+        "打卡 +\(quantity(amount, unit: unit))"
     }
 
     /// The check-in that takes the total from below the target to at or past it. Later
@@ -86,12 +91,12 @@ public enum CheckInRules {
     }
 
     public static func celebrationSubtitle(progress: GoalProgress, days: Int) -> String {
-        "\(progress.done) / \(progress.total)，用了 \(days) 天"
+        "\(progress.amountText)，用了 \(days) 天"
     }
 
     /// VoiceOver announcement after a check-in, with the new total.
-    public static func announcement(amount: Int, total: Int) -> String {
-        "已打卡 \(amount)，共 \(total)"
+    public static func announcement(amount: Int, total: Int, unit: String? = nil) -> String {
+        "已打卡 \(quantity(amount, unit: unit))，共 \(quantity(total, unit: unit))"
     }
 }
 

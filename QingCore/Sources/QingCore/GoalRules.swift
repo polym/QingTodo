@@ -17,14 +17,17 @@ public enum GoalType: String, Codable, Sendable, CaseIterable {
 public struct GoalProgress: Equatable, Sendable {
     public let done: Int
     public let total: Int
+    /// "本", "公里"; checklists count "项". Nil shows bare numbers.
+    public let unit: String?
 
-    public init(done: Int, total: Int) {
+    public init(done: Int, total: Int, unit: String? = nil) {
         self.done = done
         self.total = total
+        self.unit = unit
     }
 
     public init(_ subtasks: SubtaskProgress) {
-        self.init(done: subtasks.done, total: subtasks.total)
+        self.init(done: subtasks.done, total: subtasks.total, unit: "项")
     }
 
     /// Bar fill in 0...1; going past the target keeps the bar full.
@@ -34,19 +37,29 @@ public struct GoalProgress: Equatable, Sendable {
     }
 
     public var text: String { "\(done)/\(total)" }
+    /// "45 / 100 本".
+    public var amountText: String { "\(done) / \(CheckInRules.quantity(total, unit: unit))" }
     /// At or past the total (a goal with no total is never reached).
     public var isReached: Bool { total > 0 && done >= total }
     /// "还差 55", "已达成" or "超出 1".
     public var statusText: String {
-        if done < total { return "还差 \(total - done)" }
-        return done == total ? "已达成" : "超出 \(done - total)"
+        if done < total { return "还差 \(CheckInRules.quantity(total - done, unit: unit))" }
+        return done == total ? "已达成" : "超出 \(CheckInRules.quantity(done - total, unit: unit))"
     }
-    public var accessibilityText: String { "已完成 \(done)，目标 \(total)" }
+    public var accessibilityText: String {
+        "已完成 \(CheckInRules.quantity(done, unit: unit))，目标 \(CheckInRules.quantity(total, unit: unit))"
+    }
 }
 
 public enum GoalRules {
     public static func name(from input: String) -> String? {
         QuickAdd.title(from: input)
+    }
+
+    /// A counter's unit: trimmed, at most four characters, nil when blank.
+    public static func unit(from input: String) -> String? {
+        let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : String(trimmed.prefix(4))
     }
 
     /// A counter target: a positive whole number.

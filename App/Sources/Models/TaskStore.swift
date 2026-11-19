@@ -51,7 +51,7 @@ enum TaskStore {
     /// Creates a goal at the bottom of the active goals. Returns nil when the name is blank
     /// or a counter goal has no valid target.
     @discardableResult
-    static func addGoal(named input: String, type: GoalType, targetInput: String, in context: ModelContext) throws -> TaskItem? {
+    static func addGoal(named input: String, type: GoalType, targetInput: String, unitInput: String = "", in context: ModelContext) throws -> TaskItem? {
         guard GoalRules.canCreate(name: input, type: type, targetInput: targetInput),
               let name = GoalRules.name(from: input) else { return nil }
         let list = try ensureGoalsList(in: context)
@@ -60,6 +60,7 @@ enum TaskStore {
         goal.kindRaw = TaskKind.goal.rawValue
         goal.goalTypeRaw = type.rawValue
         goal.goalTarget = type == .counter ? GoalRules.target(from: targetInput) : nil
+        goal.goalUnit = type == .counter ? GoalRules.unit(from: unitInput) : nil
         context.insert(goal)
         goal.list = list
         return goal
@@ -186,7 +187,7 @@ enum TaskStore {
     private static func addGeneratedTask(for checkIn: GoalCheckIn, of goal: TaskItem, in context: ModelContext) throws {
         let list = try ensureGoalsList(in: context)
         let task = TaskItem(
-            title: CheckInRules.generatedTitle(goal: goal.title, amount: checkIn.amount),
+            title: CheckInRules.generatedTitle(goal: goal.title, amount: checkIn.amount, unit: goal.goalUnit),
             sortOrder: TaskQueries.nextSortOrder(after: list.tasks ?? [])
         )
         task.status = .completed

@@ -60,7 +60,7 @@ struct GoalDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
             if goal.goalType == .counter && goal.isActiveOpen {
-                CheckInDock(amount: CheckInRules.defaultAmount(goal.checkIns ?? [])) {
+                CheckInDock(amount: CheckInRules.defaultAmount(goal.checkIns ?? []), unit: goal.goalUnit) {
                     feedback.checkIn(goal, amount: $0, in: context)
                 } onOpenSheet: {
                     isCheckInPresented = true
@@ -248,7 +248,7 @@ struct GoalHero: View {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text("\(progress.done)")
                         .font(.largeTitle.bold().monospacedDigit())
-                    Text("/ \(progress.total)")
+                    Text("/ \(CheckInRules.quantity(progress.total, unit: progress.unit))")
                         .font(.title3.monospacedDigit())
                         .foregroundStyle(Color.textSecondary)
                 }
@@ -283,6 +283,7 @@ struct GoalHero: View {
 /// Bottom bar of an open counter goal: "+N" checks in the last amount, "打卡…" opens the sheet.
 private struct CheckInDock: View {
     let amount: Int
+    let unit: String?
     let onCheckIn: (Int) -> Void
     let onOpenSheet: () -> Void
 
@@ -298,7 +299,7 @@ private struct CheckInDock: View {
                     .shadow(color: .black.opacity(0.08), radius: 7, y: 4)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("打卡 \(amount)")
+            .accessibilityLabel("打卡 \(CheckInRules.quantity(amount, unit: unit))")
             .accessibilityIdentifier("dockQuickCheckIn")
             Button(action: onOpenSheet) {
                 Text("打卡…")
@@ -334,6 +335,7 @@ private struct GoalEditPanel: View {
 
     @State private var name = ""
     @State private var target = ""
+    @State private var unit = ""
     @State private var originalName = ""
     @State private var originalTarget: Int?
     @State private var isShown = false
@@ -350,10 +352,16 @@ private struct GoalEditPanel: View {
                         .accessibilityIdentifier("goalPanelName")
                 }
                 if goal.goalType == .counter {
-                    field("总数") {
-                        TextField("正整数", text: $target)
-                            .keyboardType(.numberPad)
-                            .accessibilityIdentifier("goalPanelTarget")
+                    HStack(spacing: 8) {
+                        field("总数") {
+                            TextField("正整数", text: $target)
+                                .keyboardType(.numberPad)
+                                .accessibilityIdentifier("goalPanelTarget")
+                        }
+                        field("单位") {
+                            TextField("可不填", text: $unit)
+                                .accessibilityIdentifier("goalPanelUnit")
+                        }
                     }
                 }
                 Text("类型：\(goal.goalType == .checklist ? "完成检查项" : "累计数量")（创建后不能修改）")
@@ -386,6 +394,10 @@ private struct GoalEditPanel: View {
             .accessibilityIdentifier("editPanel")
         }
         .onChange(of: name) { _, new in _ = TaskStore.renameGoal(goal, to: new) }
+        .onChange(of: unit) { _, new in
+            if new.count > 4 { unit = String(new.prefix(4)) }
+            goal.goalUnit = GoalRules.unit(from: new)
+        }
         .onChange(of: target) { _, new in
             if let value = GoalRules.target(from: new) { goal.goalTarget = value }
         }
@@ -394,6 +406,7 @@ private struct GoalEditPanel: View {
             originalName = goal.title
             originalTarget = goal.goalTarget
             target = "\(goal.goalTarget ?? 0)"
+            unit = goal.goalUnit ?? ""
             withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.3, dampingFraction: 0.85)) { isShown = true }
             titleFocused = true
         }
@@ -524,8 +537,17 @@ struct CheckInSheet: View {
                         .font(.system(size: 44, weight: .semibold).monospacedDigit())
                         .frame(width: 120)
                         .onSubmit(confirm)
-                        .accessibilityLabel("数量")
+                        .accessibilityLabel(goal.goalUnit.map { "数量，单位\($0)" } ?? "数量")
                         .accessibilityIdentifier("checkInAmountField")
+                        .overlay(alignment: .trailing) {
+                            if let unit = goal.goalUnit {
+                                Text(unit)
+                                    .font(.callout)
+                                    .foregroundStyle(Color.textSecondary)
+                                    .offset(x: 6)
+                                    .accessibilityHidden(true)
+                            }
+                        }
                     stepButton("plus", label: "增加") { step(1) }
                 }
                 HStack(spacing: 8) {
@@ -534,11 +556,11 @@ struct CheckInSheet: View {
                             .accessibilityIdentifier("amountChip.\(value)")
                     }
                 }
-                Text(amount.map { CheckInRules.preview(done: done, amount: $0, target: goal.goalTarget ?? 0) } ?? "请输入正整数")
+                Text(amount.map { CheckInRules.preview(done: done, amount: $0, target: goal.goalTarget ?? 0, unit: goal.goalUnit) } ?? "请输入正整数")
                     .font(.footnote)
                     .foregroundStyle(Color.textSecondary)
                 Button(action: confirm) {
-                    Text(amount.map { CheckInRules.buttonTitle(amount: $0) } ?? "打卡")
+                    Text(amount.map { CheckInRules.buttonTitle(amount: $0, unit: goal.goalUnit) } ?? "打卡")
                         .font(.headline)
                         .foregroundStyle(Color.onBrand)
                         .frame(maxWidth: .infinity, minHeight: 48)

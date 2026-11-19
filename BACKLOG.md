@@ -6,7 +6,7 @@
 
 1. 取下面第一个未勾选的切片，在 `feat/<切片编号>-<短名>` 分支上实现。
 2. 先写失败的测试，再写实现。领域逻辑进 `QingCore` 并用 `swift test` 验证；UI 只在验收标准要求时加 UI 测试。
-3. `scripts/test.sh`（iPhone 16 Pro）全部通过后提交（commit message 英文），把切片勾选为完成。合并回 main 前再跑 `scripts/test-matrix.sh`，iPhone 14 和 iPhone 16 Pro 两个机型同时跑，都要通过。运行时由 `scripts/devices.sh` 自动选择（需同时支持这两个机型，目前是 iOS 27.0）；不要用 iPhone Duo 或只支持新机型的 iOS 27.1。失败的测试自动重试一次，两次都失败才算失败。
+3. `scripts/test.sh`（iPhone 16 Pro）全部通过后提交（commit message 英文），把切片勾选为完成。合并回 main 前再跑 `scripts/test-matrix.sh`，iPhone 14 和 iPhone 16 Pro 两个机型依次跑，都要通过。运行时由 `scripts/devices.sh` 自动选择（需同时支持这两个机型，目前是 iOS 27.0）；不要用 iPhone Duo 或只支持新机型的 iOS 27.1。失败的测试自动重试一次，两次都失败才算失败。
 4. 遇到需求不清、与 ADR 冲突，或同一问题修了 2 次仍失败：写进 `BLOCKED.md`，停止 loop，不要猜。
 5. 不做本文件“暂不做”里的内容。
 

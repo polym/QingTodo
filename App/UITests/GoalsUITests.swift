@@ -194,7 +194,7 @@ final class GoalsUITests: XCTestCase {
         quick.tap()
         let celebration = app.descendants(matching: .any)["celebration"]
         XCTAssertTrue(celebration.waitForExistence(timeout: 2), "Celebration card not shown")
-        XCTAssertTrue(app.staticTexts["跑步 达成了"].exists)
+        XCTAssertTrue(app.staticTexts["跑步 达成了！"].exists)
         app.buttons["celebrationContinue"].tap()
         XCTAssertTrue(app.staticTexts["已打卡 跑步 +1"].waitForExistence(timeout: 2), "Check-in toast not shown after the card")
 
@@ -202,11 +202,14 @@ final class GoalsUITests: XCTestCase {
         quick.tap()
         waitForValue(goal("跑步"), "已完成 3，目标 2")
         XCTAssertFalse(celebration.exists)
+        // The tile marks it reached; finishing is offered in detail.
+        XCTAssertTrue((goal("跑步").value as? String ?? "").hasSuffix("已达成"))
+        goal("跑步").tap()
         let finish = app.buttons["reachedComplete"]
-        XCTAssertTrue(finish.exists, "Reached goals offer to finish from the row")
+        XCTAssertTrue(finish.waitForExistence(timeout: 2), "Reached goals offer to finish in detail")
         finish.tap()
         XCTAssertTrue(app.staticTexts["目标已完成"].waitForExistence(timeout: 2))
-        XCTAssertFalse(app.buttons["quickCheckIn"].exists)
+        XCTAssertFalse(app.buttons["dockQuickCheckIn"].exists)
     }
 
     @MainActor
@@ -257,15 +260,21 @@ final class GoalsUITests: XCTestCase {
         XCTAssertTrue(name.waitForExistence(timeout: 2))
         waitForKeyboardFocus(name)
         name.typeText("跑步")
-        // The first goal gets the first color; pick another color and an icon.
-        XCTAssertTrue(app.buttons["goalColor.mint"].isSelected)
-        app.buttons["goalColor.sky"].tap()
-        app.buttons["goalIcon.1"].tap()
-        XCTAssertTrue(app.buttons["goalColor.sky"].isSelected)
-        XCTAssertTrue(app.buttons["goalIcon.1"].isSelected)
+        // Required fields come first, on the first screen.
         let target = app.textFields["goalTargetField"]
+        // The form only builds rows near the screen, so a field far below would not exist yet.
+        XCTAssertTrue(target.exists, "Total should be on the first screen")
         target.tap()
         target.typeText("100")
+        // Color and icon follow below: the first goal gets the first color; pick others.
+        app.collectionViews.firstMatch.swipeUp()
+        let sky = app.buttons["goalColor.sky"]
+        XCTAssertTrue(sky.waitForExistence(timeout: 2))
+        XCTAssertTrue(app.buttons["goalColor.mint"].isSelected)
+        sky.tap()
+        app.buttons["goalIcon.1"].tap()
+        XCTAssertTrue(sky.isSelected)
+        XCTAssertTrue(app.buttons["goalIcon.1"].isSelected)
         app.buttons["createGoal"].tap()
         XCTAssertTrue(goal("🏃 跑步").waitForExistence(timeout: 3), "Tile label should start with the icon")
 

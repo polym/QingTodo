@@ -344,7 +344,8 @@ struct GoalTile: View {
         .padding(.trailing, showsQuickCheckIn && !large ? 48 : 0)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
-        .accessibilityValue("\(progress.accessibilityText)，\(reached ? "已达成" : status)")
+        // VoiceOver keeps the plain "还差 55" wording of the detail page; the tile shows "55 本就到了".
+        .accessibilityValue("\(progress.accessibilityText)，\(reached ? "已达成" : (finished || isChecklist ? status : progress.statusText))")
         .accessibilityHint("打开目标详情")
         .accessibilityAddTraits(.isButton)
         .accessibilityAction(.default, onOpen)
@@ -628,8 +629,8 @@ struct GoalIconPicker: View {
     }
 }
 
-/// Preview tile, name, color, icon, type (locked after creation), and the total and unit
-/// for counter goals. The preview follows every choice.
+/// Preview tile, name, type (locked after creation), the total and unit for counter goals,
+/// then color and icon. The fields Create needs come first so they fit the first screen.
 struct NewGoalSheet: View {
     @Environment(\.dismiss) private var dismiss
     let onCreate: (GoalDraft) -> Void
@@ -654,14 +655,6 @@ struct NewGoalSheet: View {
                     TextField("目标名称", text: $draft.name)
                         .focused($nameFocused)
                         .accessibilityIdentifier("goalNameField")
-                }
-                Section("颜色") {
-                    GoalColorPicker(selection: $draft.color)
-                }
-                Section {
-                    GoalIconPicker(selection: $draft.icon, color: draft.color)
-                } header: {
-                    Text("图标 · 可以不选")
                 }
                 Section {
                     HStack(alignment: .top, spacing: 8) {
@@ -700,6 +693,15 @@ struct NewGoalSheet: View {
                     } footer: {
                         Text("每次打卡可以输入数量，超过总数后还能继续打卡")
                     }
+                }
+                // Color and icon have defaults, so they come after the fields Create needs.
+                Section("颜色") {
+                    GoalColorPicker(selection: $draft.color)
+                }
+                Section {
+                    GoalIconPicker(selection: $draft.icon, color: draft.color)
+                } header: {
+                    Text("图标 · 可以不选")
                 }
             }
             .navigationTitle("新目标")

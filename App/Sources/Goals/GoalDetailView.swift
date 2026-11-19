@@ -21,15 +21,21 @@ struct GoalDetailView: View {
         let progress = goal.goalProgress
         List {
             Section {
-                GoalHero(goal: goal, progress: progress)
-                if goal.goalType == .counter,
-                   let pace = CheckInRules.pace(goal.checkIns ?? [], target: progress.total, isOpen: goal.isActiveOpen, now: .now) {
-                    PaceTiles(pace: pace, unit: goal.goalUnit)
+                VStack(alignment: .leading, spacing: 12) {
+                    GoalHero(goal: goal, progress: progress)
+                    if goal.goalType == .counter,
+                       let pace = CheckInRules.pace(goal.checkIns ?? [], target: progress.total, isOpen: goal.isActiveOpen, now: .now) {
+                        PaceTiles(pace: pace, unit: goal.goalUnit)
+                    }
                 }
+                .padding(18)
+                .background(Color.goal(goal.goalColor), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                .listRowBackground(Color.clear)
             }
             if goal.goalType == .counter, !(goal.checkIns ?? []).filter({ $0.deletedAt == nil }).isEmpty {
                 Section {
-                    WeekChart(days: CheckInRules.dailyTotals(goal.checkIns ?? [], now: .now), unit: goal.goalUnit)
+                    WeekChart(days: CheckInRules.dailyTotals(goal.checkIns ?? [], now: .now), unit: goal.goalUnit, color: goal.goalColor)
                 }
             }
             if goal.goalType == .checklist {
@@ -72,12 +78,12 @@ struct GoalDetailView: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .pageBackground()
+        .background(Color.goalPage.ignoresSafeArea())
         .navigationTitle(goal.title)
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
             if goal.goalType == .counter && goal.isActiveOpen {
-                CheckInDock(amount: CheckInRules.defaultAmount(goal.checkIns ?? []), unit: goal.goalUnit) {
+                CheckInDock(amount: CheckInRules.defaultAmount(goal.checkIns ?? []), unit: goal.goalUnit, color: goal.goalColor) {
                     feedback.checkIn(goal, amount: $0, in: context)
                 } onOpenSheet: {
                     isCheckInPresented = true
@@ -176,27 +182,27 @@ private struct CelebrationCard: View {
     var body: some View {
         let progress = goal.goalProgress
         VStack(spacing: 6) {
-            Image(systemName: "medal.fill")
-                .font(.system(size: 44))
-                .foregroundStyle(Color.brand)
+            Text(goal.goalIcon ?? "🏅")
+                .font(.system(size: 54))
                 .accessibilityHidden(true)
-            Text("\(goal.title) 达成了")
-                .font(.title3.bold())
+            Text("\(goal.title) 达成了！")
+                .font(.title2.weight(.black))
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityFocused($titleFocused)
             Text(CheckInRules.celebrationSubtitle(progress: progress, days: CheckInRules.daysTaken(from: goal.createdAt, to: .now)))
                 .font(.subheadline)
-                .foregroundStyle(Color.textSecondary)
+                .foregroundStyle(Color.goalInkSecondary)
                 .padding(.bottom, 10)
             HStack(spacing: 8) {
-                button("继续打卡", fill: Color.surfaceChip, text: .primary, id: "celebrationContinue") { onClose(false) }
-                button("完成目标", fill: Color.brand, text: Color.onBrand, id: "celebrationComplete") { onClose(true) }
+                button("继续打卡", fill: Color.white.opacity(0.6), text: Color(light: ColorTokens.Light.goalInk, dark: ColorTokens.Light.goalInk), id: "celebrationContinue") { onClose(false) }
+                button("完成目标", fill: Color.goalAction, text: Color.onGoalAction, id: "celebrationComplete") { onClose(true) }
             }
         }
-        .padding(22)
+        .foregroundStyle(Color.goalInk)
+        .padding(24)
         .frame(maxWidth: 360)
-        .background(Color.card, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .background(Color.goal(goal.goalColor), in: RoundedRectangle(cornerRadius: 30, style: .continuous))
         .shadow(color: .black.opacity(0.25), radius: 30, y: 24)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
@@ -222,7 +228,7 @@ private struct CelebrationCard: View {
 private struct Confetti: View {
     @State private var start = Date.now
     @State private var isDone = false
-    private static let colors: [Color] = [.brand, .brandCheck, .priority(.medium), .priority(.low), .priority(.high), .brandTint]
+    private static let colors: [Color] = GoalColor.allCases.map { Color.goal($0) } + [.goalInk, .goalLime]
 
     var body: some View {
         if !isDone { falling.task { try? await Task.sleep(for: .seconds(2.4)); isDone = true } }
@@ -259,30 +265,31 @@ struct GoalHero: View {
     let progress: GoalProgress
 
     var body: some View {
-        let finished = goal.status == .completed
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
+                Text([goal.goalIcon, goal.title].compactMap { $0 }.joined(separator: " "))
+                    .font(.title3.weight(.black))
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text("\(progress.done)")
-                        .font(.largeTitle.bold().monospacedDigit())
+                        .font(.system(size: 56, weight: .black, design: .rounded).monospacedDigit())
                     Text("/ \(CheckInRules.quantity(progress.total, unit: progress.unit))")
-                        .font(.title3.monospacedDigit())
-                        .foregroundStyle(Color.textSecondary)
+                        .font(.title3.weight(.bold).monospacedDigit())
+                        .foregroundStyle(Color.goalInkSecondary)
                 }
+                .padding(.top, 8)
                 Text(progress.statusText)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.brand)
+                    .font(.subheadline.weight(.heavy))
             }
-            GoalProgressBar(fraction: progress.fraction, height: 12, fill: finished ? .textDone : .brand)
+            GoalProgressBar(fraction: progress.fraction, height: 12, fill: .goalInk, track: Color.goalInk.opacity(0.15))
             HStack {
                 Text("\(Int((progress.fraction * 100).rounded()))%")
                 Spacer()
                 Text(dateText)
             }
             .font(.caption)
-            .foregroundStyle(Color.textSecondary)
+            .foregroundStyle(Color.goalInkSecondary)
         }
-        .padding(.vertical, 6)
+        .foregroundStyle(Color.goalInk)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("进度")
         .accessibilityValue("\(progress.accessibilityText)，\(progress.statusText)，\(dateText)")
@@ -301,6 +308,7 @@ struct GoalHero: View {
 private struct CheckInDock: View {
     let amount: Int
     let unit: String?
+    let color: GoalColor
     let onCheckIn: (Int) -> Void
     let onOpenSheet: () -> Void
 
@@ -308,23 +316,22 @@ private struct CheckInDock: View {
         HStack(spacing: 10) {
             Button { onCheckIn(amount) } label: {
                 Text("+\(amount)")
-                    .font(.headline.monospacedDigit())
-                    .foregroundStyle(Color.brand)
-                    .frame(minWidth: 56, minHeight: 48)
+                    .font(.system(.headline, design: .rounded).weight(.black).monospacedDigit())
+                    .foregroundStyle(Color.goalInk)
+                    .frame(minWidth: 60, minHeight: 54)
                     .padding(.horizontal, 4)
-                    .background(Color.card, in: RoundedRectangle(cornerRadius: 12))
-                    .shadow(color: .black.opacity(0.08), radius: 7, y: 4)
+                    .background(Color.goal(color), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("打卡 \(CheckInRules.quantity(amount, unit: unit))")
             .accessibilityIdentifier("dockQuickCheckIn")
             Button(action: onOpenSheet) {
                 Text("打卡…")
-                    .font(.headline)
-                    .foregroundStyle(Color.onBrand)
-                    .frame(maxWidth: .infinity, minHeight: 48)
-                    .background(Color.brand, in: RoundedRectangle(cornerRadius: 12))
-                    .shadow(color: Color.brand.opacity(0.35), radius: 10, y: 8)
+                    .font(.headline.weight(.black))
+                    .foregroundStyle(Color.onGoalAction)
+                    .frame(maxWidth: .infinity, minHeight: 54)
+                    .background(Color.goalAction, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .shadow(color: Color.black.opacity(0.25), radius: 10, y: 8)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("输入数量打卡")
@@ -542,14 +549,15 @@ private struct PaceTiles: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(caption)
                 .font(.caption)
-                .foregroundStyle(Color.textSecondary)
+                .foregroundStyle(Color.goalInkSecondary)
             Text(value)
-                .font(.headline.monospacedDigit())
+                .font(.system(.headline, design: .rounded).weight(.heavy).monospacedDigit())
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 10)
         .padding(.vertical, 9)
-        .background(Color.surfaceNote, in: RoundedRectangle(cornerRadius: 12))
+        .foregroundStyle(Color.goalInk)
+        .background(Color.goalPage.opacity(0.5), in: RoundedRectangle(cornerRadius: 14))
     }
 }
 
@@ -557,6 +565,7 @@ private struct PaceTiles: View {
 private struct WeekChart: View {
     let days: [DayTotal]
     let unit: String?
+    let color: GoalColor
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
@@ -574,9 +583,13 @@ private struct WeekChart: View {
                 ForEach(days, id: \.day) { day in
                     let isToday = Calendar.current.isDateInToday(day.day)
                     VStack(spacing: 4) {
-                        RoundedRectangle(cornerRadius: day.total > 0 ? 5 : 1.5)
-                            .fill(day.total == 0 ? Color.surfaceChip : (isToday ? Color.brand : Color.brandCheck))
-                            .frame(height: day.total > 0 ? max(64 * CGFloat(day.total) / CGFloat(peak), 4) : 3)
+                        let bar = RoundedRectangle(cornerRadius: day.total > 0 ? 8 : 2)
+                        bar
+                            .fill(day.total == 0 ? Color.surfaceChip : (isToday ? Color.goalInk : Color.goal(color)))
+                            .overlay {
+                                if day.total > 0 && !isToday { bar.strokeBorder(Color.goalInk.opacity(0.35), lineWidth: 1.5) }
+                            }
+                            .frame(height: day.total > 0 ? max(64 * CGFloat(day.total) / CGFloat(peak), 4) : 4)
                         Text(label(day.day, isToday: isToday))
                             .font(.caption2)
                             .foregroundStyle(Color.textSecondary)
@@ -659,7 +672,7 @@ struct CheckInSheet: View {
                         .keyboardType(.numberPad)
                         .focused($amountFocused)
                         .multilineTextAlignment(.center)
-                        .font(.system(size: 44, weight: .semibold).monospacedDigit())
+                        .font(.system(size: 52, weight: .black, design: .rounded).monospacedDigit())
                         .frame(width: 120)
                         .onSubmit(confirm)
                         .accessibilityLabel(goal.goalUnit.map { "数量，单位\($0)" } ?? "数量")
@@ -677,7 +690,7 @@ struct CheckInSheet: View {
                 }
                 HStack(spacing: 8) {
                     ForEach(CheckInRules.quickAmounts, id: \.self) { value in
-                        Chip(title: "\(value)", isSelected: amount == value) { input = "\(value)" }
+                        Chip(title: "\(value)", isSelected: amount == value, selectedBorder: Color.goalInk) { input = "\(value)" }
                             .accessibilityIdentifier("amountChip.\(value)")
                     }
                 }
@@ -687,9 +700,10 @@ struct CheckInSheet: View {
                 Button(action: confirm) {
                     Text(amount.map { CheckInRules.buttonTitle(amount: $0, unit: goal.goalUnit) } ?? "打卡")
                         .font(.headline)
-                        .foregroundStyle(Color.onBrand)
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                        .background(Color.accentColor.opacity(amount == nil ? 0.4 : 1), in: RoundedRectangle(cornerRadius: 12))
+                        .font(.headline.weight(.black))
+                        .foregroundStyle(Color.onGoalAction)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .background(Color.goalAction.opacity(amount == nil ? 0.4 : 1), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .disabled(amount == nil)
@@ -729,9 +743,9 @@ struct CheckInSheet: View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.title2.weight(.semibold))
-                .foregroundStyle(Color.accentColor)
-                .frame(width: 44, height: 44)
-                .background(Circle().fill(Color.brandTint))
+                .foregroundStyle(Color.goalInk)
+                .frame(width: 46, height: 46)
+                .background(Circle().fill(Color.goal(goal.goalColor)))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)

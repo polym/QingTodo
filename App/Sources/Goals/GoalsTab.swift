@@ -506,11 +506,12 @@ struct GoalProgressBar: View {
     let fraction: Double
     var height: CGFloat = 6
     var fill: Color = .accentColor
+    var track: Color = .brandTint
 
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.brandTint)
+                Capsule().fill(track)
                 Capsule().fill(fill)
                     .frame(width: proxy.size.width * fraction)
             }

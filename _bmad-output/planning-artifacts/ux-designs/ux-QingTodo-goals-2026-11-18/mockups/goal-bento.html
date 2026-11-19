@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>轻待办 · 目标进度 · 便当格（方案 B）关键页面</title>
+<style>
+/*
+  Option B (bento) key screens for the Goals tab only. Calendar and Tasks keep their style.
+  Goal colors (light / dark), text checked against each:
+    mint     #BFEBD6 / #1F3A2E    ink #18201A 12.75 / text #F2F2F2 11.02
+    peach    #FFD8C2 / #45291C    12.58 / 11.82
+    lavender #DCD3FF / #2E2850    11.75 / 12.22
+    sky      #CFE6FF / #1B2E44    13.02 / 12.33
+    lemon    #FFF1B8 / #3B3417    14.70 / 11.10
+    rose     #FFD3DE / #43222C    12.40 / 12.47
+  Secondary text #4A524C (light) >= 5.69, #C4C9C0 (dark) >= 7.32.
+  +N button: ink #18201A with white (16.66) in light; lime #C8F169 with ink (12.89) in dark.
+  Tiles vs page are only 1.06-1.50: the tile edge carries no meaning, and Increase Contrast adds a 1pt border.
+*/
+:root{--ink:#18201A;--ink2:#4A524C;--lime:#C8F169;--page:#F7F8F4;--card:#fff;--line:#E6E9E2;--t2:#6B7068}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;background:#ECEFE8;color:var(--ink)}
+.wrap{max-width:1280px;margin:0 auto;padding:32px 24px 90px}
+h1{font-size:28px;margin:0 0 6px}
+h2{font-size:21px;margin:38px 0 6px}
+p,li{line-height:1.65;font-size:14.5px}
+.muted{color:var(--t2)}
+.note{background:#fff;border-radius:16px;padding:14px 18px;margin:14px 0}
+.note ul{margin:6px 0;padding-left:20px}
+.phones{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+.ph-col{display:flex;flex-direction:column;align-items:center;gap:10px}
+.ph-cap{font-size:13px;color:var(--t2);max-width:320px;line-height:1.6}
+.ph-cap b{color:var(--ink)}
+table{border-collapse:collapse;width:100%;background:#fff;border-radius:16px;overflow:hidden;font-size:13.5px;margin-top:10px}
+th,td{padding:8px 11px;border-bottom:1px solid #EEF0EA;text-align:left}
+th{background:#EEF3EA}
+.sw{display:inline-block;width:16px;height:16px;border-radius:5px;vertical-align:-3px;margin-right:6px;border:1px solid rgba(0,0,0,.08)}
+
+.phone{width:320px;height:690px;border-radius:46px;background:#14171A;padding:9px;box-shadow:0 20px 50px rgba(0,0,0,.18)}
+.screen{position:relative;width:100%;height:100%;border-radius:38px;overflow:hidden;background:var(--page);font-size:15px;color:var(--ink)}
+.screen.dark{--ink:#F2F2F2;--ink2:#C4C9C0;--page:#121411;--card:#1E211C;--line:#2A2E27;--t2:#A3A89F;background:var(--page)}
+.sb{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 26px;font-size:14px;font-weight:600}
+.nav{height:44px;display:flex;align-items:center;justify-content:center;position:relative}
+.nav .l{position:absolute;left:14px}.nav .r{position:absolute;right:14px}
+.ib{width:34px;height:34px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:15px;box-shadow:0 3px 10px rgba(0,0,0,.06)}
+.seg{display:flex;background:var(--line);border-radius:999px;padding:3px;font-size:13px}
+.seg span{padding:5px 13px;border-radius:999px}
+.seg span.on{background:var(--card);font-weight:700}
+.content{position:absolute;top:88px;left:0;right:0;bottom:0;overflow-y:auto;padding:4px 13px 170px}
+.content::-webkit-scrollbar{display:none}
+.tabbar{position:absolute;left:12px;right:12px;bottom:14px;height:58px;border-radius:29px;background:var(--card);display:flex;justify-content:space-around;align-items:center;box-shadow:0 4px 16px rgba(0,0,0,.08);font-size:18px;color:#7B8077;z-index:6}
+.tabbar div{display:flex;flex-direction:column;align-items:center;gap:1px}
+.tabbar small{font-size:10px}.tabbar .on{color:#4F7243}
+.dark .tabbar .on{color:#9CC28C}
+
+.week{display:flex;align-items:center;justify-content:space-between;background:var(--ink);color:var(--page);border-radius:24px;padding:14px 16px;margin:4px 0 12px}
+.week .k{font-size:12px;opacity:.7}.week .v{font-size:22px;font-weight:900}
+.week .p{background:var(--lime);color:#18201A;border-radius:14px;padding:6px 10px;font-weight:800;font-size:13px}
+.sec{font-size:13px;font-weight:800;margin:14px 4px 8px;display:flex;justify-content:space-between}
+.sec span{font-weight:400;color:var(--t2)}
+.bento{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{border-radius:24px;padding:13px;min-height:148px;position:relative;display:flex;flex-direction:column;cursor:pointer;user-select:none;background:var(--bg)}
+.tile .nm{font-weight:800;font-size:15px;padding-right:40px}
+.tile .num{font-family:ui-rounded,-apple-system,sans-serif;font-weight:900;font-size:30px;margin-top:auto;letter-spacing:-.5px;line-height:1.05}
+.tile .num small{font-size:12.5px;font-weight:600;color:var(--ink2)}
+.tile .left{font-size:12px;color:var(--ink2);margin-top:2px}
+.tile .mini{position:absolute;right:12px;top:12px;width:36px;height:36px;border-radius:50%;background:conic-gradient(var(--ink) calc(var(--v)*1%),rgba(127,127,127,.2) 0)}
+.tile .mini::after{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--bg)}
+.tile .plus{position:absolute;right:10px;bottom:10px;height:34px;min-width:46px;padding:0 10px;border-radius:999px;background:#18201A;color:#fff;font-weight:800;font-size:13.5px;display:flex;align-items:center;justify-content:center}
+.dark .tile .plus{background:var(--lime);color:#18201A}
+.tile.wide{grid-column:span 2;min-height:104px}
+.tile.reached{box-shadow:inset 0 0 0 2.5px var(--ink)}
+.tile.done{opacity:.6}
+.tile .badge{position:absolute;left:13px;bottom:13px;font-size:11.5px;font-weight:800;background:var(--ink);color:var(--page);border-radius:8px;padding:2px 7px}
+.pop{animation:pop .35s}@keyframes pop{40%{transform:scale(.94)}100%{transform:scale(1)}}
+.float{position:absolute;font-weight:900;font-size:15px;pointer-events:none;animation:up .9s ease-out forwards;z-index:9}
+@keyframes up{to{opacity:0;transform:translateY(-34px)}}
+.fab{position:absolute;left:50%;transform:translateX(-50%);bottom:84px;z-index:7;background:#18201A;color:#fff;border-radius:999px;padding:12px 20px;font-weight:800;font-size:15px;box-shadow:0 10px 24px rgba(24,32,26,.35);display:flex;gap:8px;align-items:center;white-space:nowrap}
+.fab span{background:var(--lime);color:#18201A;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.dark .fab{background:var(--lime);color:#18201A}.dark .fab span{background:#18201A;color:var(--lime)}
+.toast{position:absolute;left:22px;right:22px;bottom:140px;background:#2B2F29;color:#fff;border-radius:14px;padding:11px 14px;display:flex;font-size:14px;z-index:8;transition:opacity .2s}
+.toast.hide{opacity:0}.toast b{margin-left:auto;color:var(--lime)}
+
+.scrim{position:absolute;inset:0;background:rgba(24,32,26,.32);z-index:15}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:26px 26px 0 0;z-index:20;padding:10px 18px 28px}
+.grab{width:38px;height:5px;border-radius:3px;background:#D5D9D1;margin:0 auto 12px}
+.hd{display:flex;justify-content:space-between;font-size:15px}.hd b{font-size:16.5px}
+.lbl{font-size:12px;color:var(--t2);margin:14px 2px 6px;font-weight:600}
+.colors{display:flex;gap:10px}
+.colors span{width:34px;height:34px;border-radius:50%;border:1px solid rgba(0,0,0,.06)}
+.colors span.sel{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--ink)}
+.icons{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;font-size:21px}
+.icons span{height:42px;border-radius:14px;background:var(--line);display:flex;align-items:center;justify-content:center}
+.icons span.sel{background:var(--bg);box-shadow:inset 0 0 0 2px var(--ink)}
+.field{background:var(--line);border-radius:14px;padding:12px;font-size:16px}
+.row{display:flex;gap:8px}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{font-size:13px;padding:7px 12px;border-radius:999px;background:var(--line)}
+.chip.sel{background:#18201A;color:#fff}
+.preview{border-radius:20px;padding:12px;background:var(--bg);display:flex;align-items:center;gap:10px;margin-top:4px}
+
+.hero{border-radius:28px;padding:18px;background:var(--bg);position:relative;overflow:hidden}
+.hero .e{font-size:32px}.hero .t{font-size:21px;font-weight:900;margin-top:2px}
+.hero .n{font-family:ui-rounded,-apple-system,sans-serif;font-weight:900;font-size:56px;letter-spacing:-1.5px;line-height:1;margin-top:14px}
+.hero .n small{font-size:18px;color:var(--ink2);font-weight:700}
+.hero .lf{font-weight:800;margin-top:4px}
+.hero .bb{height:12px;border-radius:6px;background:rgba(127,127,127,.22);margin-top:12px;overflow:hidden}
+.hero .bb i{display:block;height:100%;background:var(--ink);border-radius:6px}
+.hero .blob{position:absolute;right:-40px;top:-50px;width:170px;height:170px;border-radius:50%;background:rgba(255,255,255,.35)}
+.pace{display:flex;gap:8px;margin-top:12px}
+.pace div{flex:1;background:rgba(255,255,255,.55);border-radius:14px;padding:9px 10px;font-size:11.5px;color:var(--ink2)}
+.pace b{display:block;font-size:16px;color:var(--ink);font-family:ui-rounded,-apple-system,sans-serif}
+.box{background:var(--card);border-radius:22px;padding:14px;margin-top:10px}
+.box .h{display:flex;justify-content:space-between;font-size:13.5px;font-weight:800}.box .h span{font-weight:400;color:var(--t2)}
+.wk{display:flex;align-items:flex-end;gap:7px;height:76px;margin-top:10px}
+.wk div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10.5px;color:var(--t2)}
+.wk i{display:block;width:100%;border-radius:8px 8px 3px 3px;background:var(--bg);box-shadow:inset 0 0 0 1.5px rgba(24,32,26,.35)}
+.wk .today i{background:var(--ink);box-shadow:none}
+.wk i.z{height:4px!important;background:var(--line);box-shadow:none}
+.log .day{display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:var(--t2);padding:10px 2px 4px}
+.log .e{display:flex;gap:10px;align-items:center;padding:8px 2px;border-top:1px solid var(--line);font-size:14px}
+.log .e b{font-family:ui-rounded,-apple-system,sans-serif;min-width:38px}
+.log .e span:last-child{margin-left:auto;font-size:12px;color:var(--t2)}
+.dock{position:absolute;left:14px;right:14px;bottom:26px;display:flex;gap:10px;z-index:7}
+.dock .a{flex:1;height:54px;border-radius:18px;background:#18201A;color:#fff;font-weight:900;font-size:17px;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 22px rgba(24,32,26,.3)}
+.dock .b{width:64px;height:54px;border-radius:18px;background:var(--bg);font-weight:900;font-size:17px;display:flex;align-items:center;justify-content:center;font-family:ui-rounded,-apple-system,sans-serif}
+
+.amt{display:flex;align-items:center;justify-content:center;gap:22px;margin:18px 0 8px}
+.amt .st{width:46px;height:46px;border-radius:50%;background:var(--bg);font-size:24px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.amt .n{font-family:ui-rounded,-apple-system,sans-serif;font-size:52px;font-weight:900;letter-spacing:-1px}
+.amt .n small{font-size:16px;color:var(--t2);font-weight:700}
+.go{background:#18201A;color:#fff;border-radius:16px;text-align:center;font-weight:900;padding:15px;font-size:16.5px;margin-top:12px}
+.cele{position:absolute;left:22px;right:22px;top:180px;z-index:20;background:var(--bg);border-radius:30px;padding:24px 20px;text-align:center}
+.cele .em{font-size:54px}.cele h3{font-size:23px;margin:6px 0 4px;font-weight:900}
+.cele p{margin:0 0 16px;font-size:13.5px;color:var(--ink2)}
+.cele .two{display:flex;gap:8px}.cele .two div{flex:1;border-radius:14px;padding:12px;font-weight:800}
+.conf{position:absolute;inset:0;z-index:19;pointer-events:none;overflow:hidden}
+.conf i{position:absolute;width:8px;height:12px;border-radius:3px;top:-12px;animation:fall 2.4s linear infinite}
+@keyframes fall{to{transform:translateY(720px) rotate(540deg)}}
+</style>
+</head>
+<body><div class="wrap">
+<h1>目标进度 · 便当格（方案 B）关键页面</h1>
+<p class="muted">年轻化视觉只用在目标进度 Tab：列表、详情、新建、数量面板、达成卡、编辑面板。日历和任务页不变。每个目标的图标和颜色由用户新建时选，之后可以在编辑面板改。<b>第一台可以点</b>：点方块右下「+N」打卡，点「撤销」退回。</p>
+
+<h2>列表</h2>
+<div class="phones">
+ <div class="ph-col"><div class="phone"><div class="screen" id="L1"></div></div><div class="ph-cap"><b>浅色 · 可点</b>：顶栏和任务页同一套（中间分段、右上 ···）。第一块是本周概览，下面两列方块，清单型目标占一整行。达到总数的方块加一圈描边和「已达成」标签。新建是标签栏上方的胶囊，在拇指区。</div></div>
+ <div class="ph-col"><div class="phone"><div class="screen dark" id="L2"></div></div><div class="ph-cap"><b>深色</b>：每种颜色有一个深色版本，「+N」和新建胶囊改成柠檬绿底、深色字。</div></div>
+ <div class="ph-col"><div class="phone"><div class="screen" id="L3"></div></div><div class="ph-cap"><b>空状态 + 已完成分段</b>：没有目标时，概览块写「还没有目标」，下面是 3 个示例方块（虚线），点一下直接带着名称和图标进新建面板。</div></div>
+</div>
+
+<h2>新建、编辑</h2>
+<div class="phones">
+ <div class="ph-col"><div class="phone"><div class="screen" id="N1"></div></div><div class="ph-cap"><b>新建面板</b>：从上到下：方块预览（随选择实时变化）、名称、颜色、图标、类型、总数和单位。名称输入框自动获得焦点；颜色默认按顺序轮换，图标默认空，可以不选。</div></div>
+ <div class="ph-col"><div class="phone"><div class="screen" id="N2"></div></div><div class="ph-cap"><b>编辑面板</b>：沿用现在的编辑面板行为，新增颜色和图标两行；面板顶部色条换成目标颜色。</div></div>
+</div>
+
+<h2>详情、打卡、达成</h2>
+<div class="phones">
+ <div class="ph-col"><div class="phone"><div class="screen" id="D1"></div></div><div class="ph-cap"><b>详情</b>：大卡整块用目标颜色，大号圆体数字；节奏两格放在大卡里。柱状图用目标颜色的空心柱，今天实心。底部打卡栏：左边「+N」用目标颜色，右边黑色「打卡…」。</div></div>
+ <div class="ph-col"><div class="phone"><div class="screen" id="D2"></div></div><div class="ph-cap"><b>数量面板</b>：−/+ 圆钮和快捷数量用目标颜色，主按钮黑色。</div></div>
+ <div class="ph-col"><div class="phone"><div class="screen" id="D3"></div></div><div class="ph-cap"><b>达成卡</b>：卡片底色是目标颜色，显示目标图标；彩纸用调色板里的几种颜色。</div></div>
+</div>
+
+<h2>调色板</h2>
+<table>
+<tr><th>颜色</th><th>浅色</th><th>深色</th><th>正文对比度（浅 / 深）</th><th>次要文字（浅 / 深）</th></tr>
+<tr><td>薄荷</td><td><span class="sw" style="background:#BFEBD6"></span>#BFEBD6</td><td><span class="sw" style="background:#1F3A2E"></span>#1F3A2E</td><td>12.75 / 11.02</td><td>6.17 / 7.32</td></tr>
+<tr><td>蜜桃</td><td><span class="sw" style="background:#FFD8C2"></span>#FFD8C2</td><td><span class="sw" style="background:#45291C"></span>#45291C</td><td>12.58 / 11.82</td><td>6.09 / 7.85</td></tr>
+<tr><td>薰衣草</td><td><span class="sw" style="background:#DCD3FF"></span>#DCD3FF</td><td><span class="sw" style="background:#2E2850"></span>#2E2850</td><td>11.75 / 12.22</td><td>5.69 / 8.12</td></tr>
+<tr><td>天蓝</td><td><span class="sw" style="background:#CFE6FF"></span>#CFE6FF</td><td><span class="sw" style="background:#1B2E44"></span>#1B2E44</td><td>13.02 / 12.33</td><td>6.31 / 8.19</td></tr>
+<tr><td>柠檬</td><td><span class="sw" style="background:#FFF1B8"></span>#FFF1B8</td><td><span class="sw" style="background:#3B3417"></span>#3B3417</td><td>14.70 / 11.10</td><td>7.12 / 7.38</td></tr>
+<tr><td>玫瑰</td><td><span class="sw" style="background:#FFD3DE"></span>#FFD3DE</td><td><span class="sw" style="background:#43222C"></span>#43222C</td><td>12.40 / 12.47</td><td>6.00 / 8.29</td></tr>
+</table>
+<div class="note"><b>还需要你定的</b>
+<ul>
+<li>6 种颜色够不够，要不要加柠檬绿（现在只用在按钮和「已达成」上）。</li>
+<li>图标备选：现在是 18 个常用 emoji 的网格，还是开放系统 emoji 键盘随便选。</li>
+<li>空状态的 3 个示例（读书、跑步、喝水）合不合适。</li>
+</ul></div>
+</div>
+
+<script>
+const sb='<div class="sb"><span>9:41</span><span>●●● ▮</span></div>';
+const tab='<div class="tabbar"><div>▦<small>日历</small></div><div>☑<small>任务</small></div><div class="on">◎<small>目标进度</small></div><div>✦<small>闪念</small></div></div>';
+const C={mint:['#BFEBD6','#1F3A2E'],peach:['#FFD8C2','#45291C'],lav:['#DCD3FF','#2E2850'],sky:['#CFE6FF','#1B2E44'],lemon:['#FFF1B8','#3B3417'],rose:['#FFD3DE','#43222C']};
+const pct=(a,b)=>Math.min(100,Math.round(a/b*100));
+const mk=()=>[
+ {n:'读书',e:'📚',a:45,b:100,u:'本',s:1,c:'mint'},
+ {n:'跑步',e:'🏃',a:100,b:100,u:'公里',s:5,c:'peach'},
+ {n:'背单词',e:'🔤',a:320,b:1000,u:'个',s:20,c:'lav'},
+ {n:'喝水',e:'💧',a:5,b:8,u:'杯',s:1,c:'sky'},
+ {n:'搬家准备',e:'📦',a:6,b:10,u:'项',list:1,c:'lemon'},
+];
+const nav='<div class="nav"><div class="seg"><span class="on">进行中 5</span><span>已完成 2</span></div><span class="r ib">···</span></div>';
+function tile(g,i,dark){
+ const bg=C[g.c][dark?1:0];const reached=!g.list&&g.a>=g.b;
+ if(g.list) return `<div class="tile wide" style="--bg:${bg}"><div class="nm">${g.e} ${g.n}</div><div class="mini" style="--v:${pct(g.a,g.b)}"></div><div class="num">${g.a}<small> / ${g.b} 项</small></div><div class="left">还差 ${g.b-g.a} 项 · 清单</div></div>`;
+ return `<div class="tile ${reached?'reached':''}" id="t${i}" style="--bg:${bg}"><div class="nm">${g.e} ${g.n}</div><div class="mini" style="--v:${pct(g.a,g.b)}"></div><div class="num">${g.a}<small> /${g.b} ${g.u}</small></div><div class="left">${reached?'':(g.b-g.a)+' '+g.u+' 就到了'}</div>${reached?'<span class="badge">已达成</span>':''}<div class="plus" data-i="${i}">+${g.s}</div></div>`}
+function week(n,reached){return `<div class="week"><div><div class="k">本周</div><div class="v">${n?'打卡 '+n+' 次 🔥':'本周还没打卡'}</div></div>${reached?`<div class="p">${reached} 个已达成</div>`:''}</div>`}
+
+/* L1 interactive */
+let L=mk(),last=null,tt;
+function renderL1(){
+ const el=document.getElementById('L1');
+ const reached=L.filter(g=>!g.list&&g.a>=g.b).length;
+ el.innerHTML=sb+nav+`<div class="content">${week(12,reached)}<div class="sec">进行中<span>长按 +N 输入数量</span></div><div class="bento">${L.map((g,i)=>tile(g,i)).join('')}</div></div>
+ <div class="toast hide" id="toast"><span id="tt"></span><b id="undo">撤销</b></div><div class="fab"><span>+</span>新目标</div>${tab}`;
+ el.querySelectorAll('.plus').forEach(b=>b.onclick=e=>{e.stopPropagation();const i=+b.dataset.i,g=L[i];last={i,old:g.a};g.a+=g.s;renderL1();
+  const t=document.getElementById('t'+i);t.classList.add('pop');const r=t.getBoundingClientRect(),s=el.getBoundingClientRect();
+  const f=document.createElement('div');f.className='float';f.textContent='+'+g.s;f.style.left=(r.right-s.left-50)+'px';f.style.top=(r.bottom-s.top-60)+'px';el.appendChild(f);
+  show(`已打卡 ${g.n} +${g.s} ${g.u}`);});
+ el.querySelector('#undo').onclick=()=>{if(!last)return;L[last.i].a=last.old;last=null;renderL1();};
+}
+function show(m){const t=document.getElementById('toast');document.getElementById('tt').textContent=m;t.classList.remove('hide');clearTimeout(tt);tt=setTimeout(()=>t.classList.add('hide'),2600)}
+renderL1();
+
+/* L2 dark */
+document.getElementById('L2').innerHTML=sb+nav+`<div class="content">${week(12,1)}<div class="sec">进行中</div><div class="bento">${mk().map((g,i)=>tile(g,'d'+i,true)).join('')}</div></div><div class="fab"><span>+</span>新目标</div>${tab}`;
+
+/* L3 empty */
+document.getElementById('L3').innerHTML=sb+'<div class="nav"><div class="seg"><span class="on">进行中</span><span>已完成</span></div><span class="r ib">···</span></div>'+`<div class="content"><div class="week"><div><div class="k">本周</div><div class="v">还没有目标</div></div></div>
+<div class="sec">从一个小目标开始<span>点一下就能改</span></div><div class="bento">
+${[['📚','读完 12 本书','mint'],['🏃','跑 100 公里','peach'],['💧','每天 8 杯水','sky']].map(([e,n,c],i)=>`<div class="tile ${i===2?'wide':''}" style="--bg:${C[c][0]};opacity:.75;box-shadow:inset 0 0 0 2px rgba(24,32,26,.25)"><div class="nm">${e} ${n}</div><div class="left" style="margin-top:auto">示例 · 轻点开始</div></div>`).join('')}
+</div></div><div class="fab"><span>+</span>新目标</div>${tab}`;
+
+/* N1 new sheet */
+const icons=['📚','🏃','💧','🧘','🎸','✍️','💰','🥗','😴','🚴','🧠','🎨','📷','🌱','🏊','🧹','💪','🎯'];
+document.getElementById('N1').innerHTML=sb+nav+`<div class="content"><div class="bento">${mk().slice(0,2).map((g,i)=>tile(g,'n'+i)).join('')}</div></div><div class="scrim"></div>
+<div class="sheet" style="top:60px;--bg:${C.peach[0]}"><div class="grab"></div><div class="hd"><span style="color:var(--t2)">取消</span><b>新目标</b><span style="font-weight:800">创建</span></div>
+<div class="preview"><span style="font-size:26px">🏃</span><div><b>跑完 100 公里</b><div style="font-size:12px;color:var(--ink2)">0 / 100 公里</div></div></div>
+<div class="lbl">名称</div><div class="field" style="background:var(--card);box-shadow:inset 0 0 0 2px #18201A">跑完 100 公里<span style="display:inline-block;width:2px;height:17px;background:#18201A;vertical-align:-3px"></span></div>
+<div class="lbl">颜色</div><div class="colors">${Object.keys(C).map(k=>`<span class="${k==='peach'?'sel':''}" style="background:${C[k][0]}"></span>`).join('')}</div>
+<div class="lbl">图标 <span style="font-weight:400">· 可以不选</span></div><div class="icons">${icons.slice(0,12).map((e,i)=>`<span class="${i===1?'sel':''}">${e}</span>`).join('')}</div>
+<div class="lbl">怎么算进度</div><div class="chips"><span class="chip sel">累计数量</span><span class="chip">完成检查项</span></div>
+<div class="lbl">总数</div><div class="row"><div class="field" style="flex:1">100</div><div class="field" style="flex:1">公里</div></div>
+</div>`;
+
+/* N2 edit panel */
+document.getElementById('N2').innerHTML=sb+'<div class="nav"><span class="l ib">‹</span><b>读书</b><span class="r ib">···</span></div>'+`<div class="content"><div class="hero" style="--bg:${C.mint[0]}"><div class="e">📚</div><div class="t">读书</div></div></div>
+<div style="position:absolute;inset:0;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);background:rgba(24,32,26,.25);z-index:15"></div>
+<div style="position:absolute;left:14px;right:14px;top:110px;background:#fff;border-radius:26px;z-index:20;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.25)">
+<div style="height:8px;background:${C.mint[0]}"></div><div style="padding:16px 18px 18px">
+<div class="hd"><b style="font-size:19px">编辑目标</b><span style="font-weight:800">完成</span></div>
+<div class="lbl">名称</div><div class="field">读书</div>
+<div class="row" style="margin-top:8px"><div class="field" style="flex:1"><div style="font-size:11px;color:var(--t2)">总数</div>100</div><div class="field" style="flex:1"><div style="font-size:11px;color:var(--t2)">单位</div>本</div></div>
+<div class="lbl">颜色</div><div class="colors">${Object.keys(C).map(k=>`<span class="${k==='mint'?'sel':''}" style="background:${C[k][0]}"></span>`).join('')}</div>
+<div class="lbl">图标</div><div class="icons" style="--bg:${C.mint[0]}">${icons.slice(0,6).map((e,i)=>`<span class="${i===0?'sel':''}">${e}</span>`).join('')}</div>
+<div style="font-size:12px;color:var(--t2);margin-top:10px">类型：累计数量（创建后不能修改）</div>
+<div style="border-top:1px solid #EEF0EA;margin-top:12px;padding-top:11px">完成目标</div><div style="border-top:1px solid #EEF0EA;margin-top:11px;padding-top:11px;color:#CD4A43">删除目标</div>
+</div></div>`;
+
+/* D1 detail */
+const days=[['四',3],['五',0],['六',8],['日',5],['一',2],['二',0],['今天',5]];
+document.getElementById('D1').innerHTML=sb+'<div class="nav"><span class="l ib">‹</span><b>读书</b><span class="r ib">···</span></div>'+`<div class="content" style="padding-bottom:120px;--bg:${C.mint[0]}">
+<div class="hero"><div class="blob"></div><div class="e">📚</div><div class="t">读书</div><div class="n">45<small> / 100 本</small></div><div class="lf">还差 55 本</div><div class="bb"><i style="width:45%"></i></div>
+<div class="pace"><div>日均<b>1.6 本</b></div><div>按这个速度<b>12月22日达成</b></div></div></div>
+<div class="box"><div class="h">最近 7 天<span>共 23 本</span></div><div class="wk">${days.map(([d,v])=>`<div class="${d==='今天'?'today':''}"><i class="${v?'':'z'}" style="height:${v*8}px"></i>${d}</div>`).join('')}</div></div>
+<div class="box log"><div class="day"><span>今天</span><span>+5 本</span></div><div class="e"><b>+3</b><span>42 → 45</span><span>21:10</span></div><div class="e"><b>+2</b><span>40 → 42</span><span>08:05</span></div><div class="day"><span>11月16日 星期一</span><span>+2 本</span></div><div class="e"><b>+2</b><span>38 → 40</span><span>22:30</span></div></div>
+</div><div class="dock" style="--bg:${C.mint[0]}"><div class="b">+3</div><div class="a">打卡…</div></div>`;
+
+/* D2 amount sheet */
+document.getElementById('D2').innerHTML=sb+'<div class="nav"><span class="l ib">‹</span><b>读书</b><span class="r ib">···</span></div>'+`<div class="content"><div class="hero" style="--bg:${C.mint[0]}"><div class="e">📚</div><div class="t">读书</div><div class="n">45<small> / 100 本</small></div></div></div><div class="scrim"></div>
+<div class="sheet" style="--bg:${C.mint[0]}"><div class="grab"></div><div class="hd"><span style="color:var(--t2)">取消</span><b>📚 读书</b><span style="width:30px"></span></div>
+<div class="amt"><div class="st">−</div><div class="n">5<small> 本</small></div><div class="st">+</div></div>
+<div class="chips" style="justify-content:center"><span class="chip">1</span><span class="chip" style="background:${C.mint[0]};box-shadow:inset 0 0 0 2px #18201A;font-weight:800">5</span><span class="chip">10</span><span class="chip">20</span></div>
+<div style="text-align:center;font-size:13px;color:var(--t2);margin-top:12px">打卡后 45 → <b style="color:var(--ink)">50 本</b>，还差 50 本</div>
+<div class="go">打卡 +5 本</div></div>`;
+
+/* D3 celebrate */
+const cols=Object.values(C).map(c=>c[0]).concat(['#18201A','#C8F169']);
+let conf='';for(let i=0;i<28;i++)conf+=`<i style="left:${(i*37)%100}%;background:${cols[i%cols.length]};animation-delay:${((i*53)%10)/10*0.6}s"></i>`;
+document.getElementById('D3').innerHTML=sb+nav+`<div class="content"><div class="bento">${mk().map((g,i)=>tile(g,'c'+i)).join('')}</div></div><div class="scrim"></div><div class="conf">${conf}</div>
+<div class="cele" style="--bg:${C.peach[0]}"><div class="em">🏃</div><h3>跑步 达成了！</h3><p>100 / 100 公里，用了 26 天</p><div class="two"><div style="background:rgba(255,255,255,.7)">继续打卡</div><div style="background:#18201A;color:#fff">完成目标</div></div></div>${tab}`;
+</script>
+</body>
+</html>

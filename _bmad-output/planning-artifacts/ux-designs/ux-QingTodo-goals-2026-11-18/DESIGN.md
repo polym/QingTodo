@@ -1,182 +1,213 @@
 ---
 name: 轻待办 · 目标进度
-description: 目标进度 Tab 的视觉规范：继承任务页的 token，把目标做成和任务卡同族的浮卡，打卡和达成有明确的视觉反馈。
+description: 目标进度 Tab 的视觉规范（方案 B 便当格）：两列马卡龙色方块、大号圆体数字、深色按钮，比日历和任务页更年轻，但顶栏、概览和底部新建的骨架与它们一致。
 status: draft
-updated: 2026-11-18
+updated: 2026-11-19
 extends: ../ux-QingTodo-2026-11-15/DESIGN.md
 sources:
   - ../ux-QingTodo-2026-11-15/DESIGN.md
   - App/Sources/Goals/GoalsTab.swift
   - App/Sources/Goals/GoalDetailView.swift
-colors: {}
+colors:
+  goal-ink: '#18201A'
+  goal-ink-secondary: '#4A524C'
+  goal-lime: '#C8F169'
+  goal-page: '#F7F8F4'
+  goal-mint: '#BFEBD6'
+  goal-peach: '#FFD8C2'
+  goal-lavender: '#DCD3FF'
+  goal-sky: '#CFE6FF'
+  goal-lemon: '#FFF1B8'
+  goal-rose: '#FFD3DE'
+  goal-ink-dark: '#F2F2F2'
+  goal-ink-secondary-dark: '#C4C9C0'
+  goal-page-dark: '#121411'
+  goal-mint-dark: '#1F3A2E'
+  goal-peach-dark: '#45291C'
+  goal-lavender-dark: '#2E2850'
+  goal-sky-dark: '#1B2E44'
+  goal-lemon-dark: '#3B3417'
+  goal-rose-dark: '#43222C'
 typography:
-  goal-title:
-    note: 'iOS Body · Semibold'
-  goal-meta:
-    note: 'iOS Footnote · Regular, monospaced digits'
+  tile-title:
+    note: 'iOS Subheadline · Heavy'
+  tile-number:
+    note: 'SF Pro Rounded 30pt · Black, monospaced digits; the "/100 本" part Footnote · Semibold secondary'
+  week-headline:
+    note: 'iOS Title 2 · Black'
   goal-hero-number:
-    note: 'iOS Large Title · Bold, monospaced digits'
+    note: 'SF Pro Rounded 56pt · Black, monospaced digits'
   amount-number:
-    note: 'System 44pt · Semibold, monospaced digits'
+    note: 'SF Pro Rounded 52pt · Black, monospaced digits'
   quick-check-in:
-    note: 'iOS Subheadline · Bold'
+    note: 'iOS Subheadline · Heavy'
+  capsule:
+    note: 'iOS Body · Heavy'
 rounded:
-  pace-tile: 12px
-  chart-bar: 5px
-  dock-button: 12px
+  tile: 24px
+  week-block: 24px
+  goal-hero: 28px
+  celebration: 30px
+  icon-cell: 14px
+  pace-tile: 14px
+  chart-bar: 8px
+  dock-button: 18px
 spacing:
-  bar-height-card: 8px
+  grid-gap: 10px
+  tile-padding: 13px
+  tile-min-height: 148px
+  tile-wide-min-height: 104px
   bar-height-hero: 12px
   chart-height: 76px
 components:
-  goal-card:
-    background: '{colors.card}'
-    radius: '{rounded.card}'
-    padding: '{spacing.4}'
-    shadow: '0 6 18 rgba(40,70,30,0.12)'
-  goal-card-reached:
-    background: 'linear-gradient(120deg, {colors.badge-goal-fill}, {colors.card} 80%)'
-    divider: 'dashed 1px {colors.brand-tint}'
-  goal-card-done:
-    background: '{colors.card-done}'
-    title-color: '{colors.text-done}'
-    bar-fill: '{colors.text-done}'
-    shadow: none
-  progress-bar:
-    track: '{colors.brand-tint}'
-    fill: '{colors.brand}'
-    radius: '{rounded.full}'
+  week-block:
+    background: '{colors.goal-ink}'
+    text: '{colors.goal-page}'
+    badge-background: '{colors.goal-lime}'
+    badge-text: '{colors.goal-ink}'
+    radius: '{rounded.week-block}'
+  goal-tile:
+    background: 'goal color (goal-mint … goal-rose)'
+    text: '{colors.goal-ink}'
+    secondary-text: '{colors.goal-ink-secondary}'
+    radius: '{rounded.tile}'
+    padding: '{spacing.tile-padding}'
+    min-height: '{spacing.tile-min-height}'
+    ring: '36pt, {colors.goal-ink} arc on 20% gray track'
+    border-increased-contrast: '1pt {colors.goal-ink-secondary}'
+  goal-tile-wide:
+    span: 2 columns
+    min-height: '{spacing.tile-wide-min-height}'
+  goal-tile-reached:
+    border: 'inset 2.5pt {colors.goal-ink}'
+    badge-background: '{colors.goal-ink}'
+    badge-text: '{colors.goal-page}'
+  goal-tile-done:
+    opacity: 0.6
   quick-check-in:
-    background: '{colors.brand}'
-    text: '{colors.on-brand}'
-    radius: '{rounded.full}'
+    background: '{colors.goal-ink}'
+    text: '#FFFFFF'
+    background-dark: '{colors.goal-lime}'
+    text-dark: '{colors.goal-ink}'
+    radius: 9999px
     height: 34px
-    min-width: 52px
-    hit-area: '{spacing.hit-min}'
-    shadow: '0 3 10 rgba(79,114,67,0.35)'
-  quick-check-in-reached:
-    background: '{colors.card}'
-    text: '{colors.brand}'
-    border: '1.5px {colors.brand}'
-    shadow: none
-  goal-type-tag:
-    background: '{colors.badge-goal-fill}'
-    text: '{colors.brand}'
-    radius: '{rounded.badge}'
-  reached-banner-button:
-    background: '{colors.brand}'
-    text: '{colors.on-brand}'
-    radius: '{rounded.full}'
+    min-width: 46px
+    hit-area: 44px
+  new-goal-capsule:
+    background: '{colors.goal-ink}'
+    text: '#FFFFFF'
+    plus-dot: '{colors.goal-lime}'
+    background-dark: '{colors.goal-lime}'
+    text-dark: '{colors.goal-ink}'
+    radius: 9999px
+    shadow: '0 10 24 rgba(24,32,26,0.35)'
+  color-picker:
+    swatch: '34pt circle'
+    selected: '3pt page-colored gap + 2pt {colors.goal-ink} ring'
+  icon-picker:
+    grid: '6 columns × 3 rows'
+    cell-radius: '{rounded.icon-cell}'
+    cell-background: '{colors.surface-chip}'
+    selected: 'goal color fill + inset 2pt {colors.goal-ink}'
   goal-hero:
-    background: '{colors.card}'
-    radius: '{rounded.hero}'
-    padding: '{spacing.4}'
+    background: 'goal color'
+    radius: '{rounded.goal-hero}'
+    bar: '{spacing.bar-height-hero}, {colors.goal-ink} on 22% gray'
   pace-tile:
-    background: '{colors.surface-note}'
+    background: 'white at 55% over the goal color'
     radius: '{rounded.pace-tile}'
   week-chart:
-    background: '{colors.card}'
-    radius: '{rounded.card}'
-    bar: '{colors.brand-check}'
-    bar-today: '{colors.brand}'
-    bar-zero: '{colors.surface-chip}'
+    bar: 'goal color with inset 1.5pt {colors.goal-ink} at 35%'
+    bar-today: '{colors.goal-ink}'
+    bar-zero: '{colors.surface-chip}, 4pt high'
     bar-radius: '{rounded.chart-bar}'
-  check-in-log:
-    background: '{colors.card}'
-    radius: '{rounded.card}'
-    amount-text: '{colors.brand}'
-    day-header-text: '{colors.text-secondary}'
   check-in-dock:
-    primary-background: '{colors.brand}'
-    primary-text: '{colors.on-brand}'
-    secondary-background: '{colors.card}'
-    secondary-text: '{colors.brand}'
+    quick-background: 'goal color'
+    main-background: '{colors.goal-ink}'
+    main-text: '#FFFFFF'
     radius: '{rounded.dock-button}'
-    height: 48px
-  amount-sheet:
-    stepper-background: '{colors.brand-tint}'
-    stepper-icon: '{colors.brand}'
-    stepper-size: '{spacing.hit-min}'
-    chip: 'date-chip'
+    height: 54px
   celebration-card:
-    background: '{colors.card}'
-    radius: '{rounded.panel}'
-    shadow: '0 24 60 rgba(0,0,0,0.25)'
-    backdrop: '{colors.scrim} at 30%'
-    confetti: '{colors.brand}, {colors.brand-check}, {colors.priority-medium}, {colors.priority-low}, {colors.priority-high}, {colors.brand-tint}'
-  type-card:
-    border: '1.5px {colors.surface-chip}'
-    selected-border: '1.5px {colors.brand}'
-    selected-background: '{colors.badge-goal-fill}'
-    radius: 14px
+    background: 'goal color'
+    radius: '{rounded.celebration}'
+    confetti: 'the six goal colors + {colors.goal-ink} + {colors.goal-lime}'
 ---
 
 ## Brand & Style
 
-沿用任务页的基调：淡绿底色、品牌绿、安静的工具感。目标卡和任务卡是同一族浮卡，但不使用优先级色，目标的颜色只有品牌绿一种，靠进度条的长度说话。
+目标进度是 App 里最「打卡感」的一页，可以比日历和任务更活泼：每个目标是一块马卡龙色的方块，数字用圆体加粗，按钮是深色胶囊。年轻化只停留在这个 Tab，日历和任务页保持原来清新、低饱和的绿色风格。
 
-打卡是这个页面里最频繁的动作，所以它的反馈要比任务完成更明显一点：进度条动画、飘字、触感。达到总数是唯一允许“热闹”的时刻，用一次彩纸和达成卡，之后马上回到安静状态。
+骨架和另外两个 Tab 一致：内联顶栏（中间切换、右上一个次要操作），第一块是概览，新建在底部拇指区。用户换 Tab 时，按钮还在熟悉的位置，只是这一页的「皮肤」更亮。
 
-视觉参考：[mockups/goal-progress.html](mockups/goal-progress.html)，调整后的 6 台依次是 ① 目标列表、② 数量面板、③ 目标详情、④ 编辑面板、⑤ 达成时刻、⑥ 新建目标。本文件与原型冲突时以本文件为准。
+视觉参考：[mockups/goal-bento.html](mockups/goal-bento.html)，依次是 ① 列表浅色、② 列表深色、③ 空状态、④ 新建面板、⑤ 编辑面板、⑥ 详情、⑦ 数量面板、⑧ 达成卡。本文件与原型冲突时以本文件为准。
 
 ## Colors
 
-不新增颜色 token，全部引用任务页 DESIGN.md 的 token，深色值用同名 `-dark` 版本。
+本 Tab 新增一组 `goal-*` token，其余（`surface-chip`、`scrim` 等）继承任务页 DESIGN.md。每个颜色都有 `-dark` 版本，写进 `ColorTokens`，下表的组合由 `ColorContrastTests` 验证。
 
-- **进度条**：轨道 `{colors.brand-tint}`，填充 `{colors.brand}`。已完成目标的填充改为 `{colors.text-done}`。
-- **快速打卡按钮**：`{colors.brand}` 底配 `{colors.on-brand}` 字，对比度沿用任务页实测值（浅色 5.50，深色 9.27）。已达成后改为白底品牌绿字加描边。
-- **已达成卡片**：从 `{colors.badge-goal-fill}` 渐变到 `{colors.card}`。
-- **类型标签**：沿用目标徽章的配色 `{colors.badge-goal-fill}` 配品牌绿字（浅色 4.56，深色 6.03）。
-- **柱状图**：普通柱子 `{colors.brand-check}`，今天 `{colors.brand}`，没有打卡的日子 `{colors.surface-chip}` 细线。柱子是图形，旁边有日期和合计文字，不单独承担信息。
-- **彩纸**：只在达成卡出现，用品牌绿和三个优先级色。
+- **目标颜色（6 种）**：薄荷 `{colors.goal-mint}`、蜜桃 `{colors.goal-peach}`、薰衣草 `{colors.goal-lavender}`、天蓝 `{colors.goal-sky}`、柠檬 `{colors.goal-lemon}`、玫瑰 `{colors.goal-rose}`。用户在新建时选，用作这个目标的方块、详情大卡、达成卡底色，以及数量面板和底部打卡栏的点缀。颜色只做区分和装饰，不表达状态。
+- **墨色 `{colors.goal-ink}`**：方块上的正文、进度环、浅色模式下的「+N」和新目标胶囊、本周块底色。次要文字用 `{colors.goal-ink-secondary}`。
+- **柠檬绿 `{colors.goal-lime}`**：本周块里的「N 个已达成」标签、新目标胶囊里的加号圆点，深色模式下的「+N」和新目标胶囊底色。不作为目标颜色。
+- **页面底色 `{colors.goal-page}`**：本 Tab 的纯色底，替代任务页的绿色渐变，让马卡龙色更跳。
 
-**需要补测的对比度：** 柱状图 `{colors.brand-check}` 在卡片底上作为图形 ≥ 3.0；已完成进度条 `{colors.text-done}` 在 `{colors.brand-tint}` 轨道上 ≥ 3.0。加进 `ColorContrastTests`。
+**对比度（WCAG 2.x 实测）：**
+
+| 组合 | 目标 | 浅色 | 深色 |
+|---|---|---|---|
+| 正文，在 6 种目标颜色上 | 4.5 | 11.75 – 14.70 | 11.02 – 12.47 |
+| 次要文字，在 6 种目标颜色上 | 4.5 | 5.69 – 7.12 | 7.32 – 8.29 |
+| 白字在墨色（「+N」、胶囊、本周块） | 4.5 | 16.66 | — |
+| 墨色字在柠檬绿（深色「+N」、标签） | 4.5 | 12.89 | 12.89 |
+
+方块和页面底色只有 1.06 – 1.50，尤其柠檬几乎看不出边界。方块边界不承载信息；开启「增强对比度」时每个方块加 1pt `{colors.goal-ink-secondary}` 描边。
 
 ## Typography
 
-全部系统字体，支持动态字体，数字一律等宽（`monospacedDigit`）。
+系统字体，数字用 SF Pro Rounded（`.rounded` 设计）并等宽，支持动态字体。
 
-- `{typography.goal-title}`：目标卡上的名称。
-- `{typography.goal-meta}`：「45 / 100 本」「还差 55 本」，数字部分用 Semibold。
-- `{typography.goal-hero-number}`：详情大卡的累计数字，旁边的「/ 100 本」用 Title 3 次要色。
-- `{typography.amount-number}`：数量面板中间的数字，单位用 Callout 次要色。
-- `{typography.quick-check-in}`：快速打卡按钮上的「+5」。
+- `{typography.tile-title}`：方块上的图标和名称。
+- `{typography.tile-number}`：方块底部的「45 /100 本」。
+- `{typography.week-headline}`：本周块的「打卡 12 次 🔥」。
+- `{typography.goal-hero-number}`：详情大卡的累计数字。
+- `{typography.amount-number}`：数量面板中间的数字。
+- `{typography.quick-check-in}`、`{typography.capsule}`：「+N」和「新目标」胶囊。
 
 ## Layout & Spacing
 
-沿用任务页的 4pt 栅格、页面边距和卡片间距。目标卡内：标题行和进度条之间 `{spacing.3}`，进度条和数字行之间 `{spacing.2}`。卡片进度条高 `{spacing.bar-height-card}`，详情大卡进度条高 `{spacing.bar-height-hero}`。
-
-详情页底部打卡栏悬浮在 Home 指示条上方 `{spacing.6}`，列表底部留出栏高加 `{spacing.4}`。
+列表是两列网格，列间距和行间距 `{spacing.grid-gap}`，页面左右边距 13pt。方块最小高度 `{spacing.tile-min-height}`，清单型方块横跨两列、最小高度 `{spacing.tile-wide-min-height}`。新目标胶囊悬浮在标签栏上方 10pt，网格底部留出胶囊高度加 16pt。辅助功能字号下网格改为单列。
 
 ## Elevation & Depth
 
-沿用任务页的三层：页面底色；目标卡、概览卡、详情大卡、柱状图卡、底部打卡栏带柔和绿色阴影；数量面板、编辑面板、达成卡是最上层。达成卡背后是 30% 遮罩，不做模糊。已完成目标卡没有阴影。
+本 Tab 的方块和本周块是平的，不加阴影，靠颜色块区分；只有新目标胶囊、底部打卡栏的主按钮、面板和达成卡有阴影。深色模式下去掉所有阴影。达成卡背后是 32% 墨色遮罩。
 
 ## Shapes
 
-目标卡和柱状图卡 `{rounded.card}`，详情大卡 `{rounded.hero}`，达成卡 `{rounded.panel}`，节奏卡 `{rounded.pace-tile}`，底部打卡栏按钮 `{rounded.dock-button}`。快速打卡按钮和进度条全圆角。
+方块和本周块 `{rounded.tile}`，详情大卡 `{rounded.goal-hero}`，达成卡 `{rounded.celebration}`，图标格子 `{rounded.icon-cell}`，底部打卡栏按钮 `{rounded.dock-button}`。「+N」、新目标胶囊、色块和进度环都是全圆角。
 
 ## Components
 
-- **目标卡**：第一行名称，右边是快速打卡按钮（计数型）或「清单」类型标签（清单型）。第二行进度条。第三行左边「45 / 100 本」，右边「还差 55 本」。已达成时换 `goal-card-reached` 底色，底部加一条虚线和达成提示条。原型 ①。
-- **目标概览卡**：直接用任务页的 `hero-card`（任务中心配色），左边「本周 / 打卡 12 次 / 4 个目标进行中」，右边完成环写「1/4」。
-- **数量面板**：标题行「取消 · 目标名」，中间 −、数字加单位、+，下面一行快捷数量 chip（用 `date-chip` 外观），预览一行，最下面全宽按钮「打卡 +5 本」。原型 ②。
-- **详情大卡**：大数字、「/ 100 本」、「还差 55 本」（「55 本」用品牌绿）、粗进度条、百分比和开始日期，再下面是两格节奏卡。原型 ③。
-- **7 天柱状图卡**：标题「最近 7 天」，右侧合计，下面 7 根柱子，柱下是星期，最后一根标「今天」。
-- **打卡记录卡**：按天分组的白色卡片，组头是次要色小字，左边日期、右边当天合计；行内「+3」品牌绿加粗，「42 → 45」正文，时间次要色。
-- **底部打卡栏**：左边 56pt 宽的白底按钮「+3」，右边全宽品牌绿按钮「打卡…」。原型 ③。
-- **编辑面板**：用任务页的 `edit-panel`，去掉优先级色条。字段用 `note-field` 底色的输入块，总数和单位并排。原型 ④。
-- **达成卡**：居中浮卡，上面奖牌图标（SF Symbol `medal.fill`，品牌绿），标题、说明，两个并排按钮，「完成目标」是品牌绿实心，「继续打卡」是 `surface-chip` 底。原型 ⑤。
-- **类型卡**：新建目标里两张并排卡片，图标（`plus.circle` / `checklist`）、名称、一句说明、一个例子。选中时品牌绿描边加 `badge-goal-fill` 底。原型 ⑥。
+- **本周块**：墨色底的横条，左边小字「本周」和大字「打卡 12 次 🔥」，右边柠檬绿标签「1 个已达成」。原型 ①。
+- **目标方块**：左上图标加名称，右上 36pt 进度环，底部大数字和剩余文字，右下「+N」。已达成的方块加 2.5pt 墨色内描边，左下角一个墨色「已达成」小标签。已完成的方块整体 60% 不透明，没有「+N」，剩余文字换成完成日期。原型 ①②。
+- **示例方块**：目标颜色 75% 不透明，2pt 虚线墨色描边（25%），只有图标、名称和「示例 · 轻点开始」。原型 ③。
+- **新目标胶囊**：墨色胶囊，左边柠檬绿圆点里一个「+」，右边「新目标」。原型 ①。
+- **新建面板**：顶部方块预览（用当前选择的颜色和图标渲染一行），然后名称、颜色、图标、类型卡、总数和单位。名称输入框聚焦时 2pt 墨色描边。原型 ④。
+- **颜色选择**：6 个 34pt 色块一行，选中的外面加一圈页面色间隙和墨色圆环。
+- **图标选择**：6 × 3 的 emoji 网格，选中格用目标颜色填充加墨色描边。
+- **详情大卡**：整块目标颜色，右上一个 45% 白色的大圆作装饰；图标、名称、大数字、剩余文字、进度条，节奏两格是半透明白底。原型 ⑥。
+- **7 天柱状图、打卡记录**：白色卡片，柱子按 `week-chart` 规格。
+- **底部打卡栏**：左边目标颜色的「+N」方钮，右边墨色「打卡…」。原型 ⑥。
+- **数量面板**：−/+ 圆钮和选中的快捷数量用目标颜色，主按钮墨色「打卡 +5 本」。原型 ⑦。
+- **达成卡**：目标颜色底，大号目标图标，标题「跑步 达成了！」，两个按钮：半透明白「继续打卡」、墨色「完成目标」。原型 ⑧。
+- **编辑面板**：任务页 `edit-panel` 外观，顶部色条换成目标颜色，新增颜色和图标两行。原型 ⑤。
 
 ## Do's and Don'ts
 
 | Do | Don't |
 |---|---|
-| 目标只用品牌绿一种颜色 | 给目标套优先级色 |
-| 数字后面跟单位，没有单位就只写数字 | 显示「45/100 」这样带多余空格的文字 |
-| 打卡后用进度条动画和 Toast 反馈 | 打卡后什么都不变，只靠数字更新 |
-| 彩纸只在第一次达到总数时出现 | 每次打卡都放动画 |
-| 「还差多少」用文字写出来 | 只靠进度条长度表达剩余 |
-| 徽章和图标用 SF Symbol | 照搬原型里的 ＋ ☑ 🏅 字符 |
-| 快速打卡按钮热区保持 44pt | 为了卡片紧凑缩小按钮热区 |
+| 年轻化视觉只用在目标进度 Tab | 把马卡龙色带进日历或任务页 |
+| 方块上的字一律用墨色 token | 按底色深浅换白字 |
+| 已达成用描边加「已达成」文字 | 只靠换颜色表示达成 |
+| 数字用圆体、等宽 | 数字用默认字体导致跳动 |
+| 深色模式用 `-dark` 版本的目标颜色 | 深色模式下直接用浅色马卡龙 |
+| 图标可以不选，没图标时只显示名称 | 没图标时放占位符 |
+| 「+N」和胶囊热区保持 44pt | 为了方块紧凑缩小热区 |

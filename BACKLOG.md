@@ -62,6 +62,14 @@
 - [x] 38 单位：`TaskItem.goalUnit: String?`（轻量迁移，旧目标为 nil）；新建和编辑面板的单位输入，最多 4 个字，可以不填；列表、详情、数量面板、Toast、达成卡、VoiceOver 文案都带单位，没有单位时只写数字；清单型固定「项」；`CheckInRules.generatedTitle` 带单位（「读书 +5 本」）+ 测试，已生成的旧任务标题不改
 - [x] 39 节奏、7 天柱状图、记录按天分组：QingCore 按天汇总、日均（累计 / 从第一次打卡到今天的天数，含首尾，保留一位小数）、预计达成日期（有打卡的天数少于 3 天、已达成或已完成时不给）+ 测试（含跨午夜）；详情页节奏卡和最近 7 天柱状图（只用于计数型，没有打卡时不显示）；打卡记录按天分组，组头显示当天合计，左滑删除沿用；辅助功能：柱状图和节奏卡各合并成一个元素；补 `ColorContrastTests`（柱子在卡片底上 ≥ 3.0）
 
+切片 40 到 44 是目标进度的便当格改版（方案 B），规范同上（[DESIGN.md](_bmad-output/planning-artifacts/ux-designs/ux-QingTodo-goals-2026-11-18/DESIGN.md)、[EXPERIENCE.md](_bmad-output/planning-artifacts/ux-designs/ux-QingTodo-goals-2026-11-18/EXPERIENCE.md)），原型见 [mockups/goal-bento.html](_bmad-output/planning-artifacts/ux-designs/ux-QingTodo-goals-2026-11-18/mockups/goal-bento.html)。年轻化视觉只用于目标进度 Tab，日历和任务页不动。切片按顺序依赖。
+
+- [ ] 40 目标颜色与图标数据：`TaskItem` 新增 `goalColorRaw: String?`、`goalIcon: String?`（轻量迁移，旧目标为 nil）；QingCore `GoalPalette` + 测试（6 色键 mint、peach、lavender、sky、lemon、rose 的顺序，新建默认色按已有目标数轮换，颜色为 nil 的旧目标按创建顺序轮换显示且不写回，18 个图标备选）；DESIGN.md 的全部 `goal-*` 颜色（浅色和深色）写进 `ColorTokens`；`ColorContrastTests` 覆盖对比度表的每一组；`TaskStore.addGoal` 增加颜色和图标参数
+- [ ] 41 目标页骨架：去掉大标题和导航栏「+」，顶栏中间分段「进行中 N | 已完成 N」（`goalsSegment`）、右上 ···（只有设置）；本周块替换概览卡（`OverviewCard.goals` 去掉完成环，保留「N 个已达成」）；标签栏上方居中的新目标胶囊（`addGoal`），网格底部留白；删除列表底部的已完成折叠分组和 `goalsCompletedCollapsed`；页面底色改为 `goal-page`；改写 `GoalsUITests` 里打开已完成目标的步骤
+- [ ] 42 便当格方块：`ScrollView` + 两列 `LazyVGrid`；方块（目标颜色底、图标和名称、进度环、圆体大数字、剩余文字、右下「+N」）、清单型整行方块、已达成描边和标签、已完成样式；轻点「+N」时整块回弹；深色模式用 `-dark` 颜色、「+N」和胶囊改柠檬绿；空状态三块示例方块（`goalExample.*`）；辅助功能字号改单列；增强对比度加描边；方块的辅助功能标签带图标
+- [ ] 43 新建与编辑面板的颜色和图标：新建面板顶部方块预览、颜色选择（`goalColor.*`）、图标选择（`goalIcon.*`，再点取消）；点示例方块打开新建面板并预填；编辑面板新增颜色和图标两行、顶部色条换成目标颜色；UI 测试覆盖新建时选色选图标、编辑时改色
+- [ ] 44 详情与面板换皮：详情大卡整块目标颜色并显示图标、节奏两格放进大卡、柱状图柱子用目标颜色、底部打卡栏「+N」用目标颜色；数量面板的 −/+ 和选中 chip 用目标颜色；达成卡底色和大图标用目标颜色和图标（无图标时 🏅）、彩纸用调色板；减弱动态效果和降低透明度下的表现沿用；在 iPhone 14 和 iPhone 16 Pro 真机上用深色模式和最大辅助功能字号各走一遍 Flow 1
+
 ## 暂不做
 
-重复任务、自然语言识别日期、拖到其他清单、清单文件夹 UI、iCloud 同步、会员与付费、协作共享、日历 Tab 接入编辑面板和底部输入条、任务中心「以后」分组、新建时直接输入子任务、目标拖动排序、目标截止日期、目标页底部输入条。
+重复任务、自然语言识别日期、拖到其他清单、清单文件夹 UI、iCloud 同步、会员与付费、协作共享、日历 Tab 接入编辑面板和底部输入条、任务中心「以后」分组、新建时直接输入子任务、目标拖动排序、目标截止日期、目标页底部输入条、系统 emoji 键盘选目标图标。

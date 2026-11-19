@@ -35,8 +35,12 @@ final class GoalsUITests: XCTestCase {
         app.buttons["addGoal"].tap()
         let name = app.textFields["goalNameField"]
         XCTAssertTrue(name.waitForExistence(timeout: 2))
+        waitForKeyboardFocus(name)
         name.typeText("跑步")
         let create = app.buttons["createGoal"]
+        // The type cards default to counting.
+        XCTAssertTrue(app.buttons["goalType.counter"].isSelected)
+        XCTAssertFalse(app.buttons["goalType.checklist"].isSelected)
         // Counter goals need a target before they can be created.
         XCTAssertFalse(create.isEnabled)
         let target = app.textFields["goalTargetField"]
@@ -51,8 +55,9 @@ final class GoalsUITests: XCTestCase {
 
         app.buttons["addGoal"].tap()
         XCTAssertTrue(name.waitForExistence(timeout: 2))
+        waitForKeyboardFocus(name)
         name.typeText("装修")
-        app.buttons["清单"].tap()
+        app.buttons["goalType.checklist"].tap()
         XCTAssertFalse(app.textFields["goalTargetField"].exists)
         create.tap()
         // Checklist goals open their detail right away.
@@ -69,19 +74,27 @@ final class GoalsUITests: XCTestCase {
         app.buttons["addGoal"].tap()
         let field = app.textFields["goalNameField"]
         XCTAssertTrue(field.waitForExistence(timeout: 2))
+        waitForKeyboardFocus(field)
         field.typeText(name)
         let targetField = app.textFields["goalTargetField"]
         targetField.tap()
         targetField.typeText(target)
         app.buttons["createGoal"].tap()
         XCTAssertTrue(goal(name).waitForExistence(timeout: 2))
+        // A long press while the sheet is still sliding away is lost; wait until it is gone.
+        wait(for: [expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: field)], timeout: 3)
     }
 
     private func checkIn(_ amount: String, expectingDefault expected: String) {
         // A long press on "+N" opens the amount sheet; a tap would check in right away.
-        app.buttons["quickCheckIn"].firstMatch.press(forDuration: 0.8)
         let field = app.textFields["checkInAmountField"]
-        XCTAssertTrue(field.waitForExistence(timeout: 4), "Check-in sheet did not open")
+        // A press that lands while a just-added row is still animating in is cancelled;
+        // press again once before failing.
+        for _ in 0..<2 where !field.exists {
+            app.buttons["quickCheckIn"].firstMatch.press(forDuration: 0.8)
+            _ = field.waitForExistence(timeout: 3)
+        }
+        XCTAssertTrue(field.exists, "Check-in sheet did not open")
         XCTAssertEqual(field.value as? String, expected)
         // Tap the trailing edge so the cursor lands after the pre-filled amount on every
         // screen width; a centered tap can put it before the digits.
@@ -157,6 +170,9 @@ final class GoalsUITests: XCTestCase {
 
         // The quick button now repeats the last amount.
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == 'quickCheckIn' AND label == '打卡 20'")).firstMatch.waitForExistence(timeout: 2))
+        // A tap after a long press still checks in (the long press must not swallow it).
+        quick.tap()
+        waitForValue(goal("背单词"), "已完成 41，目标 100")
     }
 
     @MainActor
@@ -208,8 +224,9 @@ final class GoalsUITests: XCTestCase {
         app.buttons["addGoal"].tap()
         let name = app.textFields["goalNameField"]
         XCTAssertTrue(name.waitForExistence(timeout: 2))
+        waitForKeyboardFocus(name)
         name.typeText("装修")
-        app.buttons["清单"].tap()
+        app.buttons["goalType.checklist"].tap()
         app.buttons["createGoal"].tap()
 
         // A new checklist goal opens straight into its detail.

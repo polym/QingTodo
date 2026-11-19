@@ -277,11 +277,18 @@ struct QuickCheckInButton: View {
             .overlay(alignment: .top) { floatingAmount }
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
-            .onTapGesture {
-                taps += 1
-                onCheckIn(amount)
-            }
-            .onLongPressGesture(minimumDuration: 0.4, perform: onLongPress)
+            // One composed gesture: the long press is tried first and, released early, falls
+            // back to the tap. High priority so the card's own tap (open detail) never wins.
+            // Separate tap and long-press gestures sometimes missed the long press, and a
+            // Button with a simultaneous long press sometimes swallowed the next tap.
+            .highPriorityGesture(
+                LongPressGesture(minimumDuration: 0.4)
+                    .onEnded { _ in onLongPress() }
+                    .exclusively(before: TapGesture().onEnded {
+                        taps += 1
+                        onCheckIn(amount)
+                    })
+            )
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isButton)
             .accessibilityLabel("打卡 \(amount)")
@@ -328,6 +335,45 @@ struct GoalProgressBar: View {
     }
 }
 
+/// One of the two goal types in the new goal sheet: icon, name, one line and an example,
+/// so the choice does not hinge on the words 计数 / 清单.
+private struct TypeCard: View {
+    let icon: String
+    let title: String
+    let detail: String
+    let example: String
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 3) {
+                Image(systemName: icon)
+                    .font(.title3)
+                    .foregroundStyle(Color.brand)
+                Text(title)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.primary)
+                Text(detail)
+                    .font(.caption)
+                    .foregroundStyle(Color.textSecondary)
+                Text(example)
+                    .font(.caption)
+                    .foregroundStyle(Color.textSecondary)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .padding(12)
+            .background(isSelected ? Color.badgeGoalFill : Color.card, in: shape)
+            .overlay { shape.strokeBorder(isSelected ? Color.brand : Color.surfaceChip, lineWidth: 1.5) }
+            .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
 /// Name, type (locked after creation), and the target for counter goals.
 struct NewGoalSheet: View {
     @Environment(\.dismiss) private var dismiss
@@ -347,14 +393,22 @@ struct NewGoalSheet: View {
                         .accessibilityIdentifier("goalNameField")
                 }
                 Section {
-                    Picker("类型", selection: $type) {
-                        Text("计数").tag(GoalType.counter)
-                        Text("清单").tag(GoalType.checklist)
+                    HStack(alignment: .top, spacing: 8) {
+                        TypeCard(
+                            icon: "plus.circle", title: "累计数量", detail: "每次打卡加一个数",
+                            example: "例：读书、跑步公里数", isSelected: type == .counter
+                        ) { type = .counter }
+                        .accessibilityIdentifier("goalType.counter")
+                        TypeCard(
+                            icon: "checklist", title: "完成检查项", detail: "逐项勾掉",
+                            example: "例：搬家准备、旅行清单", isSelected: type == .checklist
+                        ) { type = .checklist }
+                        .accessibilityIdentifier("goalType.checklist")
                     }
-                    .pickerStyle(.segmented)
-                    .accessibilityIdentifier("goalTypePicker")
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
                 } header: {
-                    Text("类型")
+                    Text("怎么算进度")
                 } footer: {
                     Text("创建后不能修改类型")
                 }

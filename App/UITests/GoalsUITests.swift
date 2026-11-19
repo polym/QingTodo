@@ -250,6 +250,39 @@ final class GoalsUITests: XCTestCase {
     }
 
     @MainActor
+    func testNewGoalTakesAColorAndIconThatTheEditPanelChanges() {
+        openGoals()
+        app.buttons["addGoal"].tap()
+        let name = app.textFields["goalNameField"]
+        XCTAssertTrue(name.waitForExistence(timeout: 2))
+        waitForKeyboardFocus(name)
+        name.typeText("跑步")
+        // The first goal gets the first color; pick another color and an icon.
+        XCTAssertTrue(app.buttons["goalColor.mint"].isSelected)
+        app.buttons["goalColor.sky"].tap()
+        app.buttons["goalIcon.1"].tap()
+        XCTAssertTrue(app.buttons["goalColor.sky"].isSelected)
+        XCTAssertTrue(app.buttons["goalIcon.1"].isSelected)
+        let target = app.textFields["goalTargetField"]
+        target.tap()
+        target.typeText("100")
+        app.buttons["createGoal"].tap()
+        XCTAssertTrue(goal("🏃 跑步").waitForExistence(timeout: 3), "Tile label should start with the icon")
+
+        // The edit panel shows the stored color and changes it.
+        goal("🏃 跑步").tap()
+        app.buttons["goalMenu"].tap()
+        let rose = app.buttons["goalColor.rose"]
+        XCTAssertTrue(rose.waitForExistence(timeout: 2))
+        XCTAssertTrue(app.buttons["goalColor.sky"].isSelected)
+        rose.tap()
+        app.buttons["panelDone"].tap()
+        app.buttons["goalMenu"].tap()
+        XCTAssertTrue(app.buttons["goalColor.rose"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.buttons["goalColor.rose"].isSelected)
+    }
+
+    @MainActor
     func testCheckInFromListShowsUndoToast() {
         openGoals()
         createCounterGoal("读书", target: "10")

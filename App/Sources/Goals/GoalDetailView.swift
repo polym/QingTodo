@@ -353,6 +353,8 @@ private struct GoalEditPanel: View {
     @State private var name = ""
     @State private var target = ""
     @State private var unit = ""
+    @State private var color: GoalColor = .mint
+    @State private var icon: String?
     @State private var originalName = ""
     @State private var originalTarget: Int?
     @State private var isShown = false
@@ -381,6 +383,10 @@ private struct GoalEditPanel: View {
                         }
                     }
                 }
+                Text("颜色").font(.caption).foregroundStyle(Color.textSecondary)
+                GoalColorPicker(selection: $color)
+                Text("图标").font(.caption).foregroundStyle(Color.textSecondary)
+                GoalIconPicker(selection: $icon, color: color)
                 Text("类型：\(goal.goalType == .checklist ? "完成检查项" : "累计数量")（创建后不能修改）")
                     .font(.caption)
                     .foregroundStyle(Color.textSecondary)
@@ -396,7 +402,10 @@ private struct GoalEditPanel: View {
                 }
             }
             .padding(18)
+            .padding(.top, 6)
             .background(Color.card, in: shape)
+            .overlay(alignment: .top) { Color.goal(color).frame(height: 8) }
+            .clipShape(shape)
             .overlay {
                 if contrast == .increased { shape.strokeBorder(Color.textSecondary, lineWidth: 1) }
             }
@@ -411,6 +420,9 @@ private struct GoalEditPanel: View {
             .accessibilityIdentifier("editPanel")
         }
         .onChange(of: name) { _, new in _ = TaskStore.renameGoal(goal, to: new) }
+        // Loading the shown color must not store it for goals that never had one.
+        .onChange(of: color) { _, new in if new != goal.goalColor { goal.goalColorRaw = new.rawValue } }
+        .onChange(of: icon) { _, new in goal.goalIcon = new }
         .onChange(of: unit) { _, new in
             if new.count > 4 { unit = String(new.prefix(4)) }
             goal.goalUnit = GoalRules.unit(from: new)
@@ -424,6 +436,8 @@ private struct GoalEditPanel: View {
             originalTarget = goal.goalTarget
             target = "\(goal.goalTarget ?? 0)"
             unit = goal.goalUnit ?? ""
+            color = goal.goalColor
+            icon = goal.goalIcon
             withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.3, dampingFraction: 0.85)) { isShown = true }
             titleFocused = true
         }

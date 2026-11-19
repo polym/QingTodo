@@ -17,7 +17,8 @@ struct GoalsTab: View {
     @AppStorage("firstWeekday") private var firstWeekday = 2
     /// Cold start shows goals in progress.
     @State private var segment: GoalsSegment = .active
-    @State private var isNewGoalPresented = false
+    /// The new goal sheet's starting values; set to present it.
+    @State private var newGoal: GoalDraft?
     @State private var isSettingsPresented = false
     @State private var feedback = CompletionFeedback()
     @State private var detailGoal: TaskItem?
@@ -35,7 +36,7 @@ struct GoalsTab: View {
                 VStack(alignment: .leading, spacing: 10) {
                     WeekBlock(card: overview(active: active), reached: reachedCount(active))
                     if goals.isEmpty {
-                        GoalExamples { isNewGoalPresented = true }
+                        GoalExamples { newGoal = $0 }
                     } else if segment == .completed && completed.isEmpty {
                         Text("完成的目标会出现在这里")
                             .font(.subheadline)
@@ -45,7 +46,7 @@ struct GoalsTab: View {
                     GoalGrid(goals: shown) { goal in
                         GoalTile(
                             goal: goal,
-                            color: color(of: goal),
+                            color: goal.goalColor,
                             onOpen: { detailGoal = goal },
                             onQuickCheckIn: { feedback.checkIn(goal, amount: $0, in: context) },
                             onCheckIn: { checkInGoal = goal }
@@ -75,14 +76,17 @@ struct GoalsTab: View {
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 0) {
                     ToastSlot(feedback: feedback)
-                    NewGoalCapsule { isNewGoalPresented = true }
+                    NewGoalCapsule { newGoal = GoalDraft(color: GoalPalette.defaultColor(existingGoalCount: goals.count)) }
                         .padding(.bottom, 10)
                 }
             }
-            .sheet(isPresented: $isNewGoalPresented, onDismiss: openCreatedChecklist) {
-                NewGoalSheet { name, type, target, unit in
-                    let goal = try? TaskStore.addGoal(named: name, type: type, targetInput: target, unitInput: unit, in: context)
-                    if type == .checklist { createdChecklist = goal }
+            .sheet(item: $newGoal, onDismiss: openCreatedChecklist) { draft in
+                NewGoalSheet(draft: draft) { made in
+                    let goal = try? TaskStore.addGoal(
+                        named: made.name, type: made.type, targetInput: made.target, unitInput: made.unit,
+                        color: made.color, icon: made.icon, in: context
+                    )
+                    if made.type == .checklist { createdChecklist = goal }
                 }
             }
             .sheet(isPresented: $isSettingsPresented) { SettingsView() }
@@ -129,14 +133,6 @@ struct GoalsTab: View {
         detailGoal = goal
     }
 
-    /// Creation order of every goal, for goals made before colors existed.
-    private var colorIndex: [UUID: Int] {
-        Dictionary(uniqueKeysWithValues: goals.sorted { $0.createdAt < $1.createdAt }.enumerated().map { ($1.id, $0) })
-    }
-
-    private func color(of goal: TaskItem) -> GoalColor {
-        GoalPalette.displayColor(stored: goal.goalColorRaw, creationIndex: colorIndex[goal.id] ?? 0)
-    }
 }
 
 /// The ink strip at the top of the Goals tab: this week's check-ins and, in lime, how many
@@ -203,6 +199,14 @@ private struct NewGoalCapsule: View {
 }
 
 extension TaskItem {
+    /// The goal's tile color. Goals made before colors existed get one by creation order
+    /// among the goals not in the trash; it is only shown, never stored.
+    // ponytail: scans the goals list per call, fine for a handful of goals.
+    var goalColor: GoalColor {
+        let goals = (list?.tasks ?? []).filter { $0.isGoal && $0.deletedAt == nil }.sorted { $0.createdAt < $1.createdAt }
+        return GoalPalette.displayColor(stored: goalColorRaw, creationIndex: goals.firstIndex { $0.id == id } ?? 0)
+    }
+
     /// Progress for a goal row: check-in total for counters, checked items for checklists.
     var goalProgress: GoalProgress {
         switch goalType {
@@ -390,10 +394,12 @@ struct GoalTile: View {
 
 /// Shown when there are no goals: three dashed sample tiles that open the new goal sheet.
 private struct GoalExamples: View {
-    let onPick: () -> Void
+    let onPick: (GoalDraft) -> Void
 
-    private static let samples: [(icon: String, name: String, color: GoalColor)] = [
-        ("📚", "读完 12 本书", .mint), ("🏃", "跑 100 公里", .peach), ("💧", "每天 8 杯水", .sky),
+    private static let samples: [GoalDraft] = [
+        GoalDraft(name: "读完 12 本书", target: "12", unit: "本", color: .mint, icon: "📚"),
+        GoalDraft(name: "跑 100 公里", target: "100", unit: "公里", color: .peach, icon: "🏃"),
+        GoalDraft(name: "每天 8 杯水", target: "8", unit: "杯", color: .sky, icon: "💧"),
     ]
 
     var body: some View {
@@ -407,9 +413,9 @@ private struct GoalExamples: View {
             .padding(.horizontal, 4)
             .padding(.top, 4)
             ForEach(Array(Self.samples.enumerated()), id: \.offset) { index, sample in
-                Button(action: onPick) {
+                Button { onPick(sample) } label: {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("\(sample.icon) \(sample.name)")
+                        Text("\(sample.icon ?? "") \(sample.name)")
                             .font(.subheadline.weight(.heavy))
                         Text("示例 · 轻点开始")
                             .font(.caption)
@@ -554,36 +560,119 @@ private struct TypeCard: View {
     }
 }
 
-/// Name, type (locked after creation), and the target for counter goals.
+/// What the new goal sheet starts with and hands back: blank from the capsule, filled in
+/// from an example tile.
+struct GoalDraft: Identifiable {
+    let id = UUID()
+    var name = ""
+    var type: GoalType = .counter
+    var target = ""
+    var unit = ""
+    var color: GoalColor
+    var icon: String?
+}
+
+/// Six color swatches in a row; the selected one has a ring. Labels are the color names.
+struct GoalColorPicker: View {
+    @Binding var selection: GoalColor
+
+    var body: some View {
+        HStack(spacing: 10) {
+            ForEach(GoalColor.allCases, id: \.self) { color in
+                Button { selection = color } label: {
+                    Circle()
+                        .fill(Color.goal(color))
+                        .overlay { Circle().strokeBorder(Color.goalInk.opacity(0.08), lineWidth: 1) }
+                        .frame(width: 34, height: 34)
+                        .padding(3)
+                        .overlay {
+                            if selection == color { Circle().strokeBorder(Color.goalInk, lineWidth: 2) }
+                        }
+                        .frame(width: 44, height: 44)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(color.name)
+                .accessibilityAddTraits(selection == color ? .isSelected : [])
+                .accessibilityIdentifier("goalColor.\(color.rawValue)")
+            }
+        }
+    }
+}
+
+/// 6 × 3 emoji grid; tapping the selected one clears it (no icon).
+struct GoalIconPicker: View {
+    @Binding var selection: String?
+    let color: GoalColor
+
+    var body: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 6), spacing: 8) {
+            ForEach(Array(GoalPalette.icons.enumerated()), id: \.offset) { index, icon in
+                let selected = selection == icon
+                Button { selection = selected ? nil : icon } label: {
+                    Text(icon)
+                        .font(.title3)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(selected ? Color.goal(color) : Color.surfaceChip, in: RoundedRectangle(cornerRadius: 14))
+                        .overlay {
+                            if selected { RoundedRectangle(cornerRadius: 14).strokeBorder(Color.goalInk, lineWidth: 2) }
+                        }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(icon)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+                .accessibilityIdentifier("goalIcon.\(index)")
+            }
+        }
+    }
+}
+
+/// Preview tile, name, color, icon, type (locked after creation), and the total and unit
+/// for counter goals. The preview follows every choice.
 struct NewGoalSheet: View {
     @Environment(\.dismiss) private var dismiss
-    let onCreate: (_ name: String, _ type: GoalType, _ target: String, _ unit: String) -> Void
+    let onCreate: (GoalDraft) -> Void
 
-    @State private var name = ""
-    @State private var type: GoalType = .counter
-    @State private var target = ""
-    @State private var unit = ""
+    @State private var draft: GoalDraft
     @FocusState private var nameFocused: Bool
+
+    init(draft: GoalDraft, onCreate: @escaping (GoalDraft) -> Void) {
+        _draft = State(initialValue: draft)
+        self.onCreate = onCreate
+    }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("目标名称", text: $name)
+                    preview
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                }
+                Section("名称") {
+                    TextField("目标名称", text: $draft.name)
                         .focused($nameFocused)
                         .accessibilityIdentifier("goalNameField")
+                }
+                Section("颜色") {
+                    GoalColorPicker(selection: $draft.color)
+                }
+                Section {
+                    GoalIconPicker(selection: $draft.icon, color: draft.color)
+                } header: {
+                    Text("图标 · 可以不选")
                 }
                 Section {
                     HStack(alignment: .top, spacing: 8) {
                         TypeCard(
                             icon: "plus.circle", title: "累计数量", detail: "每次打卡加一个数",
-                            example: "例：读书、跑步公里数", isSelected: type == .counter
-                        ) { type = .counter }
+                            example: "例：读书、跑步公里数", isSelected: draft.type == .counter
+                        ) { draft.type = .counter }
                         .accessibilityIdentifier("goalType.counter")
                         TypeCard(
                             icon: "checklist", title: "完成检查项", detail: "逐项勾掉",
-                            example: "例：搬家准备、旅行清单", isSelected: type == .checklist
-                        ) { type = .checklist }
+                            example: "例：搬家准备、旅行清单", isSelected: draft.type == .checklist
+                        ) { draft.type = .checklist }
                         .accessibilityIdentifier("goalType.checklist")
                     }
                     .listRowInsets(EdgeInsets())
@@ -593,17 +682,17 @@ struct NewGoalSheet: View {
                 } footer: {
                     Text("创建后不能修改类型")
                 }
-                if type == .counter {
+                if draft.type == .counter {
                     Section {
                         HStack {
-                            TextField("正整数", text: $target)
+                            TextField("正整数", text: $draft.target)
                                 .keyboardType(.numberPad)
                                 .accessibilityIdentifier("goalTargetField")
                             Divider()
-                            TextField("单位，可不填", text: $unit)
+                            TextField("单位，可不填", text: $draft.unit)
                                 .accessibilityLabel("单位")
                                 .accessibilityIdentifier("goalUnitField")
-                                .onChange(of: unit) { _, new in if new.count > 4 { unit = String(new.prefix(4)) } }
+                                .onChange(of: draft.unit) { _, new in if new.count > 4 { draft.unit = String(new.prefix(4)) } }
                         }
                     } header: {
                         Text("总数")
@@ -612,7 +701,7 @@ struct NewGoalSheet: View {
                     }
                 }
             }
-            .navigationTitle("新建目标")
+            .navigationTitle("新目标")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -620,15 +709,36 @@ struct NewGoalSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("创建") {
-                        onCreate(name, type, target, unit)
+                        onCreate(draft)
                         dismiss()
                     }
-                    .disabled(!GoalRules.canCreate(name: name, type: type, targetInput: target))
+                    .disabled(!GoalRules.canCreate(name: draft.name, type: draft.type, targetInput: draft.target))
                     .accessibilityIdentifier("createGoal")
                 }
             }
             .onAppear { nameFocused = true }
         }
         .presentationDetents([.large])
+    }
+
+    /// One row in the goal's color: icon, name and "0 / total".
+    private var preview: some View {
+        let name = GoalRules.name(from: draft.name) ?? "目标名称"
+        let total = draft.type == .counter
+            ? "0 / \(CheckInRules.quantity(GoalRules.target(from: draft.target) ?? 0, unit: GoalRules.unit(from: draft.unit)))"
+            : "完成检查项"
+        return HStack(spacing: 10) {
+            if let icon = draft.icon { Text(icon).font(.title) }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name).font(.headline.weight(.heavy))
+                Text(total).font(.caption).foregroundStyle(Color.goalInkSecondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(Color.goalInk)
+        .padding(14)
+        .background(Color.goal(draft.color), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("预览：\(name)")
     }
 }

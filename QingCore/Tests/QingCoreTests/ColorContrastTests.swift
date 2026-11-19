@@ -17,6 +17,26 @@ struct ColorContrastTests {
         #expect(ColorContrast.ratio(D.brandCheck, D.card) >= ColorContrast.graphicAA)
     }
 
+    /// Goals tab (bento): text on every goal color, the +N button and the lime label.
+    @Test func goalTileTextMeetsAAOnEveryGoalColor() {
+        #expect(L.goalColors.count == GoalColor.allCases.count)
+        #expect(D.goalColors.count == GoalColor.allCases.count)
+        for bg in L.goalColors {
+            #expect(ColorContrast.ratio(L.goalInk, bg) >= ColorContrast.textAA)
+            #expect(ColorContrast.ratio(L.goalInkSecondary, bg) >= ColorContrast.textAA)
+        }
+        for bg in D.goalColors {
+            #expect(ColorContrast.ratio(D.goalInk, bg) >= ColorContrast.textAA)
+            #expect(ColorContrast.ratio(D.goalInkSecondary, bg) >= ColorContrast.textAA)
+        }
+        #expect(ColorContrast.ratio(0xFFFFFF, L.goalInk) >= ColorContrast.textAA)
+        #expect(ColorContrast.ratio(L.goalInk, L.goalLime) >= ColorContrast.textAA)
+        #expect(ColorContrast.ratio(L.goalInk, D.goalLime) >= ColorContrast.textAA)
+        // The week block: page-colored text on ink.
+        #expect(ColorContrast.ratio(L.goalPage, L.goalInk) >= ColorContrast.textAA)
+        #expect(ColorContrast.ratio(D.goalPage, D.goalInk) >= ColorContrast.textAA)
+    }
+
     @Test func knownRatios() {
         #expect(abs(ColorContrast.ratio(0x000000, 0xFFFFFF) - 21) < 0.01)
         #expect(ColorContrast.ratio(0x777777, 0x777777) == 1)

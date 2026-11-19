@@ -295,6 +295,17 @@ struct TaskStoreTests {
         #expect(goal.dueDate == nil && goal.startDate == nil)
     }
 
+    @Test func newGoalsRotateColorsUnlessOneIsPickedAndKeepTheIcon() throws {
+        let first = try #require(try TaskStore.addGoal(named: "读书", type: .counter, targetInput: "10", in: context))
+        let second = try #require(try TaskStore.addGoal(named: "跑步", type: .counter, targetInput: "10", icon: " 🏃 ", in: context))
+        let third = try #require(try TaskStore.addGoal(named: "喝水", type: .counter, targetInput: "8", color: .sky, in: context))
+        #expect(first.goalColorRaw == "mint")
+        #expect(second.goalColorRaw == "peach")
+        #expect(third.goalColorRaw == "sky")
+        #expect(first.goalIcon == nil)
+        #expect(second.goalIcon == "🏃")
+    }
+
     @Test func addChecklistGoalHasNoTarget() throws {
         let goal = try #require(try TaskStore.addGoal(named: "装修", type: .checklist, targetInput: "5", in: context))
         #expect(goal.goalType == .checklist)

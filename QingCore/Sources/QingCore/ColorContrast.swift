@@ -58,6 +58,13 @@ public enum ColorTokens {
         public static let textDone: UInt32 = 0x70756E
         public static let surfaceChip: UInt32 = 0xF0F3EC
         public static let surfaceNote: UInt32 = 0xF6F8F3
+
+        // Goals tab (goal-progress DESIGN.md, bento). `goalColors` follows `GoalColor.allCases`.
+        public static let goalInk: UInt32 = 0x18201A
+        public static let goalInkSecondary: UInt32 = 0x4A524C
+        public static let goalLime: UInt32 = 0xC8F169
+        public static let goalPage: UInt32 = 0xF7F8F4
+        public static let goalColors: [UInt32] = [0xBFEBD6, 0xFFD8C2, 0xDCD3FF, 0xCFE6FF, 0xFFF1B8, 0xFFD3DE]
         public static let badgeFill: UInt32 = 0xEEF1EB
         public static let badgeText: UInt32 = 0x666B63
         public static let badgeGoalFill: UInt32 = 0xE3EDDC
@@ -104,5 +111,12 @@ public enum ColorTokens {
         public static func heatInk(level index: Int) -> UInt32 {
             index >= 2 ? heatInkDark : textPrimary
         }
+
+        // Goals tab. The +N button and the new goal capsule use lime with `Light.goalInk` text.
+        public static let goalInk: UInt32 = 0xF2F2F2
+        public static let goalInkSecondary: UInt32 = 0xC4C9C0
+        public static let goalLime: UInt32 = 0xC8F169
+        public static let goalPage: UInt32 = 0x121411
+        public static let goalColors: [UInt32] = [0x1F3A2E, 0x45291C, 0x2E2850, 0x1B2E44, 0x3B3417, 0x43222C]
     }
 }

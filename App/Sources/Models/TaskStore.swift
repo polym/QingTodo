@@ -49,9 +49,13 @@ enum TaskStore {
     }
 
     /// Creates a goal at the bottom of the active goals. Returns nil when the name is blank
-    /// or a counter goal has no valid target.
+    /// or a counter goal has no valid target. A nil color takes the next one in the palette
+    /// rotation.
     @discardableResult
-    static func addGoal(named input: String, type: GoalType, targetInput: String, unitInput: String = "", in context: ModelContext) throws -> TaskItem? {
+    static func addGoal(
+        named input: String, type: GoalType, targetInput: String, unitInput: String = "",
+        color: GoalColor? = nil, icon: String? = nil, in context: ModelContext
+    ) throws -> TaskItem? {
         guard GoalRules.canCreate(name: input, type: type, targetInput: targetInput),
               let name = GoalRules.name(from: input) else { return nil }
         let list = try ensureGoalsList(in: context)
@@ -61,6 +65,8 @@ enum TaskStore {
         goal.goalTypeRaw = type.rawValue
         goal.goalTarget = type == .counter ? GoalRules.target(from: targetInput) : nil
         goal.goalUnit = type == .counter ? GoalRules.unit(from: unitInput) : nil
+        goal.goalColorRaw = (color ?? GoalPalette.defaultColor(existingGoalCount: goals.count)).rawValue
+        goal.goalIcon = GoalPalette.icon(from: icon)
         context.insert(goal)
         goal.list = list
         return goal

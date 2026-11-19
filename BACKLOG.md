@@ -64,7 +64,7 @@
 
 切片 40 到 44 是目标进度的便当格改版（方案 B），规范同上（[DESIGN.md](_bmad-output/planning-artifacts/ux-designs/ux-QingTodo-goals-2026-11-18/DESIGN.md)、[EXPERIENCE.md](_bmad-output/planning-artifacts/ux-designs/ux-QingTodo-goals-2026-11-18/EXPERIENCE.md)），原型见 [mockups/goal-bento.html](_bmad-output/planning-artifacts/ux-designs/ux-QingTodo-goals-2026-11-18/mockups/goal-bento.html)。年轻化视觉只用于目标进度 Tab，日历和任务页不动。切片按顺序依赖。
 
-- [ ] 40 目标颜色与图标数据：`TaskItem` 新增 `goalColorRaw: String?`、`goalIcon: String?`（轻量迁移，旧目标为 nil）；QingCore `GoalPalette` + 测试（6 色键 mint、peach、lavender、sky、lemon、rose 的顺序，新建默认色按已有目标数轮换，颜色为 nil 的旧目标按创建顺序轮换显示且不写回，18 个图标备选）；DESIGN.md 的全部 `goal-*` 颜色（浅色和深色）写进 `ColorTokens`；`ColorContrastTests` 覆盖对比度表的每一组；`TaskStore.addGoal` 增加颜色和图标参数
+- [x] 40 目标颜色与图标数据：`TaskItem` 新增 `goalColorRaw: String?`、`goalIcon: String?`（轻量迁移，旧目标为 nil）；QingCore `GoalPalette` + 测试（6 色键 mint、peach、lavender、sky、lemon、rose 的顺序，新建默认色按已有目标数轮换，颜色为 nil 的旧目标按创建顺序轮换显示且不写回，18 个图标备选）；DESIGN.md 的全部 `goal-*` 颜色（浅色和深色）写进 `ColorTokens`；`ColorContrastTests` 覆盖对比度表的每一组；`TaskStore.addGoal` 增加颜色和图标参数
 - [ ] 41 目标页骨架：去掉大标题和导航栏「+」，顶栏中间分段「进行中 N | 已完成 N」（`goalsSegment`）、右上 ···（只有设置）；本周块替换概览卡（`OverviewCard.goals` 去掉完成环，保留「N 个已达成」）；标签栏上方居中的新目标胶囊（`addGoal`），网格底部留白；删除列表底部的已完成折叠分组和 `goalsCompletedCollapsed`；页面底色改为 `goal-page`；改写 `GoalsUITests` 里打开已完成目标的步骤
 - [ ] 42 便当格方块：`ScrollView` + 两列 `LazyVGrid`；方块（目标颜色底、图标和名称、进度环、圆体大数字、剩余文字、右下「+N」）、清单型整行方块、已达成描边和标签、已完成样式；轻点「+N」时整块回弹；深色模式用 `-dark` 颜色、「+N」和胶囊改柠檬绿；空状态三块示例方块（`goalExample.*`）；辅助功能字号改单列；增强对比度加描边；方块的辅助功能标签带图标
 - [ ] 43 新建与编辑面板的颜色和图标：新建面板顶部方块预览、颜色选择（`goalColor.*`）、图标选择（`goalIcon.*`，再点取消）；点示例方块打开新建面板并预填；编辑面板新增颜色和图标两行、顶部色条换成目标颜色；UI 测试覆盖新建时选色选图标、编辑时改色

@@ -36,7 +36,29 @@ final class ModulesUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["目标进度"].waitForExistence(timeout: 2))
 
         openTab("闪念")
-        XCTAssertTrue(app.staticTexts["闪念即将推出"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.textFields["ideaComposer"].waitForExistence(timeout: 2))
+    }
+
+    /// Switching to Ideas focuses the composer, so typing works without a tap, and Return
+    /// keeps the keyboard up for the next idea.
+    @MainActor
+    func testIdeasTabFocusesComposerAndRecordsInARow() {
+        openTab("闪念")
+        let composer = app.textFields["ideaComposer"]
+        XCTAssertTrue(composer.waitForExistence(timeout: 2))
+        let focused = expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: composer)
+        wait(for: [focused], timeout: 3)
+
+        app.typeText("买猫砂\n")
+        app.typeText("周末去植物园\n")
+
+        let notes = app.descendants(matching: .any).matching(identifier: "ideaNote")
+        XCTAssertTrue(notes.element(boundBy: 1).waitForExistence(timeout: 2))
+        XCTAssertEqual(notes.count, 2)
+        XCTAssertEqual(notes.element(boundBy: 0).label, "周末去植物园", "Newest idea comes first")
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "Keyboard stays up after Return")
+        let remaining = composer.value as? String ?? ""
+        XCTAssertFalse(remaining.contains("周末"), "Composer is cleared after recording")
     }
 
     @MainActor

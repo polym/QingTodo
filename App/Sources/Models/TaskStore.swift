@@ -6,7 +6,7 @@ import SwiftData
 @MainActor
 enum TaskStore {
     static let modelTypes: [any PersistentModel.Type] = [
-        TaskList.self, TaskItem.self, Subtask.self, GoalCheckIn.self, FocusSession.self, Habit.self, HabitCheckIn.self,
+        TaskList.self, TaskItem.self, Subtask.self, GoalCheckIn.self, FocusSession.self, Habit.self, HabitCheckIn.self, Idea.self,
     ]
 
     static func makeContainer(inMemory: Bool = false) throws -> ModelContainer {

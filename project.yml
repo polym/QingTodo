@@ -4,6 +4,8 @@ options:
   deploymentTarget:
     iOS: "17.0"
   createIntermediateGroups: true
+  # Siri matches App Shortcut phrases against the development language.
+  developmentLanguage: zh-Hans
 
 packages:
   QingCore:
@@ -24,8 +26,10 @@ targets:
     sources:
       - App/Sources
       - App/Resources
+      - App/Shared
     dependencies:
       - package: QingCore
+      - target: IdeasControl
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.polym.qingtodo
@@ -36,6 +40,26 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+
+  # Lock screen and Control Center button for Ideas. ControlWidget needs iOS 18; on iOS 17
+  # the system never loads this extension and the app still runs.
+  IdeasControl:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - App/IdeasControl
+      - App/Shared
+    info:
+      path: App/IdeasControl/Info.plist
+      properties:
+        CFBundleDisplayName: 轻待办
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.polym.qingtodo.IdeasControl
+        TARGETED_DEVICE_FAMILY: "1"
 
   QingTodoTests:
     type: bundle.unit-test

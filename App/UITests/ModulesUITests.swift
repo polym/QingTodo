@@ -51,11 +51,14 @@ final class ModulesUITests: XCTestCase {
 
         app.typeText("买猫砂\n")
         app.typeText("周末去植物园\n")
+        app.typeText("给阳台的绿萝换个大盆\n")
 
         let notes = app.descendants(matching: .any).matching(identifier: "ideaNote")
-        XCTAssertTrue(notes.element(boundBy: 1).waitForExistence(timeout: 2))
-        XCTAssertEqual(notes.count, 2)
-        XCTAssertEqual(notes.element(boundBy: 0).label, "周末去植物园", "Newest idea comes first")
+        XCTAssertTrue(notes.element(boundBy: 2).waitForExistence(timeout: 2))
+        XCTAssertEqual(notes.count, 3)
+        // One layout for both columns: element order is reading order, newest first.
+        XCTAssertEqual((0..<3).map { notes.element(boundBy: $0).label }, ["给阳台的绿萝换个大盆", "周末去植物园", "买猫砂"])
+        XCTAssertEqual(app.descendants(matching: .any)["ideasOverview"].label, "今天记了 3 条，待整理 3 条")
         XCTAssertTrue(app.keyboards.firstMatch.exists, "Keyboard stays up after Return")
         let remaining = composer.value as? String ?? ""
         XCTAssertFalse(remaining.contains("周末"), "Composer is cleared after recording")

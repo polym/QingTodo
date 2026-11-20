@@ -114,4 +114,25 @@ struct IdeaRulesTests {
     @Test func recordedAnnouncement() {
         #expect(IdeaRules.recordedAnnouncement("买猫砂") == "已记下：买猫砂")
     }
+
+    // MARK: Overview and VoiceOver
+
+    @Test func overviewText() {
+        #expect(IdeaRules.overviewHeadline(pendingCount: 5) == "待整理 5 条")
+        #expect(IdeaRules.overviewHeadline(pendingCount: 0) == "脑子里很清爽")
+        #expect(IdeaRules.overviewCaption(todayCount: 3) == "今天记了 3 条")
+        #expect(IdeaRules.overviewSpoken(todayCount: 3, pendingCount: 5) == "今天记了 3 条，待整理 5 条")
+        #expect(IdeaRules.overviewSpoken(todayCount: 0, pendingCount: 0) == "今天记了 0 条，脑子里很清爽")
+    }
+
+    @Test func noteAccessibilityValueReadsTimeThenStatus() {
+        let today = FakeIdea(createdAt: at(11, 20, 8, 5))
+        let kept = FakeIdea(createdAt: at(11, 17), status: .kept)
+        let converted = FakeIdea(createdAt: at(11, 18), status: .converted)
+        let fresh = FakeIdea(createdAt: now)
+        #expect(IdeaRules.accessibilityValue(today, now: now, calendar: calendar) == "今天 08:05")
+        #expect(IdeaRules.accessibilityValue(fresh, now: now, calendar: calendar) == "刚刚")
+        #expect(IdeaRules.accessibilityValue(kept, now: now, calendar: calendar) == "11月17日，已留存")
+        #expect(IdeaRules.accessibilityValue(converted, now: now, calendar: calendar) == "11月18日，已转任务")
+    }
 }

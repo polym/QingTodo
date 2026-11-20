@@ -94,6 +94,33 @@ public enum IdeaRules {
         return c.year == calendar.component(.year, from: now) ? monthDay : "\(c.year ?? 0)年\(monthDay)"
     }
 
+    /// Big line of the overview block.
+    public static func overviewHeadline(pendingCount: Int) -> String {
+        pendingCount > 0 ? "待整理 \(pendingCount) 条" : "脑子里很清爽"
+    }
+
+    /// Small line of the overview block.
+    public static func overviewCaption(todayCount: Int) -> String {
+        "今天记了 \(todayCount) 条"
+    }
+
+    /// The overview block as one VoiceOver element.
+    public static func overviewSpoken(todayCount: Int, pendingCount: Int) -> String {
+        "\(overviewCaption(todayCount: todayCount))，\(overviewHeadline(pendingCount: pendingCount))"
+    }
+
+    /// A note's VoiceOver value: when it was written, then its status unless pending
+    /// ("今天 08:05", "11月18日，已转任务").
+    public static func accessibilityValue(_ idea: some IdeaRecord, now: Date, calendar: Calendar = .current) -> String {
+        var time = relativeTime(idea.createdAt, now: now, calendar: calendar)
+        if time.contains(":") { time = "今天 \(time)" }
+        switch idea.status {
+        case .pending: return time
+        case .kept: return "\(time)，已留存"
+        case .converted: return "\(time)，已转任务"
+        }
+    }
+
     /// VoiceOver announcement after an idea is written down.
     public static func recordedAnnouncement(_ text: String) -> String {
         "已记下：\(text)"

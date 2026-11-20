@@ -44,3 +44,31 @@ extension CompletionFeedback {
         show("已删除") { idea.deletedAt = nil }
     }
 }
+
+extension IdeaStore {
+    /// Turns an idea into an undated task at the bottom of the Inbox. Returns nil when the
+    /// idea is already converted; a converted idea moved back to pending gets a second task.
+    @discardableResult
+    static func convert(_ idea: Idea, in context: ModelContext) -> TaskItem? {
+        guard IdeaRules.canConvert(idea.status),
+              let inbox = try? TaskStore.ensureInbox(in: context),
+              let task = TaskStore.addTask(titled: idea.text, to: inbox, in: context) else { return nil }
+        idea.apply(.convert)
+        idea.task = task
+        return task
+    }
+}
+
+extension CompletionFeedback {
+    /// Undo deletes the just-made task outright, like undoing a check-in: it never existed
+    /// long enough to need the trash (ADR 0002).
+    func convert(_ idea: Idea, in context: ModelContext) {
+        let previous = idea.status
+        guard let task = withAnimation(.default, { IdeaStore.convert(idea, in: context) }) else { return }
+        show("已转入收集箱") {
+            idea.task = nil
+            idea.status = previous
+            context.delete(task)
+        }
+    }
+}

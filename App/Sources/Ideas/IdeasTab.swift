@@ -160,7 +160,7 @@ struct IdeasTab: View {
         case .keep: feedback.keep(idea)
         case .restore: feedback.restore(idea)
         case .delete: feedback.delete(idea)
-        case .convert: break
+        case .convert: feedback.convert(idea, in: context)
         }
     }
 
@@ -216,7 +216,7 @@ struct IdeasTab: View {
     }
 }
 
-/// The note's VoiceOver actions: the same as its action sheet, except converting (slice 48).
+/// The note's VoiceOver actions: the same as its action sheet.
 private struct IdeaNoteActions: ViewModifier {
     let idea: Idea
     let perform: (IdeaAction) -> Void
@@ -225,6 +225,7 @@ private struct IdeaNoteActions: ViewModifier {
         let actions = IdeaRules.actions(for: idea.status)
         content
             .accessibilityActions {
+                if actions.contains(.convert) { Button("转入收集箱") { perform(.convert) } }
                 if actions.contains(.keep) { Button("留着") { perform(.keep) } }
                 if actions.contains(.restore) { Button("改回待整理") { perform(.restore) } }
                 Button("删除") { perform(.delete) }

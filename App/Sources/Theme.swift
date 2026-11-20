@@ -127,6 +127,8 @@ extension Color {
     /// Text on `goalAction`.
     static let onGoalAction = Color(light: 0xFFFFFF, dark: LT.goalInk)
 
+    /// Caption under "转入收集箱" on `goalAction` (ideas DESIGN.md, action-caption).
+    static let actionCaption = Color(light: LT.actionCaption, dark: DK.actionCaption)
     /// Delete button text on the Ideas action sheet.
     static let destructiveText = Color(light: LT.destructiveText, dark: DK.destructiveText)
 

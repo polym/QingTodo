@@ -98,4 +98,28 @@ final class IdeasUITests: XCTestCase {
             "A blank edit keeps the saved text"
         )
     }
+
+    @MainActor
+    func testConvertingAnIdeaPutsItInTheInboxAndTagsTheNote() {
+        openIdeas()
+        app.typeText("写一篇为什么不用通知的短文\n")
+        openSheet(for: "写一篇为什么不用通知的短文")
+        app.buttons["ideaConvert"].tap()
+        XCTAssertTrue(app.staticTexts["已转入收集箱"].waitForExistence(timeout: 2))
+        XCTAssertEqual(notes.count, 0, "A converted idea leaves 待整理")
+
+        segment("已整理").tap()
+        XCTAssertTrue(notes.firstMatch.waitForExistence(timeout: 2))
+        XCTAssertTrue((notes.firstMatch.value as? String ?? "").hasSuffix("，已转任务"))
+        openSheet(for: "写一篇为什么不用通知的短文")
+        XCTAssertFalse(app.buttons["ideaConvert"].exists, "A converted idea is not converted twice")
+        closeSheet()
+
+        app.tabBars.buttons["任务"].tap()
+        let inbox = app.segmentedControls["tasksSegment"].buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "收集箱")).firstMatch
+        XCTAssertTrue(inbox.waitForExistence(timeout: 2))
+        inbox.tap()
+        let task = app.buttons.matching(NSPredicate(format: "label == %@ AND identifier == 'taskRow'", "写一篇为什么不用通知的短文")).firstMatch
+        XCTAssertTrue(task.waitForExistence(timeout: 3), "The converted task is in the Inbox")
+    }
 }

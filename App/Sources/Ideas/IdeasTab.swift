@@ -23,6 +23,13 @@ struct IdeasTab: View {
     @State private var text = ""
     @State private var handledRequest = 0
     @State private var recordedCount = 0
+    @State private var feedback = CompletionFeedback()
+    /// The note whose action sheet is open.
+    @State private var selectedIdea: Idea?
+    /// Where VoiceOver focus goes once the toast of the last action is gone.
+    @State private var focusAfterToast: (acted: UUID, neighbor: UUID?)?
+    @AccessibilityFocusState private var focusedNote: UUID?
+    @AccessibilityFocusState private var overviewFocused: Bool
     @FocusState private var composerFocused: Bool
     @AccessibilityFocusState private var composerAccessibilityFocused: Bool
 
@@ -49,13 +56,25 @@ struct IdeasTab: View {
                 }
             }
             .sheet(isPresented: $isSettingsPresented) { SettingsView() }
+            .sheet(item: $selectedIdea) { idea in
+                IdeaActionSheet(idea: idea, color: color(of: idea), now: .now) { action in
+                    selectedIdea = nil
+                    perform(action, on: idea)
+                }
+            }
             .safeAreaInset(edge: .bottom) {
-                IdeaComposer(
-                    text: $text,
-                    focused: $composerFocused,
-                    accessibilityFocused: $composerAccessibilityFocused,
-                    onSubmit: record
-                )
+                VStack(spacing: 0) {
+                    ToastSlot(feedback: feedback)
+                    IdeaComposer(
+                        text: $text,
+                        focused: $composerFocused,
+                        accessibilityFocused: $composerAccessibilityFocused,
+                        onSubmit: record
+                    )
+                }
+            }
+            .onChange(of: feedback.toast == nil) { _, gone in
+                if gone { moveFocusAfterToast() }
             }
         }
         .sensoryFeedback(.impact(weight: .light), trigger: recordedCount)
@@ -77,6 +96,7 @@ struct IdeasTab: View {
         return VStack(alignment: .leading, spacing: 10) {
             if segment == .pending {
                 IdeasOverview(todayCount: IdeaRules.todayCount(ideas, now: now), pendingCount: pending.count)
+                    .accessibilityFocused($overviewFocused)
             }
             if shown.isEmpty {
                 Text(segment == .pending ? "想到什么就写下来，不用想清楚，回头再整理。" : "整理过的念头会放在这里。")
@@ -90,6 +110,13 @@ struct IdeasTab: View {
             MasonryLayout(columns: typeSize.isAccessibilitySize ? 1 : 2, spacing: 10) {
                 ForEach(shown) { idea in
                     IdeaNote(idea: idea, color: color(of: idea), now: now)
+                        .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                        .onTapGesture { open(idea) }
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityHint("打开操作")
+                        .accessibilityAction { open(idea) }
+                        .modifier(IdeaNoteActions(idea: idea) { perform($0, on: idea) })
+                        .accessibilityFocused($focusedNote, equals: idea.id)
                         .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
                 }
             }
@@ -118,6 +145,38 @@ struct IdeasTab: View {
     private func color(of idea: Idea) -> GoalColor {
         let index = ideas.firstIndex { $0.id == idea.id }.map { ideas.count - 1 - $0 } ?? 0
         return GoalPalette.displayColor(stored: idea.colorRaw, creationIndex: index)
+    }
+
+    private func open(_ idea: Idea) {
+        // Drop the keyboard first, or UIKit hands it back to the composer when the sheet closes.
+        composerFocused = false
+        selectedIdea = idea
+    }
+
+    private func perform(_ action: IdeaAction, on idea: Idea) {
+        let shownIDs = (segment == .pending ? IdeaRules.pending(ideas) : IdeaRules.organized(ideas)).map(\.id)
+        focusAfterToast = (idea.id, IdeaRules.neighbor(of: idea.id, in: shownIDs))
+        switch action {
+        case .keep: feedback.keep(idea)
+        case .restore: feedback.restore(idea)
+        case .delete: feedback.delete(idea)
+        case .convert: break
+        }
+    }
+
+    /// The toast takes VoiceOver focus while it shows. Afterwards focus returns to the note if
+    /// it is still on this page (the action was undone), else its neighbor, else the overview.
+    private func moveFocusAfterToast() {
+        guard let target = focusAfterToast else { return }
+        focusAfterToast = nil
+        let shownIDs = (segment == .pending ? IdeaRules.pending(ideas) : IdeaRules.organized(ideas)).map(\.id)
+        if shownIDs.contains(target.acted) {
+            focusedNote = target.acted
+        } else if let neighbor = target.neighbor, shownIDs.contains(neighbor) {
+            focusedNote = neighbor
+        } else {
+            overviewFocused = true
+        }
     }
 
     private func record() {
@@ -154,5 +213,21 @@ struct IdeasTab: View {
         } else {
             composerFocused = true
         }
+    }
+}
+
+/// The note's VoiceOver actions: the same as its action sheet, except converting (slice 48).
+private struct IdeaNoteActions: ViewModifier {
+    let idea: Idea
+    let perform: (IdeaAction) -> Void
+
+    func body(content: Content) -> some View {
+        let actions = IdeaRules.actions(for: idea.status)
+        content
+            .accessibilityActions {
+                if actions.contains(.keep) { Button("留着") { perform(.keep) } }
+                if actions.contains(.restore) { Button("改回待整理") { perform(.restore) } }
+                Button("删除") { perform(.delete) }
+            }
     }
 }

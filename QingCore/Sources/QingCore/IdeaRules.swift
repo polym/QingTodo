@@ -121,6 +121,14 @@ public enum IdeaRules {
         }
     }
 
+    /// Where VoiceOver focus goes after the note `id` leaves the wall: the next note, else
+    /// the previous one, else nil (the caller focuses the overview block).
+    public static func neighbor<ID: Equatable>(of id: ID, in ids: [ID]) -> ID? {
+        guard let index = ids.firstIndex(of: id) else { return nil }
+        if index + 1 < ids.count { return ids[index + 1] }
+        return index > 0 ? ids[index - 1] : nil
+    }
+
     /// VoiceOver announcement after an idea is written down.
     public static func recordedAnnouncement(_ text: String) -> String {
         "已记下：\(text)"

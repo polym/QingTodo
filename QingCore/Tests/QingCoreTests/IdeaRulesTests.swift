@@ -135,4 +135,13 @@ struct IdeaRulesTests {
         #expect(IdeaRules.accessibilityValue(kept, now: now, calendar: calendar) == "11月17日，已留存")
         #expect(IdeaRules.accessibilityValue(converted, now: now, calendar: calendar) == "11月18日，已转任务")
     }
+
+    // MARK: Focus after a note leaves the wall
+
+    @Test func focusMovesToNextThenPreviousThenNothing() {
+        #expect(IdeaRules.neighbor(of: "b", in: ["a", "b", "c"]) == "c")
+        #expect(IdeaRules.neighbor(of: "c", in: ["a", "b", "c"]) == "b")
+        #expect(IdeaRules.neighbor(of: "a", in: ["a"]) == nil)
+        #expect(IdeaRules.neighbor(of: "x", in: ["a"]) == nil)
+    }
 }

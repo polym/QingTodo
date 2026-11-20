@@ -1,6 +1,6 @@
 # Backlog
 
-需求：[docs/spec.md](docs/spec.md)、[docs/spec-modules.md](docs/spec-modules.md)、[docs/spec-goal-progress.md](docs/spec-goal-progress.md)。决策：[docs/adr/](docs/adr/)。
+需求：[docs/spec.md](docs/spec.md)、[docs/spec-modules.md](docs/spec-modules.md)、[docs/spec-goal-progress.md](docs/spec-goal-progress.md)、[docs/spec-ideas.md](docs/spec-ideas.md)。决策：[docs/adr/](docs/adr/)。
 
 ## 工作约定（loop 每轮遵守）
 
@@ -69,6 +69,15 @@
 - [x] 42 便当格方块：`ScrollView` + 两列 `LazyVGrid`；方块（目标颜色底、图标和名称、进度环、圆体大数字、剩余文字、右下「+N」）、清单型整行方块、已达成描边和标签、已完成样式；轻点「+N」时整块回弹；深色模式用 `-dark` 颜色、「+N」和胶囊改柠檬绿；空状态三块示例方块（`goalExample.*`）；辅助功能字号改单列；增强对比度加描边；方块的辅助功能标签带图标
 - [x] 43 新建与编辑面板的颜色和图标：新建面板顶部方块预览、颜色选择（`goalColor.*`）、图标选择（`goalIcon.*`，再点取消）；点示例方块打开新建面板并预填；编辑面板新增颜色和图标两行、顶部色条换成目标颜色；UI 测试覆盖新建时选色选图标、编辑时改色
 - [x] 44 详情与面板换皮：详情大卡整块目标颜色并显示图标、节奏两格放进大卡、柱状图柱子用目标颜色、底部打卡栏「+N」用目标颜色；数量面板的 −/+ 和选中 chip 用目标颜色；达成卡底色和大图标用目标颜色和图标（无图标时 🏅）、彩纸用调色板；减弱动态效果和降低透明度下的表现沿用；在 iPhone 14 和 iPhone 16 Pro 真机上用深色模式和最大辅助功能字号各走一遍 Flow 1
+
+切片 45 到 50 是闪念模块，需求见 [docs/spec-ideas.md](docs/spec-ideas.md)，视觉规范见 [DESIGN.md](_bmad-output/planning-artifacts/ux-designs/ux-QingTodo-ideas-2026-11-20/DESIGN.md)，交互规范见 [EXPERIENCE.md](_bmad-output/planning-artifacts/ux-designs/ux-QingTodo-ideas-2026-11-20/EXPERIENCE.md)，原型见 [mockups/ideas.html](_bmad-output/planning-artifacts/ux-designs/ux-QingTodo-ideas-2026-11-20/mockups/ideas.html)。规范与原型冲突时以规范为准。年轻化视觉扩展到闪念 Tab，沿用目标进度的 `goal-*` token。切片按顺序依赖。
+
+- [ ] 45 闪念模型与捕获：`Idea` 模型（`statusRaw` 三种状态、`colorRaw` 用 `GoalPalette.defaultColor` 轮换、`task` 关系 nullify 且只在 `Idea.task` 一侧写 inverse，加进 `TaskStore.modelTypes`）；QingCore `IdeaRecord` 和 `IdeaRules` + 测试（状态转换只看状态、converted 不能再转、未知状态按 pending、相对时间）；`IdeasTab` 替换占位页（页面底色 `goal-page`）；新写 `IdeaComposer`（竖向 `TextField` 换行提交、发送和「收起」按钮）；`RootView` 发出 `ideasComposerRequest`，只验收从标签栏进入时聚焦（VoiceOver、切换控制和辅助功能字号下只移焦点不弹键盘）；VoiceOver 播报「已记下」；改写 `ModulesUITests` 的占位页断言
+- [ ] 46 便签墙：顶栏分段「待整理 N | 已整理 N」和 ···；墨色概览块（辅助功能字号上下排列）；`MasonryLayout` + QingCore 列分配 + 测试（视图顺序即阅读顺序，辅助功能字号单列）；便签颜色、相对时间按分钟刷新、新便签下落动画；空状态；深色模式和增强对比度描边；UI 测试断言前三张便签按时间倒序
+- [ ] 47 操作面板：轻点便签打开 sheet（拖动条、量内容高度的 detent、编辑时 `.large`、可编辑原文）；按状态的操作：留着、改回待整理（撤销时接回原任务）、删除带撤销；accessibilityActions；处理后焦点去向（QingCore 邻居规则）；软删除，清空垃圾桶和 30 天清理覆盖闪念；打开前取消输入框焦点
+- [ ] 48 转入收集箱：操作面板的「转入收集箱」生成无日期任务并关联、撤销 Toast（同 `undoCheckIn` 直接删除任务并复原状态）、「✓ 已转任务」标签；改回待整理时清空关联、可以再转；任务彻底删除时关联自动清空；Store 测试和闪念到收集箱的 UI 测试
+- [ ] 49 整理模式：概览块「开始整理 →」（待整理为 0 时隐藏）打开 `fullScreenCover`；QingCore 整理队列（createdAt 正序快照、按当前卡片 id 执行）、操作栈和结束统计 + 测试；卡片、进度条、留着 / 转入收集箱 / 删除三个按钮和飞出动画（`completionCriteria` 结束前按钮禁用，减弱动态效果下淡入淡出）；顶栏常驻「撤销」可以连续撤销；退出时用新增的 `CompletionFeedback.adopt` 把未过期的 Toast 交给列表页；✕ 和 escape 退出；结束页「都整理好了」；`ToastView` 加 `autoFocus` 参数，先播报动作再移焦点到卡片；硬件键盘 Esc、⌘Z、1 / 2 / 3；辅助功能字号按钮上下排列、卡片可滚动；UI 测试走完一轮含撤销
+- [ ] 50 锁屏和 Siri 入口：`App/Shared` 的 `LaunchRoute` 和 `OpenIdeasIntent`（两个 target 共用）；XcodeGen 新增 widget extension（部署版本 iOS 18.0），`ControlWidgetButton` 可放锁屏和控制中心；`RootView` 处理路由时先关闭所有面板和覆盖层，再切到闪念 Tab 并聚焦（这两个入口照常弹键盘）；`AppShortcutsProvider` 中文短语，`developmentLanguage: zh-Hans`；Intent 单元测试；在 iPhone 14 和 iPhone 16 Pro 上手动检查
 
 ## 暂不做
 

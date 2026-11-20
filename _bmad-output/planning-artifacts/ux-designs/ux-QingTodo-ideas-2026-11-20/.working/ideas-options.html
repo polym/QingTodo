@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>轻待办 · 闪念 · 方案对比</title>
+<style>
+/*
+  Ideas tab options in the Goals bento style: macaron notes, ink blocks, rounded digits.
+  Note colors reuse the six goal-* tokens, rotated by creation order; text is goal-ink on all of them (>= 11.75).
+*/
+:root{--ink:#18201A;--ink2:#4A524C;--lime:#C8F169;--page:#F7F8F4;--card:#fff;--line:#E6E9E2;--t2:#6B7068}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;background:#ECEFE8;color:var(--ink)}
+.wrap{max-width:1280px;margin:0 auto;padding:32px 24px 90px}
+h1{font-size:28px;margin:0 0 6px}
+h2{font-size:21px;margin:42px 0 6px}
+p,li{line-height:1.65;font-size:14.5px}
+.muted{color:var(--t2)}
+.note{background:#fff;border-radius:16px;padding:14px 18px;margin:14px 0}
+.note ul{margin:6px 0;padding-left:20px}
+table{border-collapse:collapse;width:100%;background:#fff;border-radius:16px;overflow:hidden;font-size:13.5px;margin-top:10px}
+th,td{padding:9px 12px;border-bottom:1px solid #EEF0EA;text-align:left;vertical-align:top}
+th{background:#EEF3EA}
+.phones{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+.ph-col{display:flex;flex-direction:column;align-items:center;gap:10px}
+.ph-cap{font-size:13px;color:var(--t2);max-width:320px;line-height:1.6}
+.ph-cap b{color:var(--ink)}
+.tag{display:inline-block;font-size:12px;font-weight:800;background:var(--ink);color:#fff;border-radius:8px;padding:2px 8px;margin-right:6px}
+
+.phone{width:320px;height:690px;border-radius:46px;background:#14171A;padding:9px;box-shadow:0 20px 50px rgba(0,0,0,.18)}
+.screen{position:relative;width:100%;height:100%;border-radius:38px;overflow:hidden;background:var(--page);font-size:15px;color:var(--ink)}
+.screen.dark{--ink:#F2F2F2;--ink2:#C4C9C0;--page:#121411;--card:#1E211C;--line:#2A2E27;--t2:#A3A89F}
+.sb{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 26px;font-size:14px;font-weight:600}
+.nav{height:44px;display:flex;align-items:center;justify-content:center;position:relative}
+.nav .r{position:absolute;right:14px}
+.ib{width:34px;height:34px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:15px;box-shadow:0 3px 10px rgba(0,0,0,.06)}
+.seg{display:flex;background:var(--line);border-radius:999px;padding:3px;font-size:13px}
+.seg span{padding:5px 13px;border-radius:999px;cursor:pointer}
+.seg span.on{background:var(--card);font-weight:700}
+.content{position:absolute;top:88px;left:0;right:0;bottom:0;overflow-y:auto;padding:4px 13px 170px}
+.content::-webkit-scrollbar{display:none}
+.tabbar{position:absolute;left:12px;right:12px;bottom:14px;height:58px;border-radius:29px;background:var(--card);display:flex;justify-content:space-around;align-items:center;box-shadow:0 4px 16px rgba(0,0,0,.08);font-size:18px;color:#7B8077;z-index:6}
+.tabbar div{display:flex;flex-direction:column;align-items:center;gap:1px}
+.tabbar small{font-size:10px}.tabbar .on{color:#4F7243}
+.dark .tabbar .on{color:#9CC28C}
+
+/* ink overview block, same as the goals week block */
+.week{display:flex;align-items:center;justify-content:space-between;background:var(--ink);color:var(--page);border-radius:24px;padding:14px 16px;margin:4px 0 12px}
+.week .k{font-size:12px;opacity:.7}.week .v{font-size:22px;font-weight:900}
+.week .v .d{font-family:ui-rounded,-apple-system,sans-serif}
+.week .p{background:var(--lime);color:#18201A;border-radius:14px;padding:7px 11px;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap}
+.sec{font-size:13px;font-weight:800;margin:14px 4px 8px;display:flex;justify-content:space-between;align-items:center}
+.sec span{font-weight:400;color:var(--t2)}
+
+/* option A: sticky-note wall */
+.wall{columns:2;column-gap:10px}
+.idea{break-inside:avoid;border-radius:22px;padding:13px 13px 11px;margin-bottom:10px;background:var(--bg);position:relative;cursor:pointer;user-select:none}
+.idea .tx{font-weight:700;font-size:15px;line-height:1.45;word-break:break-all}
+.idea .mt{display:flex;flex-wrap:wrap;gap:4px 6px;white-space:nowrap;align-items:center;justify-content:space-between;margin-top:10px;font-size:12px;color:var(--ink2);font-family:ui-rounded,-apple-system,sans-serif}
+.idea .done{font-family:-apple-system,"PingFang SC",sans-serif;font-size:11.5px;font-weight:800;background:var(--ink);color:var(--page);border-radius:8px;padding:2px 7px}
+.idea.kept{opacity:.85}
+.idea.new{animation:drop .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes drop{0%{transform:translateY(-14px) scale(.9);opacity:0}100%{transform:none;opacity:1}}
+
+/* option B: timeline list */
+.day{font-size:12px;font-weight:800;color:var(--t2);margin:14px 4px 7px}
+.row{display:flex;gap:11px;align-items:flex-start;background:var(--card);border-radius:18px;padding:12px 13px;margin-bottom:8px;position:relative}
+.row .dot{width:12px;height:12px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 1.5px rgba(24,32,26,.35);margin-top:5px;flex:none}
+.row .tx{flex:1;font-size:15px;line-height:1.45}
+.row .tm{font-size:12px;color:var(--t2);font-family:ui-rounded,-apple-system,sans-serif;margin-top:3px}
+.swipe{display:flex;margin-bottom:8px;border-radius:18px;overflow:hidden}
+.swipe .row{margin:0;border-radius:18px 0 0 18px;transform:translateX(0);flex:1;min-width:0}
+.swipe .act{width:62px;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:11px;font-weight:800;gap:2px}
+.fold{display:flex;justify-content:space-between;font-size:13px;font-weight:800;margin:16px 4px 6px;color:var(--t2)}
+
+/* bottom composer, same skeleton as the task composer */
+.composer{position:absolute;left:12px;right:12px;bottom:84px;z-index:7;background:var(--card);border-radius:22px;display:flex;align-items:center;gap:8px;padding:7px 7px 7px 15px;box-shadow:0 8px 24px rgba(24,32,26,.14)}
+.composer input{flex:1;border:0;outline:0;background:transparent;font-size:15.5px;color:var(--ink);font-family:inherit;min-width:0}
+.composer .go{width:36px;height:36px;border-radius:50%;background:#18201A;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;flex:none;cursor:pointer}
+.composer .go.off{opacity:.25}
+.composer .spark{font-size:15px}
+.dark .composer .go{background:var(--lime);color:#18201A}
+.composer.kb{bottom:262px}
+.kbd{position:absolute;left:0;right:0;bottom:0;height:254px;background:#D3D6DB;z-index:6;padding:8px 4px 30px;display:flex;flex-direction:column;gap:9px}
+.kbd div{display:flex;gap:5px;justify-content:center}
+.kbd span{flex:1;max-width:27px;height:40px;background:#fff;border-radius:6px;box-shadow:0 1px 0 #898A8D;font-size:15px;display:flex;align-items:center;justify-content:center}
+.kbd .w{max-width:none;flex:3}.kbd .g{background:#ABB0BA}
+.toast{position:absolute;left:22px;right:22px;bottom:150px;background:#2B2F29;color:#fff;border-radius:14px;padding:11px 14px;display:flex;font-size:14px;z-index:8;transition:opacity .2s}
+.toast.hide{opacity:0;pointer-events:none}.toast b{margin-left:auto;color:var(--lime);cursor:pointer}
+
+/* action sheet for a note */
+.scrim{position:absolute;inset:0;background:rgba(24,32,26,.32);z-index:15}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:26px 26px 0 0;z-index:20;padding:10px 16px 26px}
+.grab{width:38px;height:5px;border-radius:3px;background:#D5D9D1;margin:0 auto 12px}
+.quote{border-radius:18px;background:var(--bg);padding:13px;font-weight:700;line-height:1.45}
+.quote small{display:block;font-weight:400;color:var(--ink2);margin-top:6px;font-size:12px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.acts div{border-radius:16px;padding:13px 12px;font-weight:800;font-size:14.5px;background:var(--line);cursor:pointer}
+.acts div small{display:block;font-weight:400;font-size:11.5px;color:var(--t2);margin-top:2px}
+.acts .main{grid-column:span 2;background:#18201A;color:#fff}
+.acts .main small{color:#C4C9C0}
+.acts .del{color:#CD4A43}
+
+/* triage mode */
+.tri{position:absolute;inset:0;background:var(--page);z-index:30;display:flex;flex-direction:column;padding:52px 18px 30px}
+.tri .top{display:flex;justify-content:space-between;align-items:center;font-weight:800}
+.tri .top span{font-family:ui-rounded,-apple-system,sans-serif;color:var(--t2)}
+.tri .bar{height:6px;border-radius:3px;background:var(--line);margin-top:12px;overflow:hidden}
+.tri .bar i{display:block;height:100%;background:var(--ink);transition:width .3s}
+.stack{position:relative;flex:1;margin:22px 0 18px}
+.card{position:absolute;inset:0;border-radius:30px;background:var(--bg);padding:26px 22px;display:flex;flex-direction:column;transition:transform .35s,opacity .35s}
+.card.back{transform:translateY(14px) scale(.94);opacity:.7}
+.card .tx{font-size:23px;font-weight:900;line-height:1.4}
+.card .tm{margin-top:auto;font-size:13px;color:var(--ink2)}
+.card.out-l{transform:translateX(-120%) rotate(-12deg);opacity:0}
+.card.out-r{transform:translateX(120%) rotate(12deg);opacity:0}
+.card.out-u{transform:translateY(-120%);opacity:0}
+.tri .btns{display:flex;gap:10px}
+.tri .btns div{flex:1;border-radius:18px;height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:14px;cursor:pointer;background:var(--card);box-shadow:0 4px 14px rgba(0,0,0,.06)}
+.tri .btns div small{font-size:18px}
+.tri .btns .main{background:#18201A;color:#fff;flex:1.4}
+.tri .end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.tri .end .em{font-size:54px}.tri .end h3{font-size:22px;margin:8px 0 4px}
+
+/* lock screen */
+.lock{background:linear-gradient(160deg,#9FC3B1,#4F6F86 60%,#2B3445);color:#fff;text-align:center}
+.lock .date{margin-top:58px;font-size:17px;font-weight:600;opacity:.9}
+.lock .time{font-size:86px;font-weight:700;letter-spacing:-2px;line-height:1;font-family:ui-rounded,-apple-system,sans-serif}
+.lock .ctl{position:absolute;bottom:46px;width:50px;height:50px;border-radius:50%;background:rgba(0,0,0,.35);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;font-size:21px}
+.lock .ctl.l{left:44px}.lock .ctl.r{right:44px}
+.lock .hint{position:absolute;left:28px;bottom:104px;background:#fff;color:#18201A;border-radius:12px;padding:6px 10px;font-size:12px;font-weight:700}
+.lock .hint::after{content:"";position:absolute;left:30px;bottom:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#fff}
+</style>
+</head>
+<body><div class="wrap">
+<h1>闪念 · 方案对比</h1>
+<p class="muted">沿用目标进度的风格：墨色概览块、马卡龙色卡片、圆体数字、底部拇指区操作。每条闪念的颜色按创建顺序自动轮换，记录时只打字，不用选。需求见 <code>docs/spec-ideas.md</code>。<b>每组的第一台都可以点。</b></p>
+
+<h2>1 · 列表：便利贴墙 还是 时间线</h2>
+<div class="phones">
+ <div class="ph-col"><div class="phone"><div class="screen" id="A1"></div></div><div class="ph-cap"><span class="tag">A</span><b>便利贴墙 · 可点</b>：两列错落的彩色便签，和目标的方块是一家人。顶栏分段「待整理 | 已整理」，和目标页的「进行中 | 已完成」一样。在输入条里打字回车，便签从顶上落下；点便签打开操作面板。</div></div>
+ <div class="ph-col"><div class="phone"><div class="screen" id="B1"></div></div><div class="ph-cap"><span class="tag">B</span><b>时间线 · 可点</b>：单列白卡，按「今天 / 昨天 / 日期」分组，左边小圆点用轮换色。长念头更好读，能用系统左滑（图中第二条已滑开，点按钮试试）。已整理折叠在最下面，和规格里写的一致。</div></div>
+ <div class="ph-col"><div class="phone"><div class="screen dark" id="A2"></div></div><div class="ph-cap"><span class="tag">A</span><b>便利贴墙 · 深色</b>：便签用 <code>goal-*-dark</code>，发送钮改柠檬绿，规则同目标页。</div></div>
+</div>
+<table>
+<tr><th></th><th>A 便利贴墙</th><th>B 时间线</th></tr>
+<tr><td>和目标页的一致性</td><td>高：彩色块、分段切换都一样</td><td>中：白卡更像任务页，颜色只剩小圆点</td></tr>
+<tr><td>长念头（三四行）</td><td>一条长的会把一列撑高，左右两列不齐</td><td>整行宽，读起来最舒服</td></tr>
+<tr><td>一眼看出是什么时候想到的</td><td>只在卡片底部显示时间</td><td>按天分组，一目了然</td></tr>
+<tr><td>整理手势</td><td>两列网格不能用系统左滑，要点开操作面板（第 3 节），或者用整理模式</td><td>系统左滑，和任务页一样</td></tr>
+<tr><td>已整理放哪</td><td>分段切到「已整理」</td><td>底部可折叠分组（规格现状）</td></tr>
+<tr><td>实现</td><td><code>ScrollView</code> + 自己写两列瀑布流（SwiftUI 没有现成的）</td><td>继续用 <code>List</code>，左滑和 VoiceOver 都是现成的</td></tr>
+</table>
+
+<h2>2 · 记录：打开就能打字</h2>
+<div class="phones">
+ <div class="ph-col"><div class="phone"><div class="screen" id="K1"></div></div><div class="ph-cap"><b>进入闪念 Tab 时</b>：输入框自动获得焦点，键盘弹出，标签栏被键盘盖住。回车记下一条，输入框清空，键盘不收。下滑列表或点空白处收起键盘。</div></div>
+ <div class="ph-col"><div class="phone"><div class="screen lock" id="K2"></div></div><div class="ph-cap"><b>锁屏控件</b>：把「闪念」控件换到锁屏左下角（替换手电筒）或放进控制中心。点一下，解锁后直接到上一张图的状态。</div></div>
+</div>
+
+<h2>3 · 整理：一条一条处理 还是 集中处理</h2>
+<div class="phones">
+ <div class="ph-col"><div class="phone"><div class="screen" id="S1"></div></div><div class="ph-cap"><span class="tag">S1</span><b>操作面板</b>：点一条便签，底部弹出面板：最上面是原文（可以直接点进去改），下面是「转入收集箱」主按钮和「留着」「删除」。方案 A 只能这样逐条处理；方案 B 可以左滑，也可以点开这个面板。</div></div>
+ <div class="ph-col"><div class="phone"><div class="screen" id="S2"></div></div><div class="ph-cap"><span class="tag">S2</span><b>整理模式 · 可点</b>：概览块上的「开始整理」进入。待整理的念头一张一张出现，三个按钮：留着（左滑出）、删除（右滑出）、转入收集箱（向上飞出）。全部处理完显示「都整理好了」。这是规格之外新增的，适合攒了很多条一次清掉。</div></div>
+</div>
+
+<h2>4 · 状态</h2>
+<div class="phones">
+ <div class="ph-col"><div class="phone"><div class="screen" id="E1"></div></div><div class="ph-cap"><b>空状态</b>：概览块写「脑子里很清爽」，下面一句提示，输入框照常获得焦点。没有示例便签，因为念头和目标不一样，示例没法「点一下就用」。</div></div>
+ <div class="ph-col"><div class="phone"><div class="screen" id="E2"></div></div><div class="ph-cap"><b>已整理（方案 A）</b>：已转任务的便签带墨色「✓ 已转任务」标签，已留存的不带标签。点开面板，操作变成「改回待整理」和「删除」。</div></div>
+</div>
+
+<div class="note"><b>需要你定的</b>
+<ul>
+<li><b>列表用 A 便利贴墙还是 B 时间线？</b>我倾向 A：它和目标页最像，而且规格里没有长文本的场景。如果你常记三四行的长念头，选 B。</li>
+<li><b>要不要整理模式（S2）？</b>它会多出一个切片。不做的话，概览块右侧的「开始整理」就去掉。</li>
+<li><b>如果选 A</b>，已整理要从「底部折叠分组」改成「顶栏分段」，和目标页一致。这一条要同步改规格的切片 46。</li>
+</ul></div>
+</div>
+
+<script>
+const sb='<div class="sb"><span>9:41</span><span>●●● ▮</span></div>';
+const tab='<div class="tabbar"><div>▦<small>日历</small></div><div>☑<small>任务</small></div><div>◎<small>目标进度</small></div><div class="on">✦<small>闪念</small></div></div>';
+const C=[['#BFEBD6','#1F3A2E'],['#FFD8C2','#45291C'],['#DCD3FF','#2E2850'],['#CFE6FF','#1B2E44'],['#FFF1B8','#3B3417'],['#FFD3DE','#43222C']];
+const seed=()=>[
+ {t:'周末带爸妈去看那个新开的植物园',m:'10:24',c:0},
+ {t:'App 里的番茄钟可以做成锁屏实时活动？',m:'09:51',c:1},
+ {t:'买猫砂',m:'08:12',c:2},
+ {t:'写一篇“为什么我不用通知”的短文，讲讲把手机调成灰度一周的感受',m:'昨天',c:3},
+ {t:'给小周回那封邮件',m:'昨天',c:4},
+];
+const nav=(a,b,on=0)=>`<div class="nav"><div class="seg"><span class="${on?'':'on'}">待整理 ${a}</span><span class="${on?'on':''}">已整理 ${b}</span></div><span class="r ib">···</span></div>`;
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const note=(n,i,dark,cls='')=>`<div class="idea ${cls}" data-i="${i}" style="--bg:${C[n.c%6][dark?1:0]}"><div class="tx">${esc(n.t)}</div><div class="mt"><span>${n.m}</span>${n.done?'<span class="done">✓ 已转任务</span>':''}</div></div>`;
+const week=(n,today,btn=1)=>`<div class="week"><div><div class="k">今天记了 <span class="d">${today}</span> 条</div><div class="v">${n?'待整理 <span class="d">'+n+'</span> 条':'脑子里很清爽'}</div></div>${btn&&n?'<div class="p">开始整理 →</div>':''}</div>`;
+const composer=(kb,val='')=>`<div class="composer ${kb?'kb':''}"><span class="spark">✦</span><input placeholder="记下一闪而过的念头" value="${val}"><div class="go ${val?'':'off'}">↑</div></div>`;
+let tt;
+function toast(el,msg,undo){let t=el.querySelector('.toast');t.querySelector('span').textContent=msg;t.classList.remove('hide');t.querySelector('b').onclick=()=>{undo();};clearTimeout(tt);tt=setTimeout(()=>t.classList.add('hide'),2800)}
+
+/* A1 interactive wall */
+let A=seed(),Akept=[],Anext=5,Anew=-1;
+function renderA1(){
+ const el=document.getElementById('A1');
+ el.innerHTML=sb+nav(A.length,Akept.length+3)+`<div class="content">${week(A.length,3+Math.max(0,Anext-5))}<div class="wall">${A.map((n,i)=>note(n,i,0,i===Anew?'new':'')).join('')}</div></div>
+ <div class="toast hide"><span></span><b>撤销</b></div>${composer(0)}${tab}`;
+ Anew=-1;
+ const inp=el.querySelector('input'),go=el.querySelector('.go');
+ const submit=()=>{const v=inp.value.trim();if(!v)return;A.unshift({t:v,m:'刚刚',c:Anext++});Anew=0;renderA1();const i2=document.querySelector('#A1 input');i2.focus();};
+ inp.oninput=()=>go.classList.toggle('off',!inp.value.trim());
+ inp.onkeydown=e=>{if(e.key==='Enter')submit()};go.onclick=submit;
+ el.querySelectorAll('.idea').forEach(d=>d.onclick=()=>openSheet(el,+d.dataset.i));
+ el.querySelector('.week .p')&&(el.querySelector('.week .p').onclick=()=>alert('整理模式见第 3 节 S2'));
+}
+function openSheet(el,i){
+ const n=A[i];const s=document.createElement('div');
+ s.innerHTML=`<div class="scrim"></div><div class="sheet" style="--bg:${C[n.c%6][0]}"><div class="grab"></div><div class="quote">${esc(n.t)}<small>${n.m} · 轻点文字可以修改</small></div>
+ <div class="acts"><div class="main" data-a="in">转入收集箱<small>变成一条没有日期的任务，这条闪念留着并标记</small></div><div data-a="keep">留着<small>不是任务，但想留下</small></div><div class="del" data-a="del">删除<small>可以撤销</small></div></div></div>`;
+ el.appendChild(s);
+ s.querySelector('.scrim').onclick=()=>s.remove();
+ s.querySelectorAll('.acts div').forEach(b=>b.onclick=()=>{const a=b.dataset.a;const [it]=A.splice(i,1);s.remove();
+  if(a==='keep')Akept.push(it);
+  renderA1();const el2=document.getElementById('A1');
+  toast(el2,a==='in'?'已转入收集箱':a==='keep'?'已留着':'已删除',()=>{if(a==='keep')Akept.pop();A.splice(i,0,it);renderA1();});
+ });
+}
+renderA1();
+
+/* A2 dark */
+document.getElementById('A2').innerHTML=sb+nav(5,3)+`<div class="content">${week(5,3)}<div class="wall">${seed().map((n,i)=>note(n,i,1)).join('')}</div></div>${composer(0)}${tab}`;
+
+/* B1 timeline */
+let B=seed();
+function renderB1(){
+ const el=document.getElementById('B1');
+ const row=(n,i)=>`<div class="row"><span class="dot" style="--bg:${C[n.c%6][0]}"></span><div class="tx">${esc(n.t)}<div class="tm">${n.m==='昨天'?'21:40':n.m}</div></div></div>`;
+ const today=B.filter(n=>n.m!=='昨天'),yd=B.filter(n=>n.m==='昨天');
+ el.innerHTML=sb+'<div class="nav"><b>闪念</b><span class="r ib">···</span></div>'+`<div class="content">${week(B.length,today.length)}
+ ${today.length?'<div class="day">今天</div>':''}${today.map((n,i)=>i===1?`<div class="swipe"><div class="row" style="transform:translateX(0)"><span class="dot" style="--bg:${C[n.c%6][0]}"></span><div class="tx">${esc(n.t)}<div class="tm">${n.m}</div></div></div><div class="act" data-a="keep" style="background:#DCD3FF">📌<span>留着</span></div><div class="act" data-a="in" style="background:#18201A;color:#fff">📥<span>转入</span></div></div>`:row(n)).join('')}
+ ${yd.length?'<div class="day">昨天</div>':''}${yd.map(row).join('')}
+ <div class="fold"><span>已整理 3</span><span>›</span></div></div><div class="toast hide"><span></span><b>撤销</b></div>${composer(0)}${tab}`;
+ el.querySelectorAll('.act').forEach(b=>b.onclick=()=>{const idx=B.indexOf(today[1]);const [it]=B.splice(idx,1);renderB1();
+  toast(document.getElementById('B1'),b.dataset.a==='in'?'已转入收集箱':'已留着',()=>{B.splice(idx,0,it);renderB1();});});
+}
+renderB1();
+
+/* K1 keyboard up */
+const kb=`<div class="kbd"><div>${'QWERTYUIOP'.split('').map(k=>`<span>${k}</span>`).join('')}</div><div>${'ASDFGHJKL'.split('').map(k=>`<span>${k}</span>`).join('')}</div><div><span class="g">⇧</span>${'ZXCVBNM'.split('').map(k=>`<span>${k}</span>`).join('')}<span class="g">⌫</span></div><div><span class="g">123</span><span class="g">🎤</span><span class="w">空格</span><span class="g" style="max-width:none;flex:1.6">完成</span></div></div>`;
+document.getElementById('K1').innerHTML=sb+nav(5,3)+`<div class="content">${week(5,3)}<div class="wall">${seed().slice(0,4).map((n,i)=>note(n,i)).join('')}</div></div>${composer(1,'给阳台的绿萝换个大盆')}${kb}`;
+
+/* K2 lock screen */
+document.getElementById('K2').innerHTML=`<div class="sb" style="color:#fff"><span></span><span>●●● ▮</span></div><div class="date">11月20日 星期五</div><div class="time">9:41</div><div class="hint">闪念</div><div class="ctl l">💡</div><div class="ctl r">📷</div>`;
+
+/* S1 action sheet static */
+(function(){const el=document.getElementById('S1');const n=seed()[1];
+ el.innerHTML=sb+nav(5,3)+`<div class="content">${week(5,3)}<div class="wall">${seed().map((n,i)=>note(n,i)).join('')}</div></div>${tab}<div class="scrim"></div>
+ <div class="sheet" style="--bg:${C[1][0]}"><div class="grab"></div><div class="quote">${n.t}<small>今天 09:51 · 轻点文字可以修改</small></div>
+ <div class="acts"><div class="main">转入收集箱<small>变成一条没有日期的任务，这条闪念留着并标记</small></div><div>留着<small>不是任务，但想留下</small></div><div class="del">删除<small>可以撤销</small></div></div></div>`;})();
+
+/* S2 triage mode interactive */
+let T,Ti;
+function startTri(){T=seed();Ti=0;renderTri();}
+function renderTri(){
+ const el=document.getElementById('S2');
+ const total=T.length,left=T.slice(Ti);
+ el.innerHTML=sb+nav(5,3)+`<div class="content">${week(5,3)}</div><div class="tri"><div class="top"><span style="color:var(--ink);cursor:pointer" id="triClose">✕</span><b>整理闪念</b><span>${Math.min(Ti+1,total)} / ${total}</span></div><div class="bar"><i style="width:${Ti/total*100}%"></i></div>
+ <div class="stack">${left.length?left.slice(0,2).reverse().map((n,k,arr)=>`<div class="card ${arr.length===2&&k===0?'back':''}" style="--bg:${C[n.c%6][0]}"><div class="tx">${esc(n.t)}</div><div class="tm">${n.m==='昨天'?'昨天 21:40':'今天 '+n.m}</div></div>`).join(''):`<div class="end"><div class="em">🌿</div><h3>都整理好了</h3><div class="muted">转入 2 条 · 留着 2 条 · 删除 1 条</div><div style="margin-top:18px;font-weight:800;cursor:pointer" id="again">完成</div></div>`}</div>
+ ${left.length?'<div class="btns"><div data-a="l"><small>📌</small>留着</div><div class="main" data-a="u"><small>📥</small>转入收集箱</div><div data-a="r"><small>🗑</small>删除</div></div>':''}</div>`;
+ el.querySelectorAll('.btns div').forEach(b=>b.onclick=()=>{const cards=el.querySelectorAll('.card');const top=cards[cards.length-1];top.classList.add('out-'+b.dataset.a);setTimeout(()=>{Ti++;renderTri();},300);});
+ const ag=el.querySelector('#again');if(ag)ag.onclick=startTri;
+ el.querySelector('#triClose').onclick=startTri;
+}
+startTri();
+
+/* E1 empty */
+document.getElementById('E1').innerHTML=sb+nav(0,0)+`<div class="content">${week(0,0)}<div style="text-align:center;color:var(--t2);font-size:14px;line-height:1.7;margin-top:120px">想到什么就写下来，<br>不用想清楚，回头再整理。</div></div>${composer(0)}${tab}`;
+
+/* E2 organized segment */
+const done=seed().map((n,i)=>({...n,done:i%2===0,m:['11月18日','11月17日','11月15日','11月12日','11月9日'][i]}));
+done[0].t='把每周日晚上留给复盘';done[2].t='试试用番茄钟写周报';done[4].t='整理旧照片做成相册送给妈妈';
+document.getElementById('E2').innerHTML=sb+nav(5,5,1)+`<div class="content"><div class="wall">${done.map((n,i)=>note(n,i,0,n.done?'':'kept')).join('')}</div></div>${composer(0)}${tab}`;
+</script>
+</body>
+</html>

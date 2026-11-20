@@ -122,4 +122,49 @@ final class IdeasUITests: XCTestCase {
         let task = app.buttons.matching(NSPredicate(format: "label == %@ AND identifier == 'taskRow'", "写一篇为什么不用通知的短文")).firstMatch
         XCTAssertTrue(task.waitForExistence(timeout: 3), "The converted task is in the Inbox")
     }
+
+    private func waitForCard(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
+        let card = app.descendants(matching: .any)["triageCard"]
+        let shows = NSPredicate(format: "label == %@", label)
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [expectation(for: shows, evaluatedWith: card)], timeout: 3), .completed,
+            "Card \(label) not shown", file: file, line: line
+        )
+    }
+
+    @MainActor
+    func testTriageRoundGoesOldestFirstAndUndoesStepByStep() {
+        openIdeas()
+        app.typeText("最早的念头\n")
+        app.typeText("中间的念头\n")
+        app.typeText("最新的念头\n")
+        app.buttons["收起键盘"].tap()
+
+        let start = app.buttons["startTriage"]
+        XCTAssertTrue(start.waitForExistence(timeout: 2))
+        start.tap()
+        XCTAssertTrue(app.buttons["triageClose"].waitForExistence(timeout: 3))
+
+        waitForCard("最早的念头")
+        app.buttons["triageConvert"].tap()
+        waitForCard("中间的念头")
+        app.buttons["triageDelete"].tap()
+        waitForCard("最新的念头")
+        XCTAssertTrue(app.staticTexts["已删除"].waitForExistence(timeout: 2))
+
+        app.buttons["triageUndo"].firstMatch.tap()
+        waitForCard("中间的念头")
+        app.buttons["triageKeep"].tap()
+        waitForCard("最新的念头")
+        app.buttons["triageKeep"].tap()
+
+        XCTAssertTrue(app.staticTexts["都整理好了"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["转入 1 条 · 留着 2 条 · 删除 0 条"].exists)
+        app.buttons["triageDone"].tap()
+
+        XCTAssertTrue(app.buttons["triageClose"].waitForNonExistence(timeout: 3))
+        XCTAssertEqual(app.descendants(matching: .any)["ideasOverview"].label, "今天记了 3 条，脑子里很清爽")
+        XCTAssertFalse(app.buttons["startTriage"].exists, "Nothing left to sort")
+        XCTAssertEqual(notes.count, 0)
+    }
 }

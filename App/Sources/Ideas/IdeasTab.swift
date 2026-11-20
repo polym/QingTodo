@@ -26,6 +26,9 @@ struct IdeasTab: View {
     @State private var feedback = CompletionFeedback()
     /// The note whose action sheet is open.
     @State private var selectedIdea: Idea?
+    /// An open triage round; set to present it. Carrying the queue in the item makes the
+    /// cover build its view with it (with `isPresented` it kept the empty initial queue).
+    @State private var triageRound: TriageRound?
     /// Where VoiceOver focus goes once the toast of the last action is gone.
     @State private var focusAfterToast: (acted: UUID, neighbor: UUID?)?
     @AccessibilityFocusState private var focusedNote: UUID?
@@ -62,6 +65,13 @@ struct IdeasTab: View {
                     perform(action, on: idea)
                 }
             }
+            .fullScreenCover(item: $triageRound) { round in
+                TriageView(ideas: round.ideas, colorOf: color(of:)) { toast, undo in
+                    triageRound = nil
+                    if let toast, let undo { feedback.adopt(toast, undo: undo) }
+                    overviewFocused = true
+                }
+            }
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 0) {
                     ToastSlot(feedback: feedback)
@@ -95,8 +105,10 @@ struct IdeasTab: View {
         let shown = segment == .pending ? pending : organized
         return VStack(alignment: .leading, spacing: 10) {
             if segment == .pending {
-                IdeasOverview(todayCount: IdeaRules.todayCount(ideas, now: now), pendingCount: pending.count)
-                    .accessibilityFocused($overviewFocused)
+                IdeasOverview(todayCount: IdeaRules.todayCount(ideas, now: now), pendingCount: pending.count, focus: $overviewFocused) {
+                    composerFocused = false
+                    triageRound = TriageRound(ideas: IdeaRules.triageQueue(ideas))
+                }
             }
             if shown.isEmpty {
                 Text(segment == .pending ? "想到什么就写下来，不用想清楚，回头再整理。" : "整理过的念头会放在这里。")
@@ -231,4 +243,10 @@ private struct IdeaNoteActions: ViewModifier {
                 Button("删除") { perform(.delete) }
             }
     }
+}
+
+/// One triage round's fixed queue, the item that presents triage mode.
+private struct TriageRound: Identifiable {
+    let id = UUID()
+    let ideas: [Idea]
 }

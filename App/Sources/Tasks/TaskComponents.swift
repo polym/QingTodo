@@ -167,10 +167,19 @@ final class CompletionFeedback {
     private static let undoDuration: TimeInterval =
         ProcessInfo.processInfo.arguments.contains("-uiTesting") ? 10 : UndoToast.duration
 
-    func show(_ message: String, announcement: String? = nil, undo: @escaping () -> Void) {
+    /// `announces: false` leaves VoiceOver to the caller (triage mode speaks the action and
+    /// then moves focus to the next card, which a second announcement would interrupt).
+    func show(_ message: String, announcement: String? = nil, announces: Bool = true, undo: @escaping () -> Void) {
         pendingUndo = undo
         withAnimation { toast = UndoToast(message: message, now: .now, duration: Self.undoDuration) }
-        AccessibilityNotification.Announcement("\(announcement ?? message)，可撤销").post()
+        if announces { AccessibilityNotification.Announcement("\(announcement ?? message)，可撤销").post() }
+    }
+
+    /// Takes over a toast that is already counting down on another page (triage mode hands
+    /// its last one to the Ideas list). Keeps its expiry and says nothing.
+    func adopt(_ shown: UndoToast, undo: @escaping () -> Void) {
+        pendingUndo = undo
+        withAnimation { toast = shown }
     }
 
     func dismissWhenExpired(_ shown: UndoToast) async {
@@ -191,10 +200,11 @@ final class CompletionFeedback {
 /// The current toast of a page, for pages that place it themselves (above the composer bar).
 struct ToastSlot: View {
     let feedback: CompletionFeedback
+    var autoFocus = true
 
     var body: some View {
         if let toast = feedback.toast {
-            ToastView(message: toast.message, actionTitle: feedback.canUndo ? "撤销" : nil) { feedback.undo() }
+            ToastView(message: toast.message, actionTitle: feedback.canUndo ? "撤销" : nil, autoFocus: autoFocus) { feedback.undo() }
                 .padding(.bottom, 8)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .task(id: toast.id) { await feedback.dismissWhenExpired(toast) }
@@ -611,6 +621,8 @@ struct ToastView: View {
     let message: String
     /// Nil for a plain message without an action.
     let actionTitle: String?
+    /// Moves VoiceOver to the undo button. Off in triage mode, where focus belongs to the card.
+    var autoFocus = true
     let action: () -> Void
 
     @AccessibilityFocusState private var actionFocused: Bool
@@ -629,7 +641,7 @@ struct ToastView: View {
         }
         .task {
             // Let a closing sheet finish first, then move VoiceOver to the undo button.
-            guard actionTitle != nil, UIAccessibility.isVoiceOverRunning else { return }
+            guard autoFocus, actionTitle != nil, UIAccessibility.isVoiceOverRunning else { return }
             try? await Task.sleep(for: .milliseconds(500))
             actionFocused = true
         }

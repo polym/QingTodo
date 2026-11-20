@@ -93,27 +93,58 @@ struct IdeaNote: View {
     }
 }
 
-/// The ink strip at the top of the Ideas tab: today's count and how many wait to be sorted.
-/// One VoiceOver element. The "开始整理" button joins it with triage mode (slice 49).
+/// The ink strip at the top of the Ideas tab: today's count and how many wait to be sorted,
+/// as one VoiceOver element, and "开始整理" while any are pending.
 struct IdeasOverview: View {
     let todayCount: Int
     let pendingCount: Int
+    /// VoiceOver focus lands on the counts, not the button.
+    var focus: AccessibilityFocusState<Bool>.Binding
+    let onStartTriage: () -> Void
+
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(IdeaRules.overviewCaption(todayCount: todayCount))
-                .font(.caption)
-                .opacity(0.75)
-            Text(IdeaRules.overviewHeadline(pendingCount: pendingCount))
-                .font(.title2.weight(.black))
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(spacing: 12))
+        layout {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(IdeaRules.overviewCaption(todayCount: todayCount))
+                    .font(.caption)
+                    .opacity(0.75)
+                Text(IdeaRules.overviewHeadline(pendingCount: pendingCount))
+                    .font(.title2.weight(.black))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(IdeaRules.overviewSpoken(todayCount: todayCount, pendingCount: pendingCount))
+            .accessibilityFocused(focus)
+            .accessibilityIdentifier("ideasOverview")
+            if pendingCount > 0 {
+                Button(action: onStartTriage) {
+                    Text("开始整理 →")
+                        .font(.subheadline.weight(.heavy))
+                        // Fixed ink, not the adaptive goal-ink: in dark mode the block turns
+                        // light and the button flips to dark with lime text.
+                        .foregroundStyle(Color(light: ColorTokens.Light.goalInk, dark: ColorTokens.Dark.goalLime))
+                        .padding(.horizontal, 12)
+                        .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : nil, minHeight: 36)
+                        .background(
+                            Color(light: ColorTokens.Light.goalLime, dark: ColorTokens.Dark.goalPage),
+                            in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        )
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("开始整理")
+                .accessibilityIdentifier("startTriage")
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .foregroundStyle(Color.goalPage)
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .background(Color.goalInk, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(IdeaRules.overviewSpoken(todayCount: todayCount, pendingCount: pendingCount))
-        .accessibilityIdentifier("ideasOverview")
     }
 }

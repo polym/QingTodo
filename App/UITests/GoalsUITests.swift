@@ -291,6 +291,27 @@ final class GoalsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["goalColor.rose"].isSelected)
     }
 
+    /// The type cards sit inside their form row with room to spare, so the row's rounded
+    /// clip never cuts their border or corners.
+    @MainActor
+    func testTypeCardsAreNotClippedByTheirFormRow() {
+        openGoals()
+        app.buttons["addGoal"].tap()
+        let counter = app.buttons["goalType.counter"]
+        let checklist = app.buttons["goalType.checklist"]
+        XCTAssertTrue(counter.waitForExistence(timeout: 2))
+        let row = app.cells.containing(.button, identifier: "goalType.counter").firstMatch
+        XCTAssertTrue(row.exists, "Type cards should sit in a form row")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.lifetime = .keepAlways
+        add(shot)
+        let inset: CGFloat = 4
+        XCTAssertGreaterThanOrEqual(counter.frame.minX - row.frame.minX, inset, "Left card touches the row edge: card \(counter.frame), row \(row.frame)")
+        XCTAssertGreaterThanOrEqual(row.frame.maxX - checklist.frame.maxX, inset, "Right card touches the row edge: card \(checklist.frame), row \(row.frame)")
+        XCTAssertGreaterThanOrEqual(counter.frame.minY - row.frame.minY, inset, "Cards touch the row top: card \(counter.frame), row \(row.frame)")
+        XCTAssertGreaterThanOrEqual(row.frame.maxY - counter.frame.maxY, inset, "Cards touch the row bottom: card \(counter.frame), row \(row.frame)")
+    }
+
     @MainActor
     func testCheckInFromListShowsUndoToast() {
         openGoals()

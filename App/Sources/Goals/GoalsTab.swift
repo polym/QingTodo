@@ -638,6 +638,11 @@ struct NewGoalSheet: View {
     @State private var draft: GoalDraft
     @FocusState private var nameFocused: Bool
 
+    /// Rows that show their own rounded card on a clear background. Zero insets put the card
+    /// flush with the row, and the form's rounded row clip (larger radius than the card's)
+    /// cut the card's corners and border; a few points keep it clear of that clip.
+    private static let clearRowInsets = EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4)
+
     init(draft: GoalDraft, onCreate: @escaping (GoalDraft) -> Void) {
         _draft = State(initialValue: draft)
         self.onCreate = onCreate
@@ -648,7 +653,7 @@ struct NewGoalSheet: View {
             Form {
                 Section {
                     preview
-                        .listRowInsets(EdgeInsets())
+                        .listRowInsets(Self.clearRowInsets)
                         .listRowBackground(Color.clear)
                 }
                 Section("名称") {
@@ -669,7 +674,7 @@ struct NewGoalSheet: View {
                         ) { draft.type = .checklist }
                         .accessibilityIdentifier("goalType.checklist")
                     }
-                    .listRowInsets(EdgeInsets())
+                    .listRowInsets(Self.clearRowInsets)
                     .listRowBackground(Color.clear)
                 } header: {
                     Text("怎么算进度")

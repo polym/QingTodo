@@ -127,6 +127,9 @@ extension Color {
     /// Text on `goalAction`.
     static let onGoalAction = Color(light: 0xFFFFFF, dark: LT.goalInk)
 
+    /// Delete button text on the Ideas action sheet.
+    static let destructiveText = Color(light: LT.destructiveText, dark: DK.destructiveText)
+
     static func goal(_ color: GoalColor) -> Color {
         Color(light: LT.goalColors[color.index], dark: DK.goalColors[color.index])
     }

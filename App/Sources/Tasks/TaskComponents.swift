@@ -167,7 +167,7 @@ final class CompletionFeedback {
     private static let undoDuration: TimeInterval =
         ProcessInfo.processInfo.arguments.contains("-uiTesting") ? 10 : UndoToast.duration
 
-    private func show(_ message: String, announcement: String? = nil, undo: @escaping () -> Void) {
+    func show(_ message: String, announcement: String? = nil, undo: @escaping () -> Void) {
         pendingUndo = undo
         withAnimation { toast = UndoToast(message: message, now: .now, duration: Self.undoDuration) }
         AccessibilityNotification.Announcement("\(announcement ?? message)，可撤销").post()

@@ -39,4 +39,62 @@ struct IdeaStoreTests {
         #expect((inbox.tasks ?? []).isEmpty)
         #expect(try context.fetchCount(FetchDescriptor<TaskItem>()) == 0)
     }
+
+    @Test func emptyTrashAndExpiryPurgeDeletedIdeas() throws {
+        let old = try #require(IdeaStore.add("old", in: context))
+        let recent = try #require(IdeaStore.add("recent", in: context))
+        let kept = try #require(IdeaStore.add("kept", in: context))
+        old.deletedAt = Date.now.addingTimeInterval(-31 * 86_400)
+        recent.deletedAt = .now
+        try TaskStore.purgeExpired(in: context)
+        #expect(try context.fetch(FetchDescriptor<Idea>()).map(\.text).sorted() == ["kept", "recent"])
+        try TaskStore.emptyTrash(in: context)
+        #expect(try context.fetch(FetchDescriptor<Idea>()).map(\.text) == ["kept"])
+        #expect(kept.deletedAt == nil)
+    }
+
+    @Test func keepAndDeleteCanBeUndone() throws {
+        let feedback = CompletionFeedback()
+        let idea = try #require(IdeaStore.add("念头", in: context))
+        feedback.keep(idea)
+        #expect(idea.status == .kept)
+        feedback.undo()
+        #expect(idea.status == .pending)
+        feedback.delete(idea)
+        #expect(idea.deletedAt != nil)
+        feedback.undo()
+        #expect(idea.deletedAt == nil)
+    }
+
+    @Test func undoingRestoreOfAConvertedIdeaRelinksItsTask() throws {
+        let feedback = CompletionFeedback()
+        let inbox = try TaskStore.ensureInbox(in: context)
+        let idea = try #require(IdeaStore.add("念头", in: context))
+        let task = try #require(TaskStore.addTask(titled: "念头", to: inbox, in: context))
+        idea.task = task
+        idea.status = .converted
+
+        feedback.restore(idea)
+        #expect(idea.status == .pending)
+        #expect(idea.task == nil)
+        #expect(task.modelContext != nil, "Restoring keeps the generated task")
+        feedback.undo()
+        #expect(idea.status == .converted)
+        #expect(idea.task?.id == task.id)
+    }
+
+    @Test func undoingRestoreAfterTheTaskWasPurgedLeavesNoLink() throws {
+        let feedback = CompletionFeedback()
+        let inbox = try TaskStore.ensureInbox(in: context)
+        let idea = try #require(IdeaStore.add("念头", in: context))
+        let task = try #require(TaskStore.addTask(titled: "念头", to: inbox, in: context))
+        idea.task = task
+        idea.status = .converted
+        feedback.restore(idea)
+        context.delete(task)
+        try context.save()
+        feedback.undo()
+        #expect(idea.status == .converted)
+        #expect(idea.task == nil)
+    }
 }

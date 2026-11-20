@@ -271,6 +271,7 @@ enum TaskStore {
         for task in try trashedTasks(in: context) { context.delete(task) }
         for habit in try trashedHabits(in: context) { context.delete(habit) }
         for subtask in try deletedSubtasks(in: context) { context.delete(subtask) }
+        for idea in try deletedIdeas(in: context) { context.delete(idea) }
         try context.save()
     }
 
@@ -285,11 +286,18 @@ enum TaskStore {
         for subtask in try deletedSubtasks(in: context) where TrashRules.isExpired(deletedAt: subtask.deletedAt, now: now) {
             context.delete(subtask)
         }
+        for idea in try deletedIdeas(in: context) where TrashRules.isExpired(deletedAt: idea.deletedAt, now: now) {
+            context.delete(idea)
+        }
         let deletedCheckIns = try context.fetch(FetchDescriptor<GoalCheckIn>(predicate: #Predicate { $0.deletedAt != nil }))
         for checkIn in deletedCheckIns where TrashRules.isExpired(deletedAt: checkIn.deletedAt, now: now) {
             context.delete(checkIn)
         }
         try context.save()
+    }
+
+    private static func deletedIdeas(in context: ModelContext) throws -> [Idea] {
+        try context.fetch(FetchDescriptor<Idea>(predicate: #Predicate { $0.deletedAt != nil }))
     }
 
     private static func deletedSubtasks(in context: ModelContext) throws -> [Subtask] {

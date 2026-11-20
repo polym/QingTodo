@@ -4,6 +4,7 @@ import SwiftUI
 struct RootView: View {
     @State private var selection: AppTab = .initial
     @State private var taskCenterRequest = 0
+    @State private var ideasComposerRequest = IdeasComposerRequest()
     @State private var editPanel = EditPanelPresenter()
     @AppStorage("appearance") private var appearance = AppearanceMode.system.rawValue
 
@@ -19,6 +20,11 @@ struct RootView: View {
         .overlay { EditPanelOverlay() }
         .environment(editPanel)
         .environment(\.taskCenterRequest, taskCenterRequest)
+        .environment(\.ideasComposerRequest, ideasComposerRequest)
+        .onChange(of: selection) { _, tab in
+            guard tab == .ideas else { return }
+            ideasComposerRequest = IdeasComposerRequest(count: ideasComposerRequest.count + 1, source: .tabBar)
+        }
         .environment(\.openTaskCenter, OpenTaskCenterAction {
             selection = .tasks
             taskCenterRequest += 1

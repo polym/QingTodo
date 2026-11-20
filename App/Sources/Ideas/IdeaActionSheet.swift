@@ -29,8 +29,9 @@ struct IdeaActionSheet: View {
         _original = State(initialValue: idea.text)
     }
 
-    /// "转入收集箱" arrives with slice 48.
-    private var actions: [IdeaAction] { IdeaRules.actions(for: idea.status).filter { $0 != .convert } }
+    private var actions: [IdeaAction] { IdeaRules.actions(for: idea.status) }
+    /// "转入收集箱" gets its own full-width button above the others.
+    private var otherActions: [IdeaAction] { actions.filter { $0 != .convert } }
 
     var body: some View {
         ScrollView {
@@ -103,12 +104,14 @@ struct IdeaActionSheet: View {
         .background(Color.goal(color), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
-    @ViewBuilder
     private var buttons: some View {
-        if typeSize.isAccessibilitySize || actions.count == 1 {
-            VStack(spacing: 8) { ForEach(actions, id: \.self, content: button) }
-        } else {
-            HStack(alignment: .top, spacing: 8) { ForEach(actions, id: \.self, content: button) }
+        VStack(spacing: 8) {
+            if actions.contains(.convert) { button(.convert) }
+            if typeSize.isAccessibilitySize || otherActions.count == 1 {
+                VStack(spacing: 8) { ForEach(otherActions, id: \.self, content: button) }
+            } else {
+                HStack(alignment: .top, spacing: 8) { ForEach(otherActions, id: \.self, content: button) }
+            }
         }
     }
 
@@ -117,17 +120,17 @@ struct IdeaActionSheet: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title(action))
                     .font(.subheadline.weight(.heavy))
-                    .foregroundStyle(action == .delete ? Color.destructiveText : Color.primary)
+                    .foregroundStyle(titleColor(action))
                 if let caption = caption(action) {
                     Text(caption)
                         .font(.caption)
-                        .foregroundStyle(Color.textSecondary)
+                        .foregroundStyle(action == .convert ? Color.actionCaption : Color.textSecondary)
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .padding(.horizontal, 12)
             .padding(.vertical, 11)
-            .background(Color.surfaceChip, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(action == .convert ? Color.goalAction : Color.surfaceChip, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay {
                 if contrast == .increased {
                     RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.goalInkSecondary, lineWidth: 1)
@@ -138,6 +141,14 @@ struct IdeaActionSheet: View {
         .buttonStyle(.plain)
         .accessibilityLabel(title(action))
         .accessibilityIdentifier(identifier(action))
+    }
+
+    private func titleColor(_ action: IdeaAction) -> Color {
+        switch action {
+        case .convert: .onGoalAction
+        case .delete: .destructiveText
+        default: .primary
+        }
     }
 
     private func title(_ action: IdeaAction) -> String {

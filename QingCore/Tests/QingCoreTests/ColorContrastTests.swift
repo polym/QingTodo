@@ -37,6 +37,11 @@ struct ColorContrastTests {
         #expect(ColorContrast.ratio(D.goalPage, D.goalInk) >= ColorContrast.textAA)
     }
 
+    @Test func convertButtonCaptionMeetsAAOnTheActionFill() {
+        #expect(ColorContrast.ratio(L.actionCaption, L.goalInk) >= ColorContrast.textAA)
+        #expect(ColorContrast.ratio(D.actionCaption, D.goalLime) >= ColorContrast.textAA)
+    }
+
     @Test func ideaDeleteTextMeetsAAOnChipAndCard() {
         for bg in [L.surfaceChip, L.card] { #expect(ColorContrast.ratio(L.destructiveText, bg) >= ColorContrast.textAA) }
         for bg in [D.surfaceChip, D.card] { #expect(ColorContrast.ratio(D.destructiveText, bg) >= ColorContrast.textAA) }

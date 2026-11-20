@@ -65,6 +65,7 @@ public enum ColorTokens {
         public static let goalLime: UInt32 = 0xC8F169
         /// Delete button text (ideas DESIGN.md); system red is only 3.16 on surface-chip.
         public static let destructiveText: UInt32 = 0xD70015
+        public static let actionCaption: UInt32 = 0xC4C9C0
         public static let goalPage: UInt32 = 0xF7F8F4
         public static let goalColors: [UInt32] = [0xBFEBD6, 0xFFD8C2, 0xDCD3FF, 0xCFE6FF, 0xFFF1B8, 0xFFD3DE]
         public static let badgeFill: UInt32 = 0xEEF1EB
@@ -119,6 +120,7 @@ public enum ColorTokens {
         public static let goalInkSecondary: UInt32 = 0xC4C9C0
         public static let goalLime: UInt32 = 0xC8F169
         public static let destructiveText: UInt32 = 0xFF8A80
+        public static let actionCaption: UInt32 = 0x44542E
         public static let goalPage: UInt32 = 0x121411
         public static let goalColors: [UInt32] = [0x1F3A2E, 0x45291C, 0x2E2850, 0x1B2E44, 0x3B3417, 0x43222C]
     }

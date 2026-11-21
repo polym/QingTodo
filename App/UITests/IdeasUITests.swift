@@ -36,6 +36,12 @@ final class IdeasUITests: XCTestCase {
     private func openSheet(for label: String) {
         let note = notes.matching(NSPredicate(format: "label == %@", label)).firstMatch
         XCTAssertTrue(note.waitForExistence(timeout: 2), "Note \(label) not found")
+        // While the composer has focus, the first tap on the wall only closes the keyboard.
+        if app.keyboards.firstMatch.exists {
+            note.tap()
+            XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 2), "Tap outside did not close the keyboard")
+            XCTAssertFalse(app.descendants(matching: .any)["ideaSheet"].exists, "Tap with the keyboard up opened the note")
+        }
         note.tap()
         XCTAssertTrue(app.descendants(matching: .any)["ideaSheet"].waitForExistence(timeout: 2), "Action sheet did not open")
     }
@@ -138,7 +144,7 @@ final class IdeasUITests: XCTestCase {
         app.typeText("最早的念头\n")
         app.typeText("中间的念头\n")
         app.typeText("最新的念头\n")
-        app.buttons["收起键盘"].tap()
+        dragKeyboardDown(in: app)
 
         let start = app.buttons["startTriage"]
         XCTAssertTrue(start.waitForExistence(timeout: 2))

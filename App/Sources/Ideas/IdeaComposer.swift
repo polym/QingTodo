@@ -35,20 +35,9 @@ struct IdeaComposer: View {
                 text = new.replacingOccurrences(of: "\n", with: "")
                 onSubmit()
             }
+            .onKeyPress(.escape) { focused.wrappedValue = false; return .handled }
+            .accessibilityAction(.escape) { focused.wrappedValue = false }
             .accessibilityIdentifier("ideaComposer")
-            if focused.wrappedValue {
-                Button { focused.wrappedValue = false } label: {
-                    Image(systemName: "chevron.down")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Color.textSecondary)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .keyboardShortcut(.cancelAction)
-                .accessibilityLabel("收起键盘")
-                .accessibilityIdentifier("keyboardDone")
-            }
             Button(action: onSubmit) {
                 Image(systemName: "arrow.up")
                     .font(.body.weight(.bold))
@@ -75,6 +64,7 @@ struct IdeaComposer: View {
                 RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.goalInkSecondary, lineWidth: 1)
             }
         }
+        .dragDownDismisses { focused.wrappedValue = false }
         .shadow(color: Color(red: 24 / 255, green: 32 / 255, blue: 26 / 255).opacity(0.14), radius: 12, y: 8)
         .padding(.horizontal, 12)
         .padding(.bottom, 8)

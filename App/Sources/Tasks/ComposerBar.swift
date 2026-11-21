@@ -8,9 +8,11 @@ struct ComposerBar: View {
     let page: TaskPage
     let now: Date
     /// Called with the raw text; the caller normalizes and adds the task.
+    /// The caller covers its list while this is true (`dismissesComposer`) and sets it to
+    /// false to close the bar.
+    @Binding var isExpanded: Bool
     let onSubmit: (_ text: String, _ due: Date?, _ priority: TaskPriority) -> Void
 
-    @State private var isExpanded = false
     @State private var text = ""
     @State private var due: Date?
     @State private var priority: TaskPriority = .none
@@ -26,8 +28,12 @@ struct ComposerBar: View {
         }
         .background(Color.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .shadow(color: Color(red: 40 / 255, green: 70 / 255, blue: 30 / 255).opacity(0.18), radius: 10, y: 6)
+        .dragDownDismisses(collapse)
         .padding(.horizontal, 12)
         .padding(.bottom, 8)
+        .onChange(of: isExpanded) { _, expanded in
+            if !expanded { isPickingDate = false; focused = false }
+        }
         .onChange(of: focused) { _, isFocused in
             guard !isFocused else { return }
             // Dismissing the keyboard collapses the bar; unsent text is kept. Opening the date
@@ -73,6 +79,7 @@ struct ComposerBar: View {
                         text = new.replacingOccurrences(of: "\n", with: "")
                         submit()
                     }
+                    .onKeyPress(.escape) { collapse(); return .handled }
                     .accessibilityIdentifier("composerField")
                 Button(action: submit) {
                     Text("添加")
@@ -86,19 +93,8 @@ struct ComposerBar: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(!canSubmit)
-                    .keyboardShortcut(.defaultAction)
-                    .accessibilityIdentifier("composerSubmit")
-                Button(action: collapse) {
-                    Image(systemName: "chevron.down")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Color.textSecondary)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .keyboardShortcut(.cancelAction)
-                .accessibilityLabel("收起")
-                .accessibilityIdentifier("composerClose")
+                .keyboardShortcut(.defaultAction)
+                .accessibilityIdentifier("composerSubmit")
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
@@ -184,8 +180,12 @@ struct ComposerBar: View {
 
     private func submit() {
         guard canSubmit else { return }
+        let sent = text
         onSubmit(text, due, priority)
         text = ""
+        // After a tap on "添加" the keyboard can write the sent text back into the focused
+        // field (Return does not hit this), so clear once more on the next run loop.
+        Task { @MainActor in if text == sent { text = "" } }
         if !isPickingDate { focused = true }
     }
 }
@@ -256,5 +256,27 @@ extension TaskPriority {
         case .low: "low"
         case .none: "none"
         }
+    }
+}
+
+extension View {
+    /// While a composer is in use the content behind it takes no taps: a touch there closes
+    /// the composer instead of opening the task or note under the finger.
+    func dismissesComposer(when active: Bool, _ dismiss: @escaping () -> Void) -> some View {
+        overlay {
+            if active {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .gesture(DragGesture(minimumDistance: 0).onEnded { _ in dismiss() })
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
+    /// Dragging the composer card down closes it.
+    func dragDownDismisses(_ dismiss: @escaping () -> Void) -> some View {
+        simultaneousGesture(DragGesture(minimumDistance: 20).onEnded { value in
+            if value.translation.height > 40 { dismiss() }
+        })
     }
 }

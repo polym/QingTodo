@@ -42,6 +42,7 @@ struct IdeasTab: View {
                 ScrollView { page(now: timeline.date) }
             }
             .scrollDismissesKeyboard(.interactively)
+            .dismissesComposer(when: composerFocused) { composerFocused = false }
             .background(Color.goalPage.ignoresSafeArea())
             // Not displayed (the segmented switch takes its place) but names the bar.
             .navigationTitle("闪念")
@@ -200,7 +201,11 @@ struct IdeasTab: View {
             added = IdeaStore.add(text, in: context)
         }
         guard let idea = added else { return }
+        let sent = text
         text = ""
+        // After a tap on the send button the keyboard can write the sent text back into the
+        // focused field (Return does not hit this), so clear once more on the next run loop.
+        Task { @MainActor in if text == sent { text = "" } }
         recordedCount += 1
         let announcement = IdeaRules.recordedAnnouncement(idea.text)
         Task { @MainActor in

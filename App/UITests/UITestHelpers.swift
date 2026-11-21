@@ -21,13 +21,20 @@ extension XCTestCase {
         for title in titles {
             field.typeText("\(title)\n")
         }
-        // Close the composer so the keyboard does not cover the list. The tap is sometimes
+        // Close the composer so the keyboard does not cover the list. The drag is sometimes
         // dropped by the simulator, so try again before giving up.
         let gone = NSPredicate(format: "exists == false")
         for _ in 0..<3 where field.exists {
-            app.buttons["composerClose"].tap()
+            dragKeyboardDown(in: app)
             if XCTWaiter.wait(for: [expectation(for: gone, evaluatedWith: field)], timeout: 2) == .completed { break }
         }
         XCTAssertFalse(field.exists, "Composer did not close")
+    }
+
+    /// Drags on the list behind the composer, which closes it (the composer has no close
+    /// button; while it is open the list only takes this touch).
+    func dragKeyboardDown(in app: XCUIApplication) {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+        start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))
     }
 }

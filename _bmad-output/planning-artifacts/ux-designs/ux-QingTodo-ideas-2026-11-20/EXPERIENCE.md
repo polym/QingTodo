@@ -52,7 +52,6 @@ sources:
 | 整理模式按钮 | 留着 / 转入收集箱 / 删除 |
 | 整理模式结束 | 🌿 都整理好了 / 转入 2 条 · 留着 2 条 · 删除 1 条 / 撤销 / 完成 |
 | 整理模式播报 | 已删除。下一条：试试用番茄钟写周报 |
-| 输入条收起按钮 | VoiceOver 读「收起键盘」 |
 | 整理模式顶栏 | 撤销 |
 | 编辑时清空原文 | 内容不能为空，已恢复（VoiceOver 播报） |
 | VoiceOver 记下后 | 已记下：给阳台的绿萝换个大盆 |
@@ -65,7 +64,8 @@ sources:
   - 从标签栏进入时，如果开着 VoiceOver 或切换控制，或者动态字体是辅助功能字号，不弹键盘，只把辅助功能焦点放到输入框（`@AccessibilityFocusState`，延迟约 500ms）。锁屏控件、Siri 和快捷指令入口照常弹键盘，因为用户的意图是明确的。
   - 打开操作面板和整理模式之前先取消输入框焦点，防止关闭后系统把键盘还给输入框。
   - 新写一个小的 `IdeaComposer`，不复用任务页的 `ComposerBar`（它和日期、优先级 chip 绑得很紧）。照搬 `ComposerBar` 的竖向 `TextField(axis: .vertical)` 加「检测到换行就提交」，提交后清空并保留焦点，键盘不闪。空白内容提交无效，发送按钮禁用。
-  - 收起键盘：键盘弹出时，输入条右侧显示「收起」按钮（`chevron.down`，44pt，`.keyboardShortcut(.cancelAction)`），和任务页输入条一致，这是辅助技术用户收起键盘的方式。滚动便签墙时交互式收起（`.scrollDismissesKeyboard(.interactively)`），轻点空白处也收起。
+  - 收起键盘：输入条上没有收起按钮（2026-11-21 删除，它紧挨发送按钮，容易误触）。键盘弹出时，便签墙和概览块不响应轻点：轻点或拖动输入条以外的页面内容只收起键盘，不会打开便签或开始整理。按住输入条往下拖也会收起。另外还有硬件键盘 Esc 和 VoiceOver escape 手势。顶栏和撤销 Toast 照常可用。和任务页输入条一致。
+  - 提交后清空：轻点发送按钮和按 Return 的效果相同，提交后输入框必须清空。
 - **便签墙**：一个自定义 `MasonryLayout: Layout`（参照现有 `FlowLayout`），所有便签按创建时间倒序放在同一个 `ForEach` 里。Layout 用 `subview.sizeThatFits` 量真实高度，交给 QingCore 的分配函数（输入高度数组和列数，输出每项的列号和 y），每条放进较矮的一列。视图顺序就是阅读顺序。列数是参数，辅助功能字号下传 1。新便签插在最前面，`.transition(.move(edge: .top).combined(with: .opacity))`，约 450ms；换列时做位置动画。便签正文完整显示。Layout 一次量完所有子视图，几百条没有问题，上千条首帧会慢，实现时留一条 `ponytail:` 注释写明这个上限。
 - **时间刷新**：「刚刚」指 1 分钟内。照 `TasksTab` 的做法，`@State now` 在 scene 变成 active 和 `significantTimeChangeNotification` 时更新，墙外面套 `TimelineView(.everyMinute)`，所以「刚刚」会变成「10:24」，跨午夜后「今天记了」会重算。
 - **操作面板**：系统 sheet，显示拖动条（`.presentationDragIndicator(.visible)`）。内容放在 `ScrollView` 里，在里面的 `VStack` 上用 `onGeometryChange` 量高度，detent 写成 `[.height(min(h, 屏幕高 × 0.9)), .large]` 并绑定 selection。量到的高度只在面板出现前和动态字体变化时更新。原文获得焦点时切到 `.large`，写法同 `CheckInSheet`。辅助功能字号下按钮改为单列，顺序是转入收集箱、留着（或改回待整理）、删除。可用操作按状态决定：
@@ -126,7 +126,7 @@ sources:
 - 颜色不承载信息：便签颜色只是区分，状态用文字标签和 VoiceOver 的值表达。
 - 开启「增强对比度」时，便签、输入条、操作面板的次要按钮、整理模式的次要按钮都加 1pt 描边（见 DESIGN.md）。
 - 开启「降低透明度」时，整理模式后面的下一张卡片改为不透明的便签色。
-- 点击热区不小于 44pt：发送按钮、「收起」按钮、「开始整理」、操作面板按钮、整理模式按钮、✕、「撤销上一步」。
+- 点击热区不小于 44pt：发送按钮、「开始整理」、操作面板按钮、整理模式按钮、✕、「撤销上一步」。
 - 动态字体为辅助功能字号时：便签墙改为单列；概览块改为上下排列；操作面板按钮改为单列；整理模式卡片内容可滚动，时间移到正文上方，三个按钮上下排列且「转入收集箱」在最上面，按钮随文字增高。
 - 验收：在 iPhone 14 上，最大辅助功能字号和开 VoiceOver 各走一遍 Flow 1 和 Flow 2。Flow 2 的 VoiceOver 验收要覆盖「删除 → 撤销 → 留着」这一步。
 
@@ -159,7 +159,6 @@ sources:
 | 整理模式 / 卡片 | `triage` / `triageCard` |
 | 整理按钮 | `triageKeep`、`triageConvert`、`triageDelete`、`triageClose` |
 | 结束页「完成」/ 顶栏和结束页的「撤销」 | `triageDone` / `triageUndo` |
-| 输入条「收起」 | `keyboardDone` |
 
 ## Key Flows
 

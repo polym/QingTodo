@@ -22,6 +22,7 @@ struct TaskCenterView: View {
     @State private var detailGoal: TaskItem?
     @State private var dateTarget: TaskItem?
     @FocusState private var subtaskFocus: UUID?
+    @State private var composerExpanded = false
 
     var body: some View {
         let groups = frozenGroups ?? liveGroups
@@ -77,13 +78,14 @@ struct TaskCenterView: View {
                     }
                 }
                 .listStyle(.plain)
+                .dismissesComposer(when: composerExpanded) { composerExpanded = false }
                 .scrollContentBackground(.hidden)
                 .pageBackground()
         }
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 0) {
                 ToastSlot(feedback: feedback)
-                ComposerBar(page: .taskCenter, now: now) { text, due, priority in
+                ComposerBar(page: .taskCenter, now: now, isExpanded: $composerExpanded) { text, due, priority in
                     guard let inbox else { return }
                     feedback.add(text, due: due, priority: priority, to: inbox, from: .taskCenter, now: now, in: context)
                 }

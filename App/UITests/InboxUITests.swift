@@ -182,7 +182,7 @@ final class InboxUITests: XCTestCase {
         XCTAssertEqual(field2.value as? String, field2.placeholderValue, "Composer did not submit")
         XCTAssertFalse(task("Water bill").waitForExistence(timeout: 1))
 
-        app.buttons["composerClose"].tap()
+        dragKeyboardDown(in: app)
         openPage("任务中心")
         XCTAssertTrue(task("Water bill").waitForExistence(timeout: 2))
         XCTAssertTrue((task("Water bill").value as? String ?? "").contains("优先级高"))

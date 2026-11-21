@@ -15,6 +15,7 @@ struct TaskListView: View {
     @State private var dateTarget: TaskItem?
     /// Task whose inline "add subtask" field has focus.
     @FocusState private var subtaskFocus: UUID?
+    @State private var composerExpanded = false
 
     /// Open tasks plus ones still playing their completion animation, in the list's sort mode.
     private var openSection: [TaskItem] {
@@ -62,13 +63,14 @@ struct TaskListView: View {
                     }
                 }
                 .listStyle(.plain)
+                .dismissesComposer(when: composerExpanded) { composerExpanded = false }
                 .scrollContentBackground(.hidden)
                 .pageBackground()
         }
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 0) {
                 ToastSlot(feedback: feedback)
-                ComposerBar(page: .inbox, now: .now) { text, due, priority in
+                ComposerBar(page: .inbox, now: .now, isExpanded: $composerExpanded) { text, due, priority in
                     feedback.add(text, due: due, priority: priority, to: list, from: .inbox, now: .now, in: context)
                 }
             }

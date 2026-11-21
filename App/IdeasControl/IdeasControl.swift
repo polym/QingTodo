@@ -6,6 +6,7 @@ import WidgetKit
 struct IdeasControlBundle: WidgetBundle {
     var body: some Widget {
         IdeasControl()
+        FocusLiveActivity()
     }
 }
 

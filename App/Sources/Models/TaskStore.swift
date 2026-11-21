@@ -54,7 +54,7 @@ enum TaskStore {
     @discardableResult
     static func addGoal(
         named input: String, type: GoalType, targetInput: String, unitInput: String = "",
-        color: GoalColor? = nil, icon: String? = nil, in context: ModelContext
+        color: GoalColor? = nil, icon: String? = nil, measure: GoalMeasure = .manual, in context: ModelContext
     ) throws -> TaskItem? {
         guard GoalRules.canCreate(name: input, type: type, targetInput: targetInput),
               let name = GoalRules.name(from: input) else { return nil }
@@ -64,7 +64,9 @@ enum TaskStore {
         goal.kindRaw = TaskKind.goal.rawValue
         goal.goalTypeRaw = type.rawValue
         goal.goalTarget = type == .counter ? GoalRules.target(from: targetInput) : nil
-        goal.goalUnit = type == .counter ? GoalRules.unit(from: unitInput) : nil
+        let focus = type == .counter && measure == .focus
+        goal.goalUnit = focus ? GoalMeasure.focusUnit : type == .counter ? GoalRules.unit(from: unitInput) : nil
+        goal.goalMeasureRaw = focus ? GoalMeasure.focus.rawValue : nil
         goal.goalColorRaw = (color ?? GoalPalette.defaultColor(existingGoalCount: goals.count)).rawValue
         goal.goalIcon = GoalPalette.icon(from: icon)
         context.insert(goal)

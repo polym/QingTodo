@@ -19,15 +19,22 @@ struct FocusActivityAttributes: ActivityAttributes {
     var targetID: UUID
     var title: String
     var icon: String?
-    /// Goal color, or the brand green for a task (0xRRGGBB).
+    /// Goal color, or lime for a task (0xRRGGBB): the card's side strip and goal bar.
     var tint: UInt32
     /// "完成后「学英语」+25 分钟".
     var outcome: String
+    /// Minutes one focus adds to a goal.
+    var focusMinutes: Int
+    /// Goal minutes before this focus and the goal's total; nil for a task.
+    var goalDone: Int?
+    var goalTotal: Int?
+    /// For a task: which tomato this is (1 for the first).
+    var sessionNumber: Int?
 }
 
 /// What the lock screen buttons ask for.
 enum FocusIntentAction: Sendable {
-    case pause, resume, abandon
+    case pause, resume, abandon, skipBreak
 }
 
 /// Hands lock screen button taps to the app's focus controller. The app sets `perform` at
@@ -56,6 +63,17 @@ struct ResumeFocusIntent: LiveActivityIntent {
     @MainActor
     func perform() async throws -> some IntentResult {
         FocusIntentBridge.perform?(.resume)
+        return .result()
+    }
+}
+
+struct SkipBreakIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "跳过休息"
+    static let isDiscoverable = false
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        FocusIntentBridge.perform?(.skipBreak)
         return .result()
     }
 }

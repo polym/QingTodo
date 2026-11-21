@@ -30,6 +30,7 @@ struct QingTodoApp: App {
             case .pause: focus.pause()
             case .resume: focus.start()
             case .abandon: focus.abandon()
+            case .skipBreak: focus.skipBreak()
             }
         }
     }

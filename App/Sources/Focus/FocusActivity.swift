@@ -30,12 +30,17 @@ enum FocusActivity {
         guard focus.isBusy, let target = focus.target, let item = focus.targetItem else { return nil }
         let isGoal = target.kind == .goal
         let config = focus.config
+        let progress = isGoal ? item.goalProgress : nil
         let attributes = FocusActivityAttributes(
             targetID: target.id,
             title: item.title,
             icon: isGoal ? item.goalIcon : nil,
-            tint: isGoal ? ColorTokens.Light.goalColors[item.goalColor.index] : ColorTokens.Light.brand,
-            outcome: FocusRules.outcomeText(target: item.title, goalMinutes: isGoal ? config.focusMinutes : nil)
+            tint: isGoal ? ColorTokens.Light.goalColors[item.goalColor.index] : ColorTokens.Light.goalLime,
+            outcome: FocusRules.outcomeText(target: item.title, goalMinutes: isGoal ? config.focusMinutes : nil),
+            focusMinutes: config.focusMinutes,
+            goalDone: progress?.done,
+            goalTotal: progress?.total,
+            sessionNumber: isGoal ? nil : (focus.totals[target.id]?.count ?? 0) + 1
         )
         let timer = focus.timer
         let state = FocusActivityAttributes.ContentState(

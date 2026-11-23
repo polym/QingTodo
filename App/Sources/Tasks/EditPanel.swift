@@ -149,6 +149,7 @@ private struct EditPanel: View {
     let onClose: (_ showingHint: Bool) -> Void
 
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(FocusController.self) private var focusSession
     @State private var title = ""
     @State private var isPickingDate = false
     @FocusState private var focus: UUID?
@@ -182,6 +183,7 @@ private struct EditPanel: View {
                     .background(Color.surfaceNote, in: RoundedRectangle(cornerRadius: 10))
                     .accessibilityIdentifier("panelNote")
                     .panelRow()
+                if isOpenTask && !task.isGenerated { focusSection }
                 dateSection
                 prioritySection
                 subtaskSection
@@ -359,6 +361,44 @@ private struct EditPanel: View {
                     .padding(.leading, 6)
                     .panelRow(top: 0)
             }
+        }
+    }
+
+    // MARK: Focus
+
+    /// Focus so far and "开始专注", which closes the panel and opens the focus page.
+    private var focusSection: some View {
+        let total = focusSession.totals[task.id]
+        return Group {
+            sectionLabel("专注")
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(total.map { "已专注 \($0.count) 个番茄" } ?? "还没有专注过")
+                        .font(.subheadline)
+                    Text(total.map { "共 \(FocusStats.format(seconds: $0.totalSeconds))" } ?? "一个番茄 \(focusSession.config.focusMinutes) 分钟")
+                        .font(.caption)
+                        .foregroundStyle(Color.textSecondary)
+                }
+                .accessibilityElement(children: .combine)
+                Spacer(minLength: 0)
+                Button {
+                    commitTitle()
+                    onClose(false)
+                    focusSession.open(FocusTarget(kind: .task, id: task.id))
+                } label: {
+                    Label(focusSession.isFocusing(on: task.id) ? "回到专注" : "开始专注", systemImage: "play.fill")
+                        .font(.subheadline.weight(.heavy))
+                        .foregroundStyle(Color.onBrand)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 40)
+                        .background(Color.brand, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("panelFocus")
+            }
+            .padding(10)
+            .background(Color.surfaceNote, in: RoundedRectangle(cornerRadius: 12))
+            .panelRow()
         }
     }
 

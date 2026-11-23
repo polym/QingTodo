@@ -78,6 +78,7 @@
 - [x] 48 转入收集箱：操作面板的「转入收集箱」生成无日期任务并关联、撤销 Toast（同 `undoCheckIn` 直接删除任务并复原状态）、「✓ 已转任务」标签；改回待整理时清空关联、可以再转；任务彻底删除时关联自动清空；Store 测试和闪念到收集箱的 UI 测试
 - [x] 49 整理模式：概览块「开始整理 →」（待整理为 0 时隐藏）打开 `fullScreenCover`；QingCore 整理队列（createdAt 正序快照、按当前卡片 id 执行）、操作栈和结束统计 + 测试；卡片、进度条、留着 / 转入收集箱 / 删除三个按钮和飞出动画（`completionCriteria` 结束前按钮禁用，减弱动态效果下淡入淡出）；顶栏常驻「撤销」可以连续撤销；退出时用新增的 `CompletionFeedback.adopt` 把未过期的 Toast 交给列表页；✕ 和 escape 退出；结束页「都整理好了」；`ToastView` 加 `autoFocus` 参数，先播报动作再移焦点到卡片；硬件键盘 Esc、⌘Z、1 / 2 / 3；辅助功能字号按钮上下排列、卡片可滚动；UI 测试走完一轮含撤销
 - [x] 50 锁屏和 Siri 入口：`App/Shared` 的 `LaunchRoute` 和 `OpenIdeasIntent`（两个 target 共用）；XcodeGen 新增 widget extension（部署版本 iOS 18.0），`ControlWidgetButton` 可放锁屏和控制中心；`RootView` 处理路由时先关闭所有面板和覆盖层，再切到闪念 Tab 并聚焦（这两个入口照常弹键盘）；`AppShortcutsProvider` 中文短语，`developmentLanguage: zh-Hans`；Intent 单元测试；在 iPhone 14 和 iPhone 16 Pro 上手动检查
+- [x] 51 番茄钟入口与目标进度：`FocusController` 全局一个专注会话（时间戳驱动，沿用 `focusTimerState`，新增 `focusTarget`）；专注页改为全屏打开，写明番茄记到哪里，收起后标签栏上方留倒计时条（iOS 26.1+ 用 `tabViewBottomAccessory`）；任务卡片右侧 ▶、编辑面板「专注」一行、卡片 🍅 计数；新目标第三种类型「专注时长」（`goalMeasureRaw`，计数型、单位固定分钟），方块和详情底栏换成「开始专注」和「补记」，每完成一个番茄自动打卡；锁屏实时活动和灵动岛（只支持 iOS 18，放进现有 widget 扩展），暂停 / 继续 / 放弃走 `LiveActivityIntent`；QingCore `FocusRules` 测试、`FocusControllerTests`、`FocusUITests`
 
 ## 暂不做
 

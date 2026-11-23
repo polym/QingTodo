@@ -302,6 +302,7 @@ struct TaskRow: View {
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(EditPanelPresenter.self) private var editPanel
+    @Environment(FocusController.self) private var focus
     /// Where this card is on screen, handed to the edit panel so it can grow out of it.
     @State private var frame: CGRect = .zero
 
@@ -314,6 +315,9 @@ struct TaskRow: View {
     private var done: Bool { task.status == .completed }
     /// The priority tag sits right of the title, or in the badge row at accessibility sizes.
     private var showsTag: Bool { task.priority != .none && !done }
+    /// Open tasks can be focused on straight from the card.
+    private var canFocus: Bool { task.isActiveOpen && !task.isGoal && !task.isGenerated }
+    private var focusCount: Int { focus.totals[task.id]?.count ?? 0 }
 
     var body: some View {
         HStack(spacing: 12) {
@@ -345,6 +349,13 @@ struct TaskRow: View {
             .accessibilityValue(accessibilityDetails)
             .accessibilityHint(task.isGenerated ? "打开目标详情" : "打开任务详情")
             .accessibilityIdentifier(done ? "completedTaskRow" : "taskRow")
+
+            if canFocus {
+                FocusPlayButton(title: task.title, isRunning: focus.isFocusing(on: task.id), isDimmed: focus.isBusy) {
+                    focus.open(FocusTarget(kind: .task, id: task.id))
+                }
+                .padding(.horizontal, -6)
+            }
 
             if canExpand {
                 // Reserve the slot on rows without subtasks so tags stay aligned.
@@ -380,7 +391,7 @@ struct TaskRow: View {
         let hasNote = !task.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let due = isCompact ? nil : task.dueDate
         let tagInRow = showsTag && dynamicTypeSize.isAccessibilitySize
-        if (isCompact && isOverdue) || progress.isShown || hasNote || task.isGenerated || due != nil || tagInRow {
+        if (isCompact && isOverdue) || progress.isShown || hasNote || task.isGenerated || due != nil || tagInRow || focusCount > 0 {
             FlowLayout(spacing: 6) {
                 if tagInRow { PriorityTag(priority: task.priority) }
                 if isCompact && isOverdue { OverdueBadge() }
@@ -391,6 +402,7 @@ struct TaskRow: View {
                     Badge(text: progress.text, systemImage: "checklist", tint: progress.isComplete ? .brand : nil)
                 }
                 if hasNote { Badge(systemImage: "note.text") }
+                if focusCount > 0 { Badge(text: "\(focusCount)", systemImage: "timer") }
                 if task.isGenerated {
                     Badge(text: "目标", systemImage: "scope", fill: .badgeGoalFill, tint: .brand)
                 }
@@ -410,8 +422,45 @@ struct TaskRow: View {
         if progress.isShown { parts.append(progress.accessibilityText) }
         if !task.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { parts.append("有备注") }
         if task.isGenerated { parts.append("来自目标") }
+        if focusCount > 0 { parts.append("已专注 \(focusCount) 个番茄") }
         if task.priority != .none { parts.append("优先级\(task.priority.title)") }
         return parts.joined(separator: "，")
+    }
+}
+
+/// ▶ on a task card: opens the focus page for this task. Shows the countdown while this task
+/// is being focused on, and is dimmed while another one is (a tap then shows that session).
+struct FocusPlayButton: View {
+    let title: String
+    let isRunning: Bool
+    let isDimmed: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Group {
+                if isRunning {
+                    FocusCountdown()
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(Color.onBrand)
+                        .padding(.horizontal, 9)
+                        .frame(height: 30)
+                        .background(Color.brand, in: Capsule())
+                } else {
+                    Image(systemName: "play.fill")
+                        .font(.caption)
+                        .foregroundStyle(Color.brand)
+                        .frame(width: 30, height: 30)
+                        .background(Color.badgeGoalFill, in: Circle())
+                        .opacity(isDimmed ? 0.4 : 1)
+                }
+            }
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(isRunning ? "回到专注：\(title)" : "开始专注：\(title)")
+        .accessibilityIdentifier("taskFocus")
     }
 }
 

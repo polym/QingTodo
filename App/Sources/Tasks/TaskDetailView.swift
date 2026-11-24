@@ -34,6 +34,7 @@ struct TaskDetailView: View {
                 }
             }
         }
+        .followsSubtaskAdds()
         .navigationTitle("任务详情")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

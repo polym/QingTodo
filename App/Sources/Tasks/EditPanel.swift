@@ -190,6 +190,7 @@ private struct EditPanel: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
+            .followsSubtaskAdds()
             .scrollDismissesKeyboard(.interactively)
             .environment(\.defaultMinListRowHeight, 0)
         }
@@ -346,7 +347,7 @@ private struct EditPanel: View {
                         .disabled(!editable)
                 }
                 .padding(.leading, 4)
-                .panelRow(top: 0, bottom: 0)
+                .panelRow(top: 2, bottom: 2)
                 .deleteDisabled(!editable)
                 .moveDisabled(!editable)
             }
@@ -356,10 +357,8 @@ private struct EditPanel: View {
             .onMove { SubtaskRules.move(subtasks, from: $0, to: $1) }
             if editable {
                 SubtaskAddField(task: task, identifier: "subtaskAddField", focus: $focus)
-                    .font(.subheadline)
-                    .frame(minHeight: 44)
                     .padding(.leading, 6)
-                    .panelRow(top: 0)
+                    .panelRow(top: 2, bottom: 2)
             }
         }
     }

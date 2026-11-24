@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>轻待办 · 子任务交互原型</title>
+<style>
+/*
+  Prototype for the 2026-11-23 subtask pass. Governs behavior only:
+  one subtask row height (44pt, subheadline 15px) on all three surfaces,
+  follow-on-add above the keyboard, expand/collapse with no intermediate state,
+  checklist goal detail with a compact progress strip.
+  Tokens: DESIGN.md (task page) and goals DESIGN.md (goal-mint, goal-ink, goal-page).
+*/
+:root{
+  --page-top:#F2F8EE;--page-bottom:#EEF4EA;--card:#fff;--card-done:#F8FBF7;
+  --brand:#4F7243;--check:#6E9A5E;--t1:#1C1C1C;--t2:#6B7068;--chip:#F0F3EC;
+  --badge:#EEF1EB;--badge-t:#666B63;--high:#CD4A43;--high-tint:#FDECEB;
+  --goal-mint:#BFEBD6;--goal-ink:#18201A;--goal-ink2:#4A524C;--goal-page:#F7F8F4;
+  --row:44px;--sub-font:15px;--kb:291px;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;background:#E9ECE6;color:var(--t1)}
+.wrap{max-width:1260px;margin:0 auto;padding:28px 24px 60px}
+h1{font-size:24px;margin:0 0 6px}
+.lead{color:var(--t2);font-size:14px;line-height:1.6;margin:0 0 22px}
+.lead b{color:var(--t1)}
+.stage{display:flex;gap:28px;flex-wrap:wrap;justify-content:center}
+.col{display:flex;flex-direction:column;align-items:center;gap:10px}
+.col h2{font-size:15px;margin:0}
+.col .hint{font-size:12.5px;color:var(--t2);max-width:360px;text-align:center;line-height:1.5;min-height:38px}
+
+/* phone */
+.phone{width:375px;height:760px;border-radius:44px;background:#111;padding:10px;box-shadow:0 20px 50px rgba(0,0,0,.18)}
+.screen{position:relative;width:100%;height:100%;border-radius:36px;overflow:hidden;background:linear-gradient(var(--page-top),var(--page-bottom))}
+.status{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:14px;font-weight:600}
+.nav{height:44px;display:flex;align-items:center;padding:0 16px;font-size:17px;font-weight:600;gap:8px}
+.nav .back{color:var(--brand);font-weight:400}
+.nav .grow{flex:1;text-align:center}
+.scroll{position:absolute;top:88px;left:0;right:0;bottom:0;overflow-y:auto;padding-bottom:40px;transition:padding-bottom .25s ease;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+.screen.kb-up .scroll{padding-bottom:calc(var(--kb) + 16px)}
+.section{font-size:13px;font-weight:700;color:var(--brand);margin:14px 32px 6px}
+
+/* task card: one rounded container that grows; rows live inside */
+.card{margin:4px 16px 8px;background:var(--card);border-radius:18px;box-shadow:0 6px 18px rgba(40,70,30,.12);overflow:hidden}
+.card.high .head{background:var(--high-tint)}
+.head{display:flex;align-items:center;gap:12px;padding:14px 12px 14px 16px;min-height:60px}
+.box{width:22px;height:22px;border-radius:7px;border:1.8px solid var(--t2);flex:none;display:grid;place-items:center;cursor:pointer}
+.card.high .box{border-color:var(--high)}
+.title{flex:1;font-size:17px;font-weight:600}
+.badge{font-size:12px;color:var(--badge-t);background:var(--badge);padding:2px 7px;border-radius:6px;font-variant-numeric:tabular-nums}
+.chev{width:32px;height:32px;display:grid;place-items:center;border-radius:16px;cursor:pointer;color:var(--t2);transition:transform .28s cubic-bezier(.3,.7,.2,1)}
+.card.open .chev{transform:rotate(90deg)}
+/* the grid 0fr -> 1fr trick: height, corners and background move as one */
+.subs{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s cubic-bezier(.3,.7,.2,1)}
+.card.open .subs{grid-template-rows:1fr}
+.subs>.inner{min-height:0;overflow:hidden}
+.subs .list{padding:0 0 6px}
+.subs.instant{transition:none}
+
+/* the one subtask row, shared by all three surfaces */
+.srow{position:relative;height:var(--row);overflow:hidden}
+.srow .content{position:relative;z-index:1;height:100%;display:flex;align-items:center;gap:12px;padding-left:var(--indent,54px);padding-right:16px;background:inherit;transition:transform .2s ease}
+.card .srow,.sheet .srow{background:var(--card)}
+.goal .srow{background:#fff}
+.sbox{width:17px;height:17px;border-radius:5px;border:1.5px solid var(--t2);flex:none;display:grid;place-items:center;cursor:pointer;position:relative}
+.sbox::after{content:"";position:absolute;inset:-13px}
+.srow.done .sbox{background:var(--check);border-color:var(--check)}
+.srow.done .sbox::before{content:"";width:8px;height:4px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg) translate(1px,-1px)}
+.stext{flex:1;font-size:var(--sub-font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;outline:none}
+.srow.done .stext{color:var(--t2);text-decoration:line-through}
+.del{position:absolute;right:0;top:0;bottom:0;width:80px;background:#E5484D;color:#fff;font-size:15px;display:grid;place-items:center;cursor:pointer}
+.srow.swiped .content{transform:translateX(-80px)}
+.srow.adding{animation:grow .22s ease}
+@keyframes grow{from{height:0;opacity:0}to{height:var(--row);opacity:1}}
+.add .plus{width:17px;text-align:center;color:var(--brand);font-size:20px;line-height:1}
+.add input{flex:1;border:0;background:transparent;font:inherit;font-size:var(--sub-font);outline:none;color:var(--t1)}
+.add input::placeholder{color:var(--t2)}
+
+/* fake keyboard */
+.kb{position:absolute;left:0;right:0;bottom:0;height:var(--kb);background:#D1D4DA;transform:translateY(100%);transition:transform .25s ease;z-index:20;padding:8px 4px;display:flex;flex-direction:column;gap:10px}
+.screen.kb-up .kb{transform:none}
+.kb .r{display:flex;gap:6px;justify-content:center}
+.kb .k{height:42px;flex:0 0 31px;background:#fff;border-radius:5px;box-shadow:0 1px 0 #8a8d93}
+.kb .k.w{flex:0 0 180px}.kb .k.m{flex:0 0 46px;background:#ACB1B9}
+.kb .note{font-size:11px;color:#555;text-align:center}
+
+/* edit panel */
+.scrim{position:absolute;inset:0;background:rgba(30,40,28,.35);z-index:5}
+.sheet{position:absolute;left:12px;right:12px;top:96px;bottom:12px;background:var(--card);border-radius:24px;z-index:6;display:flex;flex-direction:column;overflow:hidden;transition:bottom .25s ease}
+.screen.kb-up .sheet{bottom:calc(var(--kb) + 8px)}
+.sheet .top{display:flex;align-items:center;gap:12px;padding:16px 16px 8px}
+.sheet .top .done-btn{margin-left:auto;color:var(--brand);font-weight:600;font-size:16px}
+.sheet .body{flex:1;overflow-y:auto;padding-bottom:12px;scrollbar-width:none}
+.sheet .fieldrow{margin:6px 16px;padding:10px 12px;background:var(--chip);border-radius:12px;font-size:15px;color:var(--t2)}
+.sheet .chips{display:flex;gap:8px;margin:8px 16px 4px}
+.sheet .chip{font-size:13px;padding:6px 10px;border-radius:14px;background:var(--chip)}
+.sheet .label{font-size:13px;font-weight:700;color:var(--t2);margin:14px 16px 2px}
+.sheet .srow{--indent:16px}
+
+/* goal checklist detail */
+.goal{background:var(--goal-page)}
+.strip{margin:6px 16px 10px;background:var(--goal-mint);border-radius:20px;padding:12px 16px;display:flex;align-items:center;gap:14px;color:var(--goal-ink)}
+.ring{width:40px;height:40px;flex:none}
+.strip .num{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.strip .num small{font-size:14px;font-weight:500;color:var(--goal-ink2);margin-left:2px}
+.strip .bar{flex:1;height:8px;border-radius:4px;background:rgba(24,32,26,.12);overflow:hidden}
+.strip .bar i{display:block;height:100%;background:var(--goal-ink);border-radius:4px;transition:width .3s ease}
+.glist{margin:0 16px;background:#fff;border-radius:16px;overflow:hidden}
+.glist .srow{--indent:16px}
+.glist .srow+.srow .content{box-shadow:inset 0 .5px 0 #E3E6E0}
+.banner{margin:0 16px 10px;background:#fff;border-radius:14px;padding:10px 12px;display:none;align-items:center;gap:8px;font-size:14px}
+.banner.on{display:flex}
+.banner button{margin-left:auto;background:var(--goal-ink);color:#fff;border:0;border-radius:14px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600}
+.toggle{display:flex;gap:8px;font-size:12.5px;align-items:center;color:var(--t2)}
+.toggle button{font:inherit;font-size:12.5px;border:1px solid #C9CEC4;background:#fff;border-radius:14px;padding:4px 10px;cursor:pointer}
+.toggle button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>子任务交互原型</h1>
+  <p class="lead">
+    三处的子任务行都是 <b>44pt 高、15px（subheadline）字号</b>，「添加」行同高。
+    在任意「添加子任务 / 添加检查项」里输入后按 <b>回车</b> 连续添加：列表自动滚动，输入框始终在键盘上方（灰色块模拟键盘，点空白处收起）。
+    子任务行可以<b>向左拖动</b>露出删除。第一屏可以对比修正前后的展开动画。
+  </p>
+  <div class="stage">
+
+    <!-- 1. task list -->
+    <div class="col">
+      <h2>① 任务列表：展开 / 收起</h2>
+      <div class="toggle">动画：
+        <button data-mode="new" class="on">改后（整卡一起长）</button>
+        <button data-mode="old">现状（先变直角再补行）</button>
+      </div>
+      <div class="phone"><div class="screen" id="s1">
+        <div class="status"><span>9:41</span><span>●●● 100%</span></div>
+        <div class="nav"><span class="grow">任务</span></div>
+        <div class="scroll">
+          <div class="section">今天</div>
+          <div class="card high" data-task="camp"></div>
+          <div class="card" data-task="move"></div>
+          <div class="section">明天</div>
+          <div class="card" data-task="report"></div>
+        </div>
+        <div class="kb"></div>
+      </div></div>
+      <div class="hint">点右侧箭头展开 / 收起。卡片圆角、白底和子任务行在同一个动画里一起变化，没有半张卡的中间态。</div>
+    </div>
+
+    <!-- 2. edit panel -->
+    <div class="col">
+      <h2>② 编辑面板</h2>
+      <div class="toggle">&nbsp;</div>
+      <div class="phone"><div class="screen" id="s2">
+        <div class="status"><span>9:41</span><span>●●● 100%</span></div>
+        <div class="nav"><span class="grow">任务</span></div>
+        <div class="scrim"></div>
+        <div class="sheet">
+          <div class="top"><div class="box"></div><b style="font-size:18px">研究露营装备</b><span class="done-btn">完成</span></div>
+          <div class="fieldrow">备注</div>
+          <div class="chips"><span class="chip">今天</span><span class="chip">高优先级</span></div>
+          <div class="label">子任务</div>
+          <div class="body"><div class="list" data-list="camp"></div></div>
+        </div>
+        <div class="kb"></div>
+      </div></div>
+      <div class="hint">与列表里的子任务行同高同字号。连续添加时面板底边贴住键盘，列表滚到新项。</div>
+    </div>
+
+    <!-- 3. goal checklist detail -->
+    <div class="col">
+      <h2>③ 清单型目标详情</h2>
+      <div class="toggle">&nbsp;</div>
+      <div class="phone"><div class="screen goal" id="s3">
+        <div class="status"><span>9:41</span><span>●●● 100%</span></div>
+        <div class="nav"><span class="back">‹ 目标</span><span class="grow">搬家准备</span><span style="color:var(--brand)">···</span></div>
+        <div class="scroll">
+          <div class="strip">
+            <svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="none" stroke="rgba(24,32,26,.14)" stroke-width="5"/><circle id="ringArc" cx="20" cy="20" r="16" fill="none" stroke="#18201A" stroke-width="5" stroke-linecap="round" transform="rotate(-90 20 20)" stroke-dasharray="100.5" stroke-dashoffset="100.5" style="transition:stroke-dashoffset .3s ease"/></svg>
+            <div class="num" id="gnum">3<small>/ 7 项</small></div>
+            <div class="bar"><i id="gbar"></i></div>
+          </div>
+          <div class="banner" id="gbanner">全部完成，标记目标为已完成？<button>完成目标</button></div>
+          <div class="glist"><div class="list" data-list="goal"></div></div>
+        </div>
+        <div class="kb"></div>
+      </div></div>
+      <div class="hint">顶部只留一条目标色进度条：完成数 / 总数、环和条。检查项紧接着占满页面。</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const data = {
+  camp:{title:"研究露营装备",subs:[["对比三款帐篷",true],["查天气",false]],open:true},
+  move:{title:"搬家前收拾书房",subs:[["装书",false],["拆书架",false],["扔旧纸箱",false]],open:false},
+  report:{title:"周报",subs:[["整理本周数据",false]],open:false},
+  goal:{subs:[["订搬家公司",true],["买纸箱",true],["改收货地址",true],["退宽带",false],["预约保洁",false],["交房钥匙",false],["换水电户名",false]]}
+};
+// the edit panel edits the same task as the first card
+let animMode = "new";
+
+const kbHTML = `<div class="r">${'<i class="k"></i>'.repeat(10)}</div><div class="r">${'<i class="k"></i>'.repeat(9)}</div><div class="r"><i class="k m"></i>${'<i class="k"></i>'.repeat(7)}<i class="k m"></i></div><div class="r"><i class="k m"></i><i class="k w"></i><i class="k m"></i></div><div class="note">模拟键盘 · 回车 = 添加</div>`;
+document.querySelectorAll(".kb").forEach(k => k.innerHTML = kbHTML);
+
+function rowHTML(t, done){
+  return `<div class="srow${done?' done':''}"><div class="content"><span class="sbox"></span><span class="stext">${t}</span></div><div class="del">删除</div></div>`;
+}
+function addHTML(ph){
+  return `<div class="srow add"><div class="content"><span class="plus">+</span><input placeholder="${ph}"></div></div>`;
+}
+function progress(subs){ return subs.filter(s=>s[1]).length + "/" + subs.length; }
+
+function renderCard(el){
+  const t = data[el.dataset.task];
+  el.classList.toggle("open", t.open);
+  el.innerHTML = `
+    <div class="head"><span class="box"></span><span class="title">${t.title}</span><span class="badge">${progress(t.subs)}</span>
+      <span class="chev">›</span></div>
+    <div class="subs"><div class="inner"><div class="list" data-list="${el.dataset.task}"></div></div></div>`;
+  el.querySelector(".chev").onclick = () => toggle(el);
+  renderList(el.querySelector(".list"));
+}
+
+// "old" mode replays today's bug: the card squares its corners first, rows pop in afterwards
+function toggle(el){
+  const t = data[el.dataset.task];
+  const subs = el.querySelector(".subs");
+  if (animMode === "new"){ t.open = !t.open; el.classList.toggle("open", t.open); return; }
+  subs.classList.add("instant");
+  t.open = !t.open;
+  if (t.open){
+    el.style.borderRadius = "18px 18px 0 0";
+    el.style.boxShadow = "none";
+    el.classList.add("open"); subs.style.gridTemplateRows = "0fr";
+    setTimeout(()=>{ subs.classList.remove("instant"); subs.style.gridTemplateRows = ""; }, 180);
+    setTimeout(()=>{ el.style.borderRadius = ""; el.style.boxShadow = ""; }, 520);
+  } else {
+    el.style.borderRadius = "18px 18px 0 0";
+    subs.classList.remove("instant");
+    el.classList.remove("open");
+    setTimeout(()=>{ el.style.borderRadius = ""; }, 420);
+  }
+}
+
+function renderList(list){
+  const key = list.dataset.list, t = data[key];
+  const ph = key === "goal" ? "添加检查项" : "添加子任务";
+  list.innerHTML = t.subs.map(s=>rowHTML(s[0],s[1])).join("") + addHTML(ph);
+  bindRows(list, key);
+}
+
+function refreshDerived(key){
+  if (key === "goal"){
+    const s = data.goal.subs, d = s.filter(x=>x[1]).length, n = s.length;
+    document.getElementById("gnum").innerHTML = `${d}<small>/ ${n} 项</small>`;
+    document.getElementById("gbar").style.width = (n? d/n*100 : 0) + "%";
+    document.getElementById("ringArc").style.strokeDashoffset = 100.5 * (1 - (n? d/n : 0));
+    document.getElementById("gbanner").classList.toggle("on", n>0 && d===n);
+  } else {
+    document.querySelectorAll(`.card[data-task="${key}"] .badge`).forEach(b => b.textContent = progress(data[key].subs));
+  }
+}
+
+function syncOther(list, key){
+  // keep task list and edit panel showing the same "camp" subtasks
+  document.querySelectorAll(`.list[data-list="${key}"]`).forEach(l => { if (l !== list) renderList(l); });
+}
+
+function bindRows(list, key){
+  const rows = [...list.querySelectorAll(".srow:not(.add)")];
+  rows.forEach((row, i) => {
+    row.querySelector(".sbox").onclick = () => {
+      data[key].subs[i][1] = !data[key].subs[i][1];
+      row.classList.toggle("done"); refreshDerived(key); syncOther(list, key);
+    };
+    row.querySelector(".del").onclick = () => {
+      data[key].subs.splice(i,1); renderList(list); refreshDerived(key); syncOther(list, key);
+    };
+    // drag left to reveal delete
+    const c = row.querySelector(".content"); let x0 = null, dx = 0;
+    c.addEventListener("pointerdown", e => { if (e.target.closest(".sbox")) return; x0 = e.clientX; dx = 0; c.style.transition = "none"; c.setPointerCapture(e.pointerId); });
+    c.addEventListener("pointermove", e => { if (x0===null) return; dx = Math.min(0, Math.max(-100, e.clientX - x0 + (row.classList.contains("swiped")?-80:0))); c.style.transform = `translateX(${dx}px)`; });
+    c.addEventListener("pointerup", () => { if (x0===null) return; x0=null; c.style.transition=""; c.style.transform=""; row.classList.toggle("swiped", dx < -40); });
+  });
+  const input = list.querySelector(".add input");
+  const screen = list.closest(".screen");
+  input.onfocus = () => { screen.classList.add("kb-up"); setTimeout(()=>follow(input), 260); };
+  input.onkeydown = e => {
+    if (e.key !== "Enter" || e.isComposing) return;
+    e.preventDefault();
+    const v = input.value.trim(); if (!v) return;
+    data[key].subs.push([v,false]);
+    const r = document.createElement("div"); r.innerHTML = rowHTML(v,false);
+    const node = r.firstChild; node.classList.add("adding");
+    input.closest(".srow").before(node);
+    input.value = "";
+    bindRows(list, key); refreshDerived(key); syncOther(list, key);
+    list.querySelector(".add input").focus();
+    follow(list.querySelector(".add input"));
+  };
+}
+
+// keep the add field (and so the new item right above it) above the keyboard
+function follow(input){
+  const scroller = input.closest(".scroll, .body");
+  const row = input.closest(".srow");
+  requestAnimationFrame(() => {
+    const sr = scroller.getBoundingClientRect(), rr = row.getBoundingClientRect();
+    const screen = input.closest(".screen");
+    const kbTop = screen.classList.contains("kb-up") && scroller.classList.contains("scroll")
+      ? screen.getBoundingClientRect().bottom - parseInt(getComputedStyle(document.documentElement).getPropertyValue("--kb")) - 12
+      : sr.bottom - 8;
+    const over = rr.bottom - kbTop;
+    if (over > 0) scroller.scrollBy({top: over, behavior: "smooth"});
+  });
+}
+
+document.querySelectorAll(".card").forEach(renderCard);
+renderList(document.querySelector('.sheet .list'));
+renderList(document.querySelector('.glist .list'));
+refreshDerived("goal");
+
+// tap outside the input closes the keyboard
+document.querySelectorAll(".screen").forEach(s => s.addEventListener("pointerdown", e => {
+  if (!e.target.closest(".add") && !e.target.closest(".kb")) { s.classList.remove("kb-up"); document.activeElement.blur(); }
+}));
+document.querySelectorAll(".toggle button[data-mode]").forEach(b => b.onclick = () => {
+  animMode = b.dataset.mode;
+  document.querySelectorAll(".toggle button[data-mode]").forEach(x => x.classList.toggle("on", x === b));
+});
+</script>
+</body>
+</html>

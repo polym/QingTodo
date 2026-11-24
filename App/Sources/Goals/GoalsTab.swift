@@ -25,6 +25,8 @@ struct GoalsTab: View {
     @State private var checkInGoal: TaskItem?
     /// A just-created checklist goal, opened once the new goal sheet has closed.
     @State private var createdChecklist: TaskItem?
+    /// The goal being dragged to a new place.
+    @State private var draggingGoal: TaskItem?
 
     var body: some View {
         let active = GoalRules.active(goals)
@@ -49,7 +51,11 @@ struct GoalsTab: View {
                             color: goal.goalColor,
                             onOpen: { detailGoal = goal },
                             onQuickCheckIn: { feedback.checkIn(goal, amount: $0, in: context) },
-                            onCheckIn: { checkInGoal = goal }
+                            onCheckIn: { checkInGoal = goal },
+                            // Only goals in progress have a user order; finished ones sort by date.
+                            interactions: GoalTileInteractions(
+                                goal: goal, goals: shown, dragging: $draggingGoal, canReorder: segment == .active
+                            )
                         )
                     }
                 }
@@ -199,6 +205,9 @@ private struct NewGoalCapsule: View {
 }
 
 extension TaskItem {
+    /// Whether the goal's tile spans the whole row; the user picks it from the tile's menu.
+    var isWideTile: Bool { goalTileWide ?? (goalType == .checklist) }
+
     /// The goal's tile color. Goals made before colors existed get one by creation order
     /// among the goals not in the trash; it is only shown, never stored.
     // ponytail: scans the goals list per call, fine for a handful of goals.
@@ -217,7 +226,65 @@ extension TaskItem {
     }
 }
 
-/// Two columns of tiles; checklist goals take a whole row. One column at accessibility sizes.
+/// Long-press menu (tile width, move forward / back for VoiceOver) and, for goals in progress,
+/// home-screen style drag: tiles move as the dragged one passes over them.
+struct GoalTileInteractions: ViewModifier {
+    let goal: TaskItem
+    let goals: [TaskItem]
+    @Binding var dragging: TaskItem?
+    let canReorder: Bool
+
+    func body(content: Content) -> some View {
+        let menu = content.contextMenu {
+            Button(goal.isWideTile ? "改成半宽" : "改成整行",
+                   systemImage: goal.isWideTile ? "square.split.2x1" : "rectangle") {
+                withAnimation { goal.goalTileWide = !goal.isWideTile }
+            }
+            if canReorder, let index = goals.firstIndex(where: { $0.id == goal.id }) {
+                if index > 0 {
+                    Button("向前移动", systemImage: "arrow.left") { move(to: goals[index - 1]) }
+                }
+                if index < goals.count - 1 {
+                    Button("向后移动", systemImage: "arrow.right") { move(to: goals[index + 1]) }
+                }
+            }
+        }
+        if canReorder {
+            menu
+                .onDrag {
+                    dragging = goal
+                    return NSItemProvider(object: goal.id.uuidString as NSString)
+                }
+                .onDrop(of: [.text], delegate: GoalDropDelegate(target: goal, goals: goals, dragging: $dragging))
+        } else {
+            menu
+        }
+    }
+
+    private func move(to target: TaskItem) {
+        withAnimation(.snappy) { TaskStore.moveGoal(goal, to: target, in: goals) }
+    }
+}
+
+private struct GoalDropDelegate: DropDelegate {
+    let target: TaskItem
+    let goals: [TaskItem]
+    @Binding var dragging: TaskItem?
+
+    func dropEntered(info: DropInfo) {
+        guard let dragging, dragging.id != target.id else { return }
+        withAnimation(.snappy) { TaskStore.moveGoal(dragging, to: target, in: goals) }
+    }
+
+    func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: .move) }
+
+    func performDrop(info: DropInfo) -> Bool {
+        dragging = nil
+        return true
+    }
+}
+
+/// Two columns of tiles; wide tiles take a whole row. One column at accessibility sizes.
 /// Rows are built by hand because a lazy grid cannot span a tile over two columns.
 private struct GoalGrid<Tile: View>: View {
     let goals: [TaskItem]
@@ -240,16 +307,16 @@ private struct GoalGrid<Tile: View>: View {
     }
 
     private func isWide(_ id: UUID) -> Bool {
-        goals.first { $0.id == id }?.goalType == .checklist
+        goals.first { $0.id == id }?.isWideTile ?? false
     }
 
-    /// Pairs of counter goals in order; a checklist goal closes the open pair and stands alone.
+    /// Pairs of half tiles in order; a wide tile closes the open pair and stands alone.
     private var rows: [[UUID]] {
         if dynamicTypeSize.isAccessibilitySize { return goals.map { [$0.id] } }
         var rows: [[UUID]] = []
         var pending: [UUID] = []
         for goal in goals {
-            if goal.goalType == .checklist {
+            if goal.isWideTile {
                 if !pending.isEmpty { rows.append(pending); pending = [] }
                 rows.append([goal.id])
             } else {
@@ -271,6 +338,7 @@ struct GoalTile: View {
     let onOpen: () -> Void
     let onQuickCheckIn: (Int) -> Void
     let onCheckIn: () -> Void
+    let interactions: GoalTileInteractions
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.colorSchemeContrast) private var contrast
@@ -293,12 +361,9 @@ struct GoalTile: View {
             info(progress)
             if showsQuickCheckIn && large { quickButton }
         }
-        .frame(maxWidth: .infinity, minHeight: isChecklist ? 104 : 148, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: goal.isWideTile ? 104 : 148, alignment: .topLeading)
         .padding(13)
         .overlay(alignment: .topTrailing) { ring(progress).padding(12) }
-        .overlay(alignment: .bottomTrailing) {
-            if showsQuickCheckIn && !large { quickButton.padding(4) }
-        }
         .background(Color.goal(color), in: shape)
         .overlay {
             if reached {
@@ -307,12 +372,17 @@ struct GoalTile: View {
                 shape.strokeBorder(Color.goalInkSecondary, lineWidth: 1)
             }
         }
+        .contentShape(shape)
+        .onTapGesture(perform: onOpen)
+        .modifier(interactions)
+        // Above the menu and drag, so a long press on "+N" still opens the amount sheet.
+        .overlay(alignment: .bottomTrailing) {
+            if showsQuickCheckIn && !large { quickButton.padding(4) }
+        }
         .opacity(finished ? 0.6 : 1)
         .phaseAnimator([false, true], trigger: bumps) { content, pressed in
             content.scaleEffect(pressed && !reduceMotion ? 0.95 : 1)
         } animation: { _ in .spring(response: 0.2, dampingFraction: 0.6) }
-        .contentShape(shape)
-        .onTapGesture(perform: onOpen)
     }
 
     /// Name, numbers and status as one VoiceOver element that opens the goal.

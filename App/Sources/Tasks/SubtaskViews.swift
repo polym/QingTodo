@@ -36,9 +36,23 @@ struct SubtaskCheckbox: View {
     }
 }
 
+extension EnvironmentValues {
+    /// Proxy of the list hosting subtask add fields, so each add can keep the field in view.
+    @Entry var subtaskScroll: ScrollViewProxy?
+}
+
+extension View {
+    /// Apply to a list with subtask add fields: after each add the field scrolls back above
+    /// the keyboard, so the new item and the next input stay visible.
+    func followsSubtaskAdds() -> some View {
+        ScrollViewReader { proxy in environment(\.subtaskScroll, proxy) }
+    }
+}
+
 /// Text field that adds subtasks in a row: it stays focused after each submit.
 struct SubtaskAddField: View {
     @Environment(\.modelContext) private var context
+    @Environment(\.subtaskScroll) private var scroll
     let task: TaskItem
     let identifier: String
     var placeholder = "添加子任务"
@@ -63,11 +77,24 @@ struct SubtaskAddField: View {
                 }
                 .accessibilityIdentifier(identifier)
         }
+        .font(.subheadline)
+        .frame(minHeight: 44)
+        .id(scrollID)
     }
+
+    private var scrollID: String { "subtaskAdd-\(task.id)" }
 
     private func submit() {
         guard TaskStore.addSubtask(titled: text, to: task, in: context) != nil else { return }
         text = ""
+        // The new row pushes the field down; once laid out, scroll the least that shows it
+        // again (no anchor), so a field still in view does not push the panel header away.
+        guard let scroll else { return }
+        let id = scrollID
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(50))
+            withAnimation { scroll.scrollTo(id) }
+        }
     }
 }
 
@@ -94,7 +121,7 @@ struct ExpandableTaskRows: View {
             task: task,
             onToggle: { feedback.complete(task) },
             onOpen: onOpen,
-            onToggleExpanded: { withAnimation { task.subtasksExpanded.toggle() } },
+            onToggleExpanded: { setExpanded(!task.subtasksExpanded) },
             isCompact: isCompact,
             isOverdue: isOverdue
         )
@@ -124,18 +151,25 @@ struct ExpandableTaskRows: View {
             }
             SubtaskAddField(task: task, identifier: "subtaskInlineAddField", focus: focus)
                 .padding(.leading, 38)
-                .frame(minHeight: 44)
                 .taskCard(.bottom, priority: task.priority, isDone: done, taskID: task.id)
         }
     }
 
+    /// Rows, corners and card background change in one frame. List animates row insertion
+    /// and row background apart, which showed a squared half card; only the chevron animates.
+    private func setExpanded(_ expanded: Bool) {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { task.subtasksExpanded = expanded }
+    }
+
     private func expandAndFocus() {
-        withAnimation { task.subtasksExpanded = true }
+        setExpanded(true)
         // The add field is inserted by this update; focus it once it is in the hierarchy.
         let focus = focus
         let id = task.id
         Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(350))
+            try? await Task.sleep(for: .milliseconds(100))
             focus.wrappedValue = id
         }
     }
@@ -159,8 +193,10 @@ struct SubtaskSection: View {
                     HStack(spacing: 12) {
                         SubtaskCheckbox(subtask: subtask, isEnabled: editable)
                         SubtaskTitleField(subtask: subtask)
+                            .font(.subheadline)
                             .disabled(!editable)
                     }
+                    .subtaskRowInsets()
                     .deleteDisabled(!editable)
                     .moveDisabled(!editable)
                 }
@@ -171,12 +207,20 @@ struct SubtaskSection: View {
 
                 if editable {
                     SubtaskAddField(task: task, identifier: "subtaskAddField", placeholder: "添加\(title)", focus: focus)
+                        .subtaskRowInsets()
                 }
             } header: {
                 let progress = SubtaskRules.progress(subtasks)
                 Text(progress.isShown ? "\(title) · \(progress.text)" : title)
             }
         }
+    }
+}
+
+private extension View {
+    /// 44pt content plus 2pt above and below, the height of a subtask row in the task list.
+    func subtaskRowInsets() -> some View {
+        listRowInsets(EdgeInsets(top: 2, leading: 20, bottom: 2, trailing: 16))
     }
 }
 

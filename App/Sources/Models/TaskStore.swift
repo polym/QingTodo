@@ -74,6 +74,15 @@ enum TaskStore {
         return goal
     }
 
+    /// Moves `goal` to `target`'s place among `goals` (in display order) and renumbers them.
+    static func moveGoal(_ goal: TaskItem, to target: TaskItem, in goals: [TaskItem]) {
+        guard let from = goals.firstIndex(where: { $0.id == goal.id }),
+              let to = goals.firstIndex(where: { $0.id == target.id }), from != to else { return }
+        var ordered = goals
+        ordered.move(fromOffsets: [from], toOffset: to > from ? to + 1 : to)
+        for (index, item) in ordered.enumerated() { item.sortOrder = index }
+    }
+
     // MARK: Counter check-ins
 
     /// Records a check-in and adds a matching completed task to today, in one step.

@@ -87,12 +87,13 @@ struct SubtaskAddField: View {
     private func submit() {
         guard TaskStore.addSubtask(titled: text, to: task, in: context) != nil else { return }
         text = ""
-        // The new row pushes the field down; scroll once the list has laid it out.
+        // The new row pushes the field down; once laid out, scroll the least that shows it
+        // again (no anchor), so a field still in view does not push the panel header away.
         guard let scroll else { return }
         let id = scrollID
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(50))
-            withAnimation { scroll.scrollTo(id, anchor: .bottom) }
+            withAnimation { scroll.scrollTo(id) }
         }
     }
 }

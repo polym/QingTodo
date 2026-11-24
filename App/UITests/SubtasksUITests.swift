@@ -45,7 +45,10 @@ final class SubtasksUITests: XCTestCase {
         detailField.typeText("约车\n")
         XCTAssertTrue(uncheckedSubtask().waitForExistence(timeout: 2))
         uncheckedSubtask().tap()
-        app.buttons["panelDone"].tap()
+        // Adding follows the field, so the header with "完成" may have scrolled away.
+        let done = app.buttons["panelDone"]
+        for _ in 0..<3 where !done.isHittable { app.otherElements["editPanel"].swipeDown() }
+        done.tap()
 
         let row = task("搬家")
         XCTAssertTrue(row.waitForExistence(timeout: 2))

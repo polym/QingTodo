@@ -90,7 +90,7 @@ struct GoalsTab: View {
                 NewGoalSheet(draft: draft) { made in
                     let goal = try? TaskStore.addGoal(
                         named: made.name, type: made.type, targetInput: made.target, unitInput: made.unit,
-                        color: made.color, icon: made.icon, in: context
+                        color: made.color, icon: made.icon, measure: made.measure, in: context
                     )
                     if made.type == .checklist { createdChecklist = goal }
                 }
@@ -343,11 +343,13 @@ struct GoalTile: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(FocusController.self) private var focus
     /// Bumped on each quick check-in so the whole tile bounces.
     @State private var bumps = 0
 
     private var finished: Bool { goal.status == .completed }
     private var isChecklist: Bool { goal.goalType == .checklist }
+    /// "+N" for counters, ▶ for focus goals.
     private var showsQuickCheckIn: Bool { !isChecklist && goal.isActiveOpen }
     private var reached: Bool { !isChecklist && goal.isActiveOpen && goal.goalProgress.isReached }
     private var large: Bool { dynamicTypeSize.isAccessibilitySize }
@@ -411,7 +413,8 @@ struct GoalTile: View {
             }
         }
         .foregroundStyle(Color.goalInk)
-        .padding(.trailing, showsQuickCheckIn && !large ? 48 : 0)
+        // The running countdown is wider than "+N" or ▶.
+        .padding(.trailing, showsQuickCheckIn && !large ? (focus.isFocusing(on: goal.id) ? 76 : 48) : 0)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
         // VoiceOver keeps the plain "还差 55" wording of the detail page; the tile shows "55 本就到了".
@@ -432,6 +435,9 @@ struct GoalTile: View {
             return "\(CalendarFormat.shortDate(completedAt))完成"
         }
         if isChecklist { return "\(progress.statusText) · 清单" }
+        if goal.isFocusGoal, let left = FocusRules.remainingText(minutesLeft: progress.total - progress.done, focusMinutes: focus.config.focusMinutes) {
+            return left
+        }
         if progress.done < progress.total {
             return "\(CheckInRules.quantity(progress.total - progress.done, unit: progress.unit))就到了"
         }
@@ -450,7 +456,15 @@ struct GoalTile: View {
         .accessibilityHidden(true)
     }
 
-    private var quickButton: some View {
+    @ViewBuilder private var quickButton: some View {
+        if goal.isFocusGoal {
+            GoalFocusButton(goal: goal)
+        } else {
+            counterButton
+        }
+    }
+
+    private var counterButton: some View {
         QuickCheckInButton(
             amount: CheckInRules.defaultAmount(goal.checkIns ?? []),
             unit: goal.goalUnit,
@@ -507,6 +521,36 @@ private struct GoalExamples: View {
                 .accessibilityIdentifier("goalExample.\(index)")
             }
         }
+    }
+}
+
+/// ▶ on a focus goal's tile: opens the focus page for the goal, or shows the countdown while
+/// the goal is being focused on.
+struct GoalFocusButton: View {
+    let goal: TaskItem
+    @Environment(FocusController.self) private var focus
+
+    var body: some View {
+        let running = focus.isFocusing(on: goal.id)
+        Button { focus.open(FocusTarget(kind: .goal, id: goal.id)) } label: {
+            Group {
+                if running {
+                    FocusCountdown().font(.subheadline.weight(.heavy))
+                } else {
+                    Image(systemName: "play.fill").font(.subheadline.weight(.heavy))
+                }
+            }
+            .foregroundStyle(Color.onGoalAction)
+            .padding(.horizontal, 12)
+            .frame(minWidth: 46, minHeight: 34)
+            .background(Color.goalAction, in: Capsule())
+            .opacity(focus.isBusy && !running ? 0.5 : 1)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(running ? "回到专注：\(goal.title)" : "开始专注：\(goal.title)")
+        .accessibilityIdentifier("goalFocus")
     }
 }
 
@@ -638,6 +682,8 @@ struct GoalDraft: Identifiable {
     let id = UUID()
     var name = ""
     var type: GoalType = .counter
+    /// `.focus` is the "专注时长" card: a counter in minutes, checked in by finished focus.
+    var measure: GoalMeasure = .manual
     var target = ""
     var unit = ""
     var color: GoalColor
@@ -707,6 +753,10 @@ struct NewGoalSheet: View {
 
     @State private var draft: GoalDraft
     @FocusState private var nameFocused: Bool
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(FocusController.self) private var focus
+    private var focusMinutes: Int { focus.config.focusMinutes }
+    private var isFocus: Bool { draft.type == .counter && draft.measure == .focus }
 
     /// Rows that show their own rounded card on a clear background. Zero insets put the card
     /// flush with the row, and the form's rounded row clip (larger radius than the card's)
@@ -732,17 +782,24 @@ struct NewGoalSheet: View {
                         .accessibilityIdentifier("goalNameField")
                 }
                 Section {
-                    HStack(alignment: .top, spacing: 8) {
+                    let layout = dynamicTypeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
+                    layout {
                         TypeCard(
                             icon: "plus.circle", title: "累计数量", detail: "每次打卡加一个数",
-                            example: "例：读书、跑步公里数", isSelected: draft.type == .counter
-                        ) { draft.type = .counter }
+                            example: "例：读书、跑步", isSelected: draft.type == .counter && !isFocus
+                        ) { draft.type = .counter; draft.measure = .manual }
                         .accessibilityIdentifier("goalType.counter")
                         TypeCard(
                             icon: "checklist", title: "完成检查项", detail: "逐项勾掉",
-                            example: "例：搬家准备、旅行清单", isSelected: draft.type == .checklist
-                        ) { draft.type = .checklist }
+                            example: "例：搬家、旅行清单", isSelected: draft.type == .checklist
+                        ) { draft.type = .checklist; draft.measure = .manual }
                         .accessibilityIdentifier("goalType.checklist")
+                        TypeCard(
+                            icon: "timer", title: "专注时长", detail: "做番茄自动累计",
+                            example: "例：学英语、练琴", isSelected: isFocus
+                        ) { draft.type = .counter; draft.measure = .focus }
+                        .accessibilityIdentifier("goalType.focus")
                     }
                     .listRowInsets(Self.clearRowInsets)
                     .listRowBackground(Color.clear)
@@ -758,15 +815,23 @@ struct NewGoalSheet: View {
                                 .keyboardType(.numberPad)
                                 .accessibilityIdentifier("goalTargetField")
                             Divider()
-                            TextField("单位，可不填", text: $draft.unit)
-                                .accessibilityLabel("单位")
-                                .accessibilityIdentifier("goalUnitField")
-                                .onChange(of: draft.unit) { _, new in if new.count > 4 { draft.unit = String(new.prefix(4)) } }
+                            if isFocus {
+                                Text(GoalMeasure.focusUnit).foregroundStyle(Color.textSecondary)
+                            } else {
+                                TextField("单位，可不填", text: $draft.unit)
+                                    .accessibilityLabel("单位")
+                                    .accessibilityIdentifier("goalUnitField")
+                                    .onChange(of: draft.unit) { _, new in if new.count > 4 { draft.unit = String(new.prefix(4)) } }
+                            }
                         }
                     } header: {
                         Text("总数")
                     } footer: {
-                        Text("每次打卡可以输入数量，超过总数后还能继续打卡")
+                        if isFocus {
+                            Text(focusFooter)
+                        } else {
+                            Text("每次打卡可以输入数量，超过总数后还能继续打卡")
+                        }
                     }
                 }
                 // Color and icon have defaults, so they come after the fields Create needs.
@@ -799,11 +864,18 @@ struct NewGoalSheet: View {
         .presentationDetents([.large])
     }
 
+    /// "约 24 个番茄。每完成一个番茄自动 +25 分钟，没开计时的练习可以补记".
+    private var focusFooter: String {
+        let tomatoes = FocusRules.remainingText(minutesLeft: GoalRules.target(from: draft.target) ?? 0, focusMinutes: focusMinutes)?
+            .replacingOccurrences(of: "还差", with: "") ?? ""
+        return "\(tomatoes.isEmpty ? "" : "\(tomatoes)。")每完成一个番茄自动 +\(focusMinutes) 分钟，没开计时的练习可以补记"
+    }
+
     /// One row in the goal's color: icon, name and "0 / total".
     private var preview: some View {
         let name = GoalRules.name(from: draft.name) ?? "目标名称"
         let total = draft.type == .counter
-            ? "0 / \(CheckInRules.quantity(GoalRules.target(from: draft.target) ?? 0, unit: GoalRules.unit(from: draft.unit)))"
+            ? "0 / \(CheckInRules.quantity(GoalRules.target(from: draft.target) ?? 0, unit: isFocus ? GoalMeasure.focusUnit : GoalRules.unit(from: draft.unit)))"
             : "完成检查项"
         return HStack(spacing: 10) {
             if let icon = draft.icon { Text(icon).font(.title) }

@@ -92,7 +92,9 @@ struct GoalDetailView: View {
         .navigationTitle(goal.title)
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
-            if goal.goalType == .counter && goal.isActiveOpen {
+            if goal.canFocusAsGoal {
+                FocusDock(goal: goal) { isCheckInPresented = true }
+            } else if goal.goalType == .counter && goal.isActiveOpen {
                 CheckInDock(amount: CheckInRules.defaultAmount(goal.checkIns ?? []), unit: goal.goalUnit, color: goal.goalColor) {
                     feedback.checkIn(goal, amount: $0, in: context)
                 } onOpenSheet: {
@@ -383,6 +385,46 @@ private struct CheckInDock: View {
     }
 }
 
+/// Bottom bar of an open focus goal: "补记" opens the amount sheet for practice done without
+/// the timer; the main button opens the focus page, or shows the countdown while it runs.
+private struct FocusDock: View {
+    let goal: TaskItem
+    let onOpenSheet: () -> Void
+    @Environment(FocusController.self) private var focus
+
+    var body: some View {
+        let running = focus.isFocusing(on: goal.id)
+        HStack(spacing: 10) {
+            Button(action: onOpenSheet) {
+                Text("补记")
+                    .font(.headline.weight(.black))
+                    .foregroundStyle(Color.goalInk)
+                    .frame(minWidth: 76, minHeight: 54)
+                    .background(Color.goal(goal.goalColor), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("补记分钟")
+            .accessibilityIdentifier("dockCheckIn")
+            Button { focus.open(FocusTarget(kind: .goal, id: goal.id)) } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "play.fill")
+                    if running { FocusCountdown() } else { Text("开始专注") }
+                }
+                .font(.headline.weight(.black))
+                .foregroundStyle(Color.onGoalAction)
+                .frame(maxWidth: .infinity, minHeight: 54)
+                .background(Color.goalAction, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .shadow(color: Color.black.opacity(0.25), radius: 10, y: 8)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(running ? "回到专注" : "开始专注")
+            .accessibilityIdentifier("dockFocus")
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+    }
+}
+
 /// The goal's edit panel, styled like the task edit panel: name and (for counters) total,
 /// written as they change; the type is read-only. Closing with a blank name or an invalid
 /// total puts back the value the panel opened with (digits deleted on the way may have
@@ -425,9 +467,12 @@ private struct GoalEditPanel: View {
                                 .keyboardType(.numberPad)
                                 .accessibilityIdentifier("goalPanelTarget")
                         }
-                        field("单位") {
-                            TextField("可不填", text: $unit)
-                                .accessibilityIdentifier("goalPanelUnit")
+                        // Focus goals always count minutes.
+                        if !goal.isFocusGoal {
+                            field("单位") {
+                                TextField("可不填", text: $unit)
+                                    .accessibilityIdentifier("goalPanelUnit")
+                            }
                         }
                     }
                 }
@@ -435,7 +480,7 @@ private struct GoalEditPanel: View {
                 GoalColorPicker(selection: $color)
                 Text("图标").font(.caption).foregroundStyle(Color.textSecondary)
                 GoalIconPicker(selection: $icon, color: color)
-                Text("类型：\(goal.goalType == .checklist ? "完成检查项" : "累计数量")（创建后不能修改）")
+                Text("类型：\(goal.goalType == .checklist ? "完成检查项" : goal.isFocusGoal ? "专注时长" : "累计数量")（创建后不能修改）")
                     .font(.caption)
                     .foregroundStyle(Color.textSecondary)
                 VStack(spacing: 0) {

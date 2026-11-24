@@ -8,6 +8,8 @@ struct RootView: View {
     @State private var ideasComposerRequest = IdeasComposerRequest()
     @State private var editPanel = EditPanelPresenter()
     @State private var launchRoute = LaunchRoute.shared
+    @State private var focus = FocusController.shared
+    @Environment(\.scenePhase) private var scenePhase
     @AppStorage("appearance") private var appearance = AppearanceMode.system.rawValue
 
     var body: some View {
@@ -18,8 +20,17 @@ struct RootView: View {
                     .tag(tab)
             }
         }
+        .modifier(FocusAccessory(focus: focus))
         // Above the tab bar so the edit panel covers the whole screen.
         .overlay { EditPanelOverlay() }
+        .fullScreenCover(isPresented: $focus.isPresented) {
+            FocusScreen().environment(focus)
+        }
+        .environment(focus)
+        // A phase that ended in the background or on the lock screen is recorded on return.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { focus.tick() }
+        }
         .environment(editPanel)
         .environment(\.taskCenterRequest, taskCenterRequest)
         .environment(\.ideasComposerRequest, ideasComposerRequest)
@@ -63,6 +74,28 @@ struct RootView: View {
         case .tasks: TasksTab()
         case .goals: GoalsTab()
         case .ideas: IdeasTab()
+        }
+    }
+}
+
+/// The running focus as a bar above the tab bar (the system accessory slot on iOS 26.1+).
+private struct FocusAccessory: ViewModifier {
+    let focus: FocusController
+
+    func body(content: Content) -> some View {
+        let shown = focus.isBusy && !focus.isPresented
+        if #available(iOS 26.1, *) {
+            // The accessory is hosted apart from the tab content and does not inherit its environment.
+            content.tabViewBottomAccessory(isEnabled: shown) { FocusMiniBar().environment(focus) }
+        } else {
+            content.overlay(alignment: .bottom) {
+                if shown {
+                    FocusMiniBar()
+                        .background(.regularMaterial, in: Capsule())
+                        .padding(.horizontal, 24)
+                        .padding(.bottom, 58)
+                }
+            }
         }
     }
 }

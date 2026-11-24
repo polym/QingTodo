@@ -119,4 +119,45 @@ struct OverviewCardTests {
         #expect(allDone.detail == "从右上角新建一个")
         #expect(allDone.ring == nil)
     }
+
+    // Calendar day block (unify EXPERIENCE.md, State Patterns).
+
+    func day(_ kind: OverviewCard.DayKind, completed: Int = 0, planned: Int = 0, dueOpen: Int = 0) -> OverviewCard {
+        OverviewCard.calendarDay(title: "11月24日 星期二", kind: kind, completed: completed, planned: planned, dueOpen: dueOpen)
+    }
+
+    @Test func todayWithEntriesAndOpenTasksDue() {
+        let card = day(.today, completed: 5, dueOpen: 3)
+        #expect(card.title == "11月24日 星期二 · 今天")
+        #expect(card.headline == "完成了 5 件事")
+        #expect(card.detail == "今天截止的还有 3 项没做完")
+        #expect(card.ring == nil)
+        #expect(card.spoken == "11月24日 星期二，今天，完成了 5 件事，今天截止的还有 3 项没做完")
+    }
+
+    @Test func todayWithNothingDone() {
+        let card = day(.today)
+        #expect(card.headline == "今天还没有完成记录")
+        #expect(card.detail == nil)
+        #expect(card.spoken == "11月24日 星期二，今天，今天还没有完成记录")
+    }
+
+    @Test func pastDays() {
+        #expect(day(.past, completed: 9).headline == "完成了 9 件事")
+        let empty = day(.past)
+        #expect(empty.title == "11月24日 星期二")
+        #expect(empty.headline == "这一天没有完成记录")
+        #expect(empty.detail == nil)
+        // Open tasks only count today.
+        #expect(day(.past, completed: 1, dueOpen: 2).detail == nil)
+    }
+
+    @Test func futureDays() {
+        let planned = day(.future, planned: 2)
+        #expect(planned.headline == "已安排 2 项")
+        #expect(planned.detail == "做完的事会记在这里")
+        let empty = day(.future)
+        #expect(empty.headline == "这一天还没到")
+        #expect(empty.detail == nil)
+    }
 }

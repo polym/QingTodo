@@ -152,7 +152,7 @@ struct CalendarTab: View {
                     Text(monthTitle(month)).font(.headline)
                     Image(systemName: "chevron.down")
                         .font(.caption.weight(.bold))
-                        .foregroundStyle(Color.brand)
+                        .foregroundStyle(Color.goalInk)
                         .rotationEffect(.degrees(isOpen ? 180 : 0))
                 }
                 .foregroundStyle(.primary)

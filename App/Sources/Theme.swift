@@ -8,12 +8,6 @@ import UIKit
 extension Color {
     static let brandTint = Color(light: ColorTokens.Light.brandTint, dark: ColorTokens.Dark.brandTint)
     static let textSecondary = Color(light: ColorTokens.Light.textSecondary, dark: ColorTokens.Dark.textSecondary)
-    static let pageTop = Color(light: ColorTokens.Light.pageTop, dark: ColorTokens.Dark.page)
-    static let pageBottom = Color(light: ColorTokens.Light.pageBottom, dark: ColorTokens.Dark.page)
-    static let overdueBadgeText = Color(light: ColorTokens.Light.overdueBadgeText, dark: ColorTokens.Dark.overdueBadgeText)
-    static let overdueBadgeFill = Color(light: ColorTokens.Light.overdueBadgeFill, dark: ColorTokens.Dark.overdueBadgeFill)
-    /// Glyph drawn on top of the brand color (FAB "+", selected day number).
-    static let onBrand = Color(light: 0xFFFFFF, dark: ColorTokens.Dark.page)
 
     init(light: UInt32, dark: UInt32) {
         self.init(uiColor: UIColor { traits in
@@ -34,16 +28,13 @@ extension UIColor {
 }
 
 extension View {
-    /// Soft vertical green page background (spec 8.2 `bg.page`).
+    /// Flat `goal-page` background shared by every tab (unify DESIGN.md).
     func pageBackground() -> some View {
-        background(
-            LinearGradient(colors: [.pageTop, .pageBottom], startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea()
-        )
+        background(Color.goalPage.ignoresSafeArea())
     }
 }
 
-// MARK: Calendar heat colors (DESIGN.md of the calendar review spec)
+// MARK: Calendar heat colors (unify DESIGN.md)
 
 extension Color {
     /// Fill for a heat level; clear for `.none`.
@@ -53,31 +44,20 @@ extension Color {
         return Color(light: ColorTokens.Light.heat[i], dark: ColorTokens.Dark.heat[i])
     }
 
-    /// Day number color on a heat fill (or on the empty-selected fill / no fill).
+    /// Day number color on a heat fill: ink, reversed on the top level.
     static func heatInk(_ level: HeatLevel) -> Color {
-        guard level != .none else { return Color(light: ColorTokens.Light.textPrimary, dark: ColorTokens.Dark.textPrimary) }
-        return Color(light: ColorTokens.Light.textPrimary, dark: ColorTokens.Dark.heatInk(level: level.rawValue - 1))
+        guard level != .none else { return .goalInk }
+        let i = level.rawValue - 1
+        return Color(light: ColorTokens.Light.heatInk(level: i), dark: ColorTokens.Dark.heatInk(level: i))
     }
 
-    static let heatEmptySelected = Color(light: ColorTokens.Light.heatEmptySelected, dark: ColorTokens.Dark.heatEmptySelected)
-    /// Thin outline on the lightest level so it stands apart from "nothing done".
-    static let heatLowStroke = Color(red: 79 / 255, green: 114 / 255, blue: 67 / 255).opacity(0.25)
-    static let brand = Color(light: ColorTokens.Light.brand, dark: ColorTokens.Dark.brand)
-    /// "Today" tag text on `brandTint`.
-    static let todayTagText = Color(light: ColorTokens.Light.brandDeep, dark: ColorTokens.Dark.brand)
-    static let stripBackground = Color(uiColor: UIColor { traits in
+    /// Thin inner outline on the lightest level so it stands apart from "nothing done".
+    static let heatLowStroke = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
-            ? UIColor(red: 30 / 255, green: 33 / 255, blue: 28 / 255, alpha: 0.6)
-            : UIColor(red: 248 / 255, green: 250 / 255, blue: 246 / 255, alpha: 0.6)
+            ? UIColor(hex: ColorTokens.Dark.goalInk).withAlphaComponent(0.35)
+            : UIColor(hex: ColorTokens.Light.goalInk).withAlphaComponent(0.30)
     })
-
-    /// Light-mode shadow under the selected circle, stronger on deeper levels.
-    static func heatSelectionShadow(_ level: HeatLevel) -> Color {
-        let alpha: [Double] = [0.12, 0.28, 0.30, 0.35, 0.45]
-        return level == .none
-            ? Color.black.opacity(alpha[0])
-            : Color(red: 79 / 255, green: 114 / 255, blue: 67 / 255).opacity(alpha[level.rawValue])
-    }
+    static let brand = Color(light: ColorTokens.Light.brand, dark: ColorTokens.Dark.brand)
 }
 
 // MARK: Task page colors (task-page DESIGN.md)
@@ -96,25 +76,11 @@ extension Color {
         }
     }
 
-    /// Start of a task card's gradient; plain card color without a priority.
-    static func priorityTint(_ priority: TaskPriority) -> Color {
-        switch priority {
-        case .high: Color(light: LT.priorityTints[0], dark: DK.priorityTints[0])
-        case .medium: Color(light: LT.priorityTints[1], dark: DK.priorityTints[1])
-        case .low: Color(light: LT.priorityTints[2], dark: DK.priorityTints[2])
-        case .none: .card
-        }
-    }
-
     static let card = Color(light: LT.card, dark: DK.card)
     static let onPriority = Color(light: LT.onPriority, dark: DK.onPriority)
-    static let brandCheck = Color(light: LT.brandCheck, dark: DK.brandCheck)
-    static let cardDone = Color(light: LT.cardDone, dark: DK.cardDone)
     static let textDone = Color(light: LT.textDone, dark: DK.textDone)
     static let surfaceChip = Color(light: LT.surfaceChip, dark: DK.surfaceChip)
     static let surfaceNote = Color(light: LT.surfaceNote, dark: DK.surfaceNote)
-    static let badgeFill = Color(light: LT.badgeFill, dark: DK.badgeFill)
-    static let badgeText = Color(light: LT.badgeText, dark: DK.badgeText)
     static let badgeGoalFill = Color(light: LT.badgeGoalFill, dark: DK.badgeGoalFill)
 
     // Goals tab (goal-progress DESIGN.md, bento).
@@ -136,9 +102,12 @@ extension Color {
         Color(light: LT.goalColors[color.index], dark: DK.goalColors[color.index])
     }
 
-    /// Overview card gradient for a page of the Tasks tab, start then end.
-    static func hero(_ page: TaskPage) -> [Color] {
-        let (light, dark) = page == .taskCenter ? (LT.heroCenter, DK.heroCenter) : (LT.heroInbox, DK.heroInbox)
-        return zip(light, dark).map { Color(light: $0, dark: $1) }
-    }
+    /// Ink that stays ink in dark mode, for text on lime.
+    static let inkFixed = Color(light: LT.goalInk, dark: LT.goalInk)
+    /// Button on the overview block: lime in light; in dark the block turns light and the
+    /// button flips to dark with lime text (ideas DESIGN.md overview-block).
+    static let overviewButton = Color(light: LT.goalLime, dark: DK.goalPage)
+    static let onOverviewButton = Color(light: LT.goalInk, dark: DK.goalLime)
+    /// Progress ring on the overview block: lime on ink, ink on the light dark-mode block.
+    static let ringFill = Color(light: LT.goalLime, dark: LT.goalInk)
 }

@@ -12,7 +12,6 @@ struct HeatCell: View {
     var plannedCount = 0
     var size: CGFloat = 36
 
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -21,55 +20,55 @@ struct HeatCell: View {
     private var level: HeatLevel { isFuture ? .none : HeatLevel(count: count) }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: isSelected ? size / 2 : 10, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: isSelected ? size / 2 : 11, style: .continuous)
         VStack(spacing: 0) {
             // The bare number: `.dateTime.day()` renders "15日" in Chinese.
             Text(verbatim: "\(Calendar.current.component(.day, from: day))")
-                .font(.body.monospacedDigit())
+                .font(.subheadline.monospacedDigit())
                 .fontWeight(numberWeight)
+                .fontDesign(.rounded)
             if differentiateWithoutColor && level != .none {
                 Text("\(count)")
                     .font(.caption2.monospacedDigit())
             }
         }
         .foregroundStyle(Color.heatInk(level))
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        // Two lines must fit the 36pt cell.
+        .dynamicTypeSize(...(differentiateWithoutColor ? DynamicTypeSize.xLarge : .xxxLarge))
         .frame(width: size, height: size)
         .background(shape.fill(fill))
         .overlay(shape.strokeBorder(strokeColor, lineWidth: strokeWidth))
-        .overlay(alignment: .bottom) {
+        .overlay(alignment: .topTrailing) {
             if isFuture && plannedCount > 0 {
                 Circle()
                     .fill(Color.textSecondary)
-                    .frame(width: 4, height: 4)
-                    .padding(.bottom, 4)
+                    .frame(width: 5, height: 5)
+                    .padding(4)
                     .accessibilityHidden(true)
             }
         }
         .overlay {
-            if isSelected && showsRing {
-                shape.inset(by: -3.5).stroke(Color.brand, lineWidth: 1.5)
+            // A 2pt card-colored gap, then a 2pt ink ring.
+            if isSelected {
+                shape.inset(by: -3).stroke(Color.goalInk, lineWidth: 2)
             }
         }
-        .shadow(color: isSelected && colorScheme == .light ? Color.heatSelectionShadow(level) : .clear, radius: 5, y: 3)
         .scaleEffect(isSelected && !reduceMotion ? 1.12 : 1)
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.35, dampingFraction: 0.65), value: isSelected)
         .accessibilityIgnoresInvertColors()
     }
 
     private var fill: Color {
-        if level == .none { return isSelected ? .heatEmptySelected : .clear }
+        if level == .none { return isSelected ? .surfaceChip : .clear }
         return .heatFill(level)
     }
 
-    private var showsRing: Bool { colorScheme == .dark || contrast == .increased }
-
     private var strokeColor: Color {
-        if contrast == .increased { return .brand }
+        if contrast == .increased { return .goalInkSecondary }
         return level == .low ? .heatLowStroke : .clear
     }
 
-    private var strokeWidth: CGFloat { contrast == .increased ? 1 : 0.5 }
+    private var strokeWidth: CGFloat { 1 }
 
     private var numberWeight: Font.Weight {
         if legibilityWeight == .bold { return isSelected ? .heavy : .semibold }
@@ -96,14 +95,14 @@ enum DayAccessibility {
     }
 }
 
-/// Small brand dot under today's cell.
+/// Small ink dot under today's cell.
 struct TodayDot: View {
     var visible: Bool
 
     var body: some View {
         Circle()
-            .fill(visible ? Color.brand : .clear)
-            .frame(width: 4, height: 4)
+            .fill(visible ? Color.goalInk : .clear)
+            .frame(width: 5, height: 5)
             .accessibilityHidden(true)
     }
 }

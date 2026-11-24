@@ -1,8 +1,8 @@
 import QingCore
 import SwiftUI
 
-/// One day of the completion diary: header, one-line summary and the completed
-/// tasks in the order they were done. Future days also list the open tasks due that
+/// One day of the completion diary: the ink overview block (date, summary and, today, a
+/// button to the task center), then the completed tasks in the order they were done. Future days also list the open tasks due that
 /// day (read-only). One page of the calendar's day pager.
 struct DayContent: View {
     let day: Date
@@ -20,7 +20,9 @@ struct DayContent: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                DayHeader(day: day, isToday: isToday, entries: entries)
+                OverviewCardRow(card: overview, identifier: "daySummary", action: taskCenterAction, isHeader: true)
+                    .padding(.horizontal, 13)
+                    .padding(.bottom, 4)
                 if !planned.isEmpty {
                     PlannedCard(tasks: planned)
                 }
@@ -29,69 +31,41 @@ struct DayContent: View {
                 } else if planned.isEmpty {
                     emptyState
                 }
-                hint
             }
             .padding(.bottom, 24)
         }
     }
 
+    private var overview: OverviewCard {
+        OverviewCard.calendarDay(
+            title: CalendarFormat.dayTitle(day),
+            kind: isToday ? .today : (isFuture ? .future : .past),
+            completed: entries.count,
+            planned: planned.count,
+            dueOpen: dueOpenCount
+        )
+    }
+
+    /// Only today points to its open tasks; the count is already in the block's text.
+    private var taskCenterAction: OverviewCardRow.Action? {
+        guard isToday && dueOpenCount > 0 else { return nil }
+        return OverviewCardRow.Action(
+            title: "还有 \(dueOpenCount) 项",
+            label: "去任务中心",
+            inputLabels: ["还有 \(dueOpenCount) 项", "去任务"],
+            identifier: "undoneHint",
+            run: onOpenTaskCenter
+        )
+    }
+
+    /// The headline already says the day is empty; only past and future days add a line.
     @ViewBuilder
     private var emptyState: some View {
         if isFuture {
-            EmptyDayView(title: "这一天还没到", message: "做完的事会记在这里。")
-        } else if isToday {
-            EmptyDayView(title: "今天还没有完成记录", message: nil)
-        } else {
-            EmptyDayView(title: "这一天没有完成记录", message: "休息也是一种安排。")
+            EmptyDayView(message: "做完的事会记在这里。")
+        } else if !isToday {
+            EmptyDayView(message: "休息也是一种安排。")
         }
-    }
-
-    /// Only today points to its open tasks; past days show what was done, and future
-    /// days list their open tasks above.
-    @ViewBuilder
-    private var hint: some View {
-        if isToday && dueOpenCount > 0 {
-            UndoneHint(text: "今天截止的还有 \(dueOpenCount) 项没做完", action: onOpenTaskCenter)
-        }
-    }
-}
-
-private struct DayHeader: View {
-    let day: Date
-    let isToday: Bool
-    let entries: [TaskItem]
-
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            let layout = dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-                : AnyLayout(HStackLayout(spacing: 8))
-            layout {
-                Text(CalendarFormat.dayTitle(day))
-                    .font(.title2.bold())
-                    .accessibilityAddTraits(.isHeader)
-                if isToday {
-                    Text("今天")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Color.todayTagText)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 2)
-                        .background(RoundedRectangle(cornerRadius: 6).fill(Color.brandTint))
-                        .accessibilityHidden(true)
-                }
-            }
-            if !entries.isEmpty {
-                (Text("完成了 ") + Text("\(entries.count)").bold().foregroundColor(.brand) + Text(" 件事"))
-                    .font(.subheadline)
-                    .accessibilityLabel("完成了 \(entries.count) 件事")
-                    .accessibilityIdentifier("daySummary")
-            }
-        }
-        .padding(.horizontal, 20)
-        .padding(.top, 14)
-        .padding(.bottom, 12)
     }
 }
 
@@ -101,16 +75,14 @@ private struct EntryCard: View {
 
     var body: some View {
         let shown = CalendarReview.timeLabelsShown(for: entries.map { $0.completedAt ?? .distantPast })
-        VStack(spacing: 0) {
+        VStack(spacing: 8) {
             ForEach(Array(entries.enumerated()), id: \.element.id) { index, task in
-                if index > 0 {
-                    Divider().padding(.leading, 70)
-                }
                 EntryRow(task: task, showsTime: shown[index]) { onOpen(task) }
+                    .rowCard()
             }
         }
-        .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemGroupedBackground)))
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 13)
+        .padding(.top, 8)
     }
 }
 
@@ -163,13 +135,17 @@ private struct EntryRow: View {
 
     private var marker: some View {
         Group {
-            if task.isGoalEntry {
-                Circle().strokeBorder(Color.brand, lineWidth: 2)
-            } else {
-                Circle().fill(Color.brand)
+            switch CalendarEntryKind(task) {
+            case .checkIn(let goal), .goalCompletion(let goal):
+                Circle().fill(Color.goal(goal.goalColor))
+                    .overlay(Circle().strokeBorder(Color.goalInkSecondary, lineWidth: 1.5))
+            case .orphanGoalTask:
+                Circle().strokeBorder(Color.goalInkSecondary, lineWidth: 1.5)
+            case .task:
+                Circle().fill(Color.goalInk)
             }
         }
-        .frame(width: 8, height: 8)
+        .frame(width: 10, height: 10)
         .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
     }
 
@@ -191,24 +167,14 @@ private struct PlannedCard: View {
     let tasks: [TaskItem]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("已安排 \(tasks.count) 项")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(Color.textSecondary)
-                .padding(.horizontal, 20)
-                .accessibilityAddTraits(.isHeader)
-            VStack(spacing: 0) {
-                ForEach(Array(tasks.enumerated()), id: \.element.id) { index, task in
-                    if index > 0 {
-                        Divider().padding(.leading, 40)
-                    }
-                    PlannedRow(task: task)
-                }
+        // The count is in the overview block above.
+        VStack(spacing: 8) {
+            ForEach(tasks) { task in
+                PlannedRow(task: task).rowCard()
             }
-            .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemGroupedBackground)))
-            .padding(.horizontal, 16)
         }
-        .padding(.bottom, 12)
+        .padding(.horizontal, 13)
+        .padding(.top, 8)
     }
 }
 
@@ -218,15 +184,13 @@ private struct PlannedRow: View {
     var body: some View {
         HStack(spacing: 12) {
             Circle()
-                .strokeBorder(priorityColor, lineWidth: 1.5)
-                .frame(width: 14, height: 14)
+                .strokeBorder(Color.priority(task.priority), lineWidth: 2)
+                .frame(width: 18, height: 18)
             Text(task.title)
                 .foregroundStyle(.primary)
             Spacer(minLength: 0)
             if task.priority != .none {
-                Text(task.priority.title)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(priorityColor)
+                PriorityTag(priority: task.priority)
             }
         }
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -236,65 +200,41 @@ private struct PlannedRow: View {
         .accessibilityValue(task.priority == .none ? "未完成" : "未完成，优先级\(task.priority.title)")
         .accessibilityIdentifier("plannedTask")
     }
-
-    private var priorityColor: Color {
-        switch task.priority {
-        case .none: Color.textSecondary
-        case .low: .blue
-        case .medium: .orange
-        case .high: .red
-        }
-    }
-}
-
-private struct UndoneHint: View {
-    let text: String
-    let action: () -> Void
-
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    var body: some View {
-        Button(action: action) {
-            let layout = dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-                : AnyLayout(HStackLayout())
-            layout {
-                Text(text).foregroundStyle(Color.textSecondary)
-                if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 8) }
-                Text("去任务 ›").foregroundStyle(Color.brand)
-            }
-            .font(.footnote)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .padding(.horizontal, 20)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .padding(.top, 4)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(text)，去任务")
-        .accessibilityAddTraits(.isButton)
-        .accessibilityIdentifier("undoneHint")
-    }
 }
 
 private struct EmptyDayView: View {
-    let title: String
-    let message: String?
+    let message: String
 
     var body: some View {
-        VStack(spacing: 6) {
-            Text(title).font(.headline)
-            if let message {
-                Text(message)
-                    .font(.subheadline)
-                    .foregroundStyle(Color.textSecondary)
-            }
-        }
+        Text(message)
+            .font(.subheadline)
+            .foregroundStyle(Color.textSecondary)
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
-        .padding(.top, 80)
+        .padding(.top, 60)
         .padding(.bottom, 16)
         .padding(.horizontal, 30)
         .accessibilityElement(children: .combine)
+    }
+}
+
+private extension View {
+    /// A white row card on the calendar (unify DESIGN.md entry-row).
+    func rowCard() -> some View {
+        modifier(RowCard())
+    }
+}
+
+private struct RowCard: ViewModifier {
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func body(content: Content) -> some View {
+        content
+            .background(Color.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay {
+                if contrast == .increased {
+                    RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.goalInkSecondary, lineWidth: 1)
+                }
+            }
     }
 }

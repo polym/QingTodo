@@ -22,12 +22,19 @@ struct ComposerBar: View {
     private var placeholder: String { page == .taskCenter ? "准备做什么？" : "记下来，稍后整理" }
     private var canSubmit: Bool { QuickAdd.title(from: text) != nil }
 
+    @Environment(\.colorSchemeContrast) private var contrast
+
     var body: some View {
         Group {
             if isExpanded { expanded } else { collapsed }
         }
         .background(Color.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .shadow(color: Color(red: 40 / 255, green: 70 / 255, blue: 30 / 255).opacity(0.18), radius: 10, y: 6)
+        .overlay {
+            if contrast == .increased {
+                RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.goalInkSecondary, lineWidth: 1)
+            }
+        }
+        .shadow(color: Color(red: 24 / 255, green: 32 / 255, blue: 26 / 255).opacity(0.14), radius: 12, y: 8)
         .dragDownDismisses(collapse)
         .padding(.horizontal, 12)
         .padding(.bottom, 8)
@@ -47,15 +54,18 @@ struct ComposerBar: View {
 
     private var collapsed: some View {
         Button(action: expand) {
-            HStack(spacing: 10) {
-                plusMark
+            // ponytail: still a button that expands on tap; it only looks like the Ideas field.
+            HStack(spacing: 8) {
                 Text(text.isEmpty ? placeholder : text)
                     .foregroundStyle(text.isEmpty ? Color.textSecondary : .primary)
                     .lineLimit(1)
                 Spacer(minLength: 0)
+                // Faded: a tap here only opens the bar.
+                sendMark.opacity(0.25)
             }
-            .padding(.horizontal, 14)
-            .frame(minHeight: 48)
+            .padding(.leading, 15)
+            .padding(.trailing, 4)
+            .frame(minHeight: 50)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -66,8 +76,7 @@ struct ComposerBar: View {
 
     private var expanded: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
-                plusMark
+            HStack(spacing: 8) {
                 // Vertical axis: Return types a newline instead of ending editing, so the
                 // keyboard stays up for the next task and keys typed right after are not lost.
                 TextField(placeholder, text: $text, axis: .vertical)
@@ -82,26 +91,20 @@ struct ComposerBar: View {
                     .onKeyPress(.escape) { collapse(); return .handled }
                     .accessibilityIdentifier("composerField")
                 Button(action: submit) {
-                    Text("添加")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Color.onBrand)
-                        .padding(.horizontal, 14)
-                        .frame(minHeight: 34)
-                        .background(canSubmit ? Color.brand : Color.brand.opacity(0.4), in: Capsule())
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
+                    sendMark.opacity(canSubmit ? 1 : 0.25)
                 }
                 .buttonStyle(.plain)
                 .disabled(!canSubmit)
+                .accessibilityLabel("添加")
                 .keyboardShortcut(.defaultAction)
                 .accessibilityIdentifier("composerSubmit")
             }
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach([QuickDate.today, .tomorrow, .nextMonday], id: \.self) { dateChip($0) }
-                    pickDateChip
-                    ForEach([TaskPriority.high, .medium, .low, .none], id: \.self) { priorityChip($0) }
-                }
+            FlowLayout(spacing: 6) {
+                ForEach([QuickDate.today, .tomorrow, .nextMonday], id: \.self) { dateChip($0) }
+                pickDateChip
+            }
+            FlowLayout(spacing: 6) {
+                ForEach([TaskPriority.high, .medium, .low, .none], id: \.self) { priorityChip($0) }
             }
             if isPickingDate {
                 DatePicker("截止日期", selection: Binding(get: { due ?? now }, set: { due = Calendar.current.startOfDay(for: $0) }),
@@ -111,19 +114,21 @@ struct ComposerBar: View {
                     .labelsHidden()
             }
         }
-        .padding(.leading, 14)
+        .padding(.leading, 15)
         .padding(.trailing, 4)
         .padding(.vertical, 6)
         .accessibilityAction(.escape, collapse)
     }
 
-    private var plusMark: some View {
-        Image(systemName: "plus")
-            .font(.subheadline.weight(.bold))
-            .foregroundStyle(Color.onBrand)
-            .frame(width: 26, height: 26)
-            .background(Circle().fill(Color.brand))
-            .accessibilityHidden(true)
+    /// 36pt send circle in a 44pt hit area, same as the Ideas composer.
+    private var sendMark: some View {
+        Image(systemName: "arrow.up")
+            .font(.body.weight(.bold))
+            .foregroundStyle(Color.onGoalAction)
+            .frame(width: 36, height: 36)
+            .background(Circle().fill(Color.goalAction))
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
     }
 
     // MARK: Chips
@@ -154,8 +159,7 @@ struct ComposerBar: View {
         Chip(
             title: value.title,
             dot: Color.priority(value),
-            isSelected: priority == value,
-            selectedBorder: Color.priority(value)
+            isSelected: priority == value
         ) { priority = value }
         .accessibilityLabel("\(value.title)优先级")
         .accessibilityIdentifier("composerPriority.\(value.identifier)")
@@ -190,8 +194,8 @@ struct ComposerBar: View {
     }
 }
 
-/// A capsule chip; date chips fill with brand green when selected, priority chips get a
-/// colored border and a check mark so selection does not rely on color alone.
+/// A chip that fills with the action color when selected (the dot hides then). With
+/// `selectedBorder` (goal check-in) it is a capsule that gets a border and a check mark instead.
 struct Chip: View {
     let title: String
     var systemImage: String?
@@ -200,26 +204,31 @@ struct Chip: View {
     var selectedBorder: Color?
     let action: () -> Void
 
+    @Environment(\.colorSchemeContrast) private var contrast
+
     var body: some View {
         let bordered = selectedBorder != nil
         Button(action: action) {
             HStack(spacing: 5) {
                 if isSelected && bordered {
                     Image(systemName: "checkmark").font(.caption.weight(.bold))
-                } else if let dot {
+                } else if let dot, !isSelected {
                     Circle().fill(dot).frame(width: 8, height: 8)
                 }
                 if let systemImage { Image(systemName: systemImage) }
                 Text(title)
             }
             .font(.subheadline)
-            .foregroundStyle(isSelected && !bordered ? Color.onBrand : .primary)
+            .foregroundStyle(isSelected && !bordered ? Color.onGoalAction : .primary)
             .padding(.horizontal, 12)
             .frame(minHeight: 30)
-            .background(background, in: Capsule())
+            .background(background, in: RoundedRectangle(cornerRadius: bordered ? 15 : 12, style: .continuous))
             .overlay {
                 if isSelected, let selectedBorder {
                     Capsule().strokeBorder(selectedBorder, lineWidth: 2)
+                } else if !isSelected && contrast == .increased {
+                    RoundedRectangle(cornerRadius: bordered ? 15 : 12, style: .continuous)
+                        .strokeBorder(Color.goalInkSecondary, lineWidth: 1)
                 }
             }
             .frame(minHeight: 44)
@@ -231,7 +240,7 @@ struct Chip: View {
 
     private var background: Color {
         guard isSelected else { return .surfaceChip }
-        return selectedBorder == nil ? .brand : .card
+        return selectedBorder == nil ? .goalAction : .card
     }
 }
 

@@ -14,30 +14,28 @@ struct TaskPageColorTests {
         for p in D.priorityTags { #expect(text(D.onPriority, p)) }
     }
 
-    @Test func priorityStrokesMeetGraphicAAOnCardsAndTints() {
-        for (color, tint) in zip(L.priorityTags, L.priorityTints) {
+    @Test func priorityStrokesMeetGraphicAAOnCards() {
+        for color in L.priorityTags {
             #expect(graphic(color, L.card))
-            #expect(graphic(color, tint))
-            #expect(graphic(color, L.pageTop))
         }
         #expect(graphic(L.priorityNone, L.card))
-        for (color, tint) in zip(D.priorityTags, D.priorityTints) {
+        for color in D.priorityTags {
             #expect(graphic(color, D.card))
-            #expect(graphic(color, tint))
         }
         #expect(graphic(D.priorityNone, D.card))
     }
 
-    @Test func whiteTextMeetsAAOnBothEndsOfHeroGradients() {
-        for end in L.heroCenter + L.heroInbox { #expect(text(0xFFFFFF, end)) }
-        for end in D.heroCenter + D.heroInbox { #expect(text(0xFFFFFF, end)) }
-    }
-
     @Test func doneTitleBadgesAndChipsMeetAA() {
-        #expect(text(L.textDone, L.cardDone))
-        #expect(text(D.textDone, D.cardDone))
-        #expect(text(L.badgeText, L.badgeFill))
-        #expect(text(D.badgeText, D.badgeFill))
+        // Unify DESIGN.md: done title on the white card, badges, goal and overdue tags.
+        #expect(text(L.textDone, L.card))
+        #expect(text(D.textDone, D.card))
+        #expect(text(L.goalInkSecondary, L.surfaceChip))
+        #expect(text(D.goalInkSecondary, D.surfaceChip))
+        #expect(text(L.goalInk, L.goalLime))
+        #expect(text(L.goalPage, L.goalInk))
+        #expect(text(D.goalPage, D.goalInk))
+        #expect(text(L.textSecondary, L.surfaceChip))
+        #expect(text(D.textSecondary, D.surfaceChip))
         #expect(text(L.brand, L.badgeGoalFill))
         #expect(text(D.brand, D.badgeGoalFill))
         #expect(text(L.textPrimary, L.surfaceChip))

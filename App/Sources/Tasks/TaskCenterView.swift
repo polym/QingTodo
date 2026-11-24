@@ -30,7 +30,7 @@ struct TaskCenterView: View {
 
         Group {
                 List {
-                    OverviewCardRow(card: .taskCenter(tasks, now: now), page: .taskCenter)
+                    OverviewCardRow(card: .taskCenter(tasks, now: now))
                     if !groups.today.isEmpty {
                         Section {
                             rows(groups.today, groups: groups)
@@ -57,7 +57,7 @@ struct TaskCenterView: View {
                                             isCompact: true
                                         )
                                         .generatedTaskSwipeActions(task, feedback: feedback, context: context)
-                                        .taskCard(priority: task.priority, isDone: true, taskID: task.id)
+                                        .taskCard(taskID: task.id)
                                     } else {
                                         TaskRow(
                                             task: task,
@@ -66,7 +66,7 @@ struct TaskCenterView: View {
                                             isCompact: true
                                         )
                                         .taskSwipeActions(task) { dateTarget = task }
-                                        .taskCard(priority: task.priority, isDone: true, taskID: task.id)
+                                        .taskCard(taskID: task.id)
                                     }
                                 }
                             }

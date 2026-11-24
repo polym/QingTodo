@@ -30,7 +30,7 @@ final class CalendarUITests: XCTestCase {
         let entry = app.buttons.matching(identifier: "calendarEntry").firstMatch
         XCTAssertTrue(entry.waitForExistence(timeout: 3), "Completed task not on today's page")
         XCTAssertTrue(entry.label.hasPrefix("交物业费"))
-        XCTAssertTrue(app.staticTexts["daySummary"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["daySummary"].exists)
 
         entry.tap()
         let markOpen = app.buttons["标记为未完成"]

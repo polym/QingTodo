@@ -79,6 +79,27 @@ public struct OverviewCard: Equatable, Sendable {
         return OverviewCard(title: "收集箱", headline: "\(count) 件待整理", detail: ["没有截止日期的任务都在这里"])
     }
 
+    public enum DayKind: Sendable { case past, today, future }
+
+    /// Calendar day block (unify EXPERIENCE.md). `title` is the day as "11月24日 星期二";
+    /// `dueOpen` (open tasks due that day) only shows for today.
+    public static func calendarDay(title: String, kind: DayKind, completed: Int, planned: Int, dueOpen: Int) -> OverviewCard {
+        let shown = kind == .today ? "\(title) · 今天" : title
+        let spokenTitle = kind == .today ? "\(title)，今天" : title
+        switch kind {
+        case .future:
+            return planned > 0
+                ? OverviewCard(title: shown, headline: "已安排 \(planned) 项", detail: ["做完的事会记在这里"])
+                : OverviewCard(title: shown, headline: "这一天还没到", detail: [])
+        case .today, .past:
+            let headline = completed > 0
+                ? "完成了 \(completed) 件事"
+                : (kind == .today ? "今天还没有完成记录" : "这一天没有完成记录")
+            let detail = kind == .today && dueOpen > 0 ? ["今天截止的还有 \(dueOpen) 项没做完"] : []
+            return OverviewCard(title: shown, spokenTitle: spokenTitle, headline: headline, detail: detail)
+        }
+    }
+
     /// Display and spoken forms of the date line.
     private static func dayTitles(_ date: Date, calendar: Calendar) -> (String, String) {
         let formatter = DateFormatter()

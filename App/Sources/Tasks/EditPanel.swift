@@ -159,28 +159,19 @@ private struct EditPanel: View {
     private var isOpenTask: Bool { task.status == .open }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
         VStack(spacing: 0) {
-            Rectangle()
-                .fill(Color.priority(task.priority))
-                .frame(height: 6)
-                .accessibilityHidden(true)
             List {
                 header
                 if let due = task.dueDate, isOpenTask, due < Calendar.current.startOfDay(for: .now) {
-                    Text("逾期 · 原定 \(due.formatted(.dateTime.month().day()))")
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(Color.overdueBadgeText)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 2)
-                        .background(Color.overdueBadgeFill, in: RoundedRectangle(cornerRadius: 6))
+                    OverdueBadge(text: "逾期 · 原定 \(due.formatted(.dateTime.month().day()))", hidden: false)
                         .panelRow()
                 }
                 TextField("添加备注", text: $task.note, axis: .vertical)
                     .lineLimit(1...10)
                     .font(.subheadline)
                     .padding(10)
-                    .background(Color.surfaceNote, in: RoundedRectangle(cornerRadius: 10))
+                    .background(Color.surfaceChip, in: RoundedRectangle(cornerRadius: 12))
                     .accessibilityIdentifier("panelNote")
                     .panelRow()
                 if isOpenTask && !task.isGenerated { focusSection }
@@ -197,7 +188,7 @@ private struct EditPanel: View {
         .background(Color.card)
         .clipShape(shape)
         .overlay {
-            if contrast == .increased { shape.strokeBorder(Color.textSecondary, lineWidth: 1) }
+            if contrast == .increased { shape.strokeBorder(Color.goalInkSecondary, lineWidth: 1) }
         }
         .shadow(color: .black.opacity(0.25), radius: 30, y: 24)
         .accessibilityElement(children: .contain)
@@ -251,12 +242,19 @@ private struct EditPanel: View {
             }
             .accessibilityLabel("更多操作")
             .accessibilityIdentifier("panelMore")
-            Button("完成", action: close)
-                .fontWeight(.semibold)
-                .foregroundStyle(Color.brand)
-                .frame(minWidth: 44, minHeight: 44)
-                .keyboardShortcut(.cancelAction)
-                .accessibilityIdentifier("panelDone")
+            Button(action: close) {
+                Text("完成")
+                    .font(.subheadline.weight(.heavy))
+                    .foregroundStyle(Color.onGoalAction)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 32)
+                    .background(Color.goalAction, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .keyboardShortcut(.cancelAction)
+            .accessibilityIdentifier("panelDone")
         }
         .panelRow(top: 10)
         // Pulling the header down closes the panel, like tapping the backdrop.
@@ -306,6 +304,7 @@ private struct EditPanel: View {
                     displayedComponents: .date
                 )
                 .datePickerStyle(.graphical)
+                // ponytail: brand stays here until the dark-mode picker is checked on device (unify EXPERIENCE.md).
                 .tint(Color.brand)
                 .labelsHidden()
                 .panelRow()
@@ -318,8 +317,7 @@ private struct EditPanel: View {
             sectionLabel("优先级")
             FlowLayout(spacing: 8) {
                 ForEach([TaskPriority.high, .medium, .low, .none], id: \.self) { value in
-                    Chip(title: value.title, dot: Color.priority(value), isSelected: task.priority == value,
-                         selectedBorder: Color.priority(value)) {
+                    Chip(title: value.title, dot: Color.priority(value), isSelected: task.priority == value) {
                         withAnimation { task.priority = value }
                     }
                     .accessibilityLabel("\(value.title)优先级")
@@ -387,16 +385,16 @@ private struct EditPanel: View {
                 } label: {
                     Label(focusSession.isFocusing(on: task.id) ? "回到专注" : "开始专注", systemImage: "play.fill")
                         .font(.subheadline.weight(.heavy))
-                        .foregroundStyle(Color.onBrand)
+                        .foregroundStyle(Color.onGoalAction)
                         .padding(.horizontal, 14)
                         .frame(minHeight: 40)
-                        .background(Color.brand, in: Capsule())
+                        .background(Color.goalAction, in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("panelFocus")
             }
             .padding(10)
-            .background(Color.surfaceNote, in: RoundedRectangle(cornerRadius: 12))
+            .background(Color.surfaceChip, in: RoundedRectangle(cornerRadius: 16))
             .panelRow()
         }
     }

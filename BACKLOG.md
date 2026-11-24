@@ -80,6 +80,10 @@
 - [x] 50 锁屏和 Siri 入口：`App/Shared` 的 `LaunchRoute` 和 `OpenIdeasIntent`（两个 target 共用）；XcodeGen 新增 widget extension（部署版本 iOS 18.0），`ControlWidgetButton` 可放锁屏和控制中心；`RootView` 处理路由时先关闭所有面板和覆盖层，再切到闪念 Tab 并聚焦（这两个入口照常弹键盘）；`AppShortcutsProvider` 中文短语，`developmentLanguage: zh-Hans`；Intent 单元测试；在 iPhone 14 和 iPhone 16 Pro 上手动检查
 - [x] 51 番茄钟入口与目标进度：`FocusController` 全局一个专注会话（时间戳驱动，沿用 `focusTimerState`，新增 `focusTarget`）；专注页改为全屏打开，写明番茄记到哪里，收起后标签栏上方留倒计时条（iOS 26.1+ 用 `tabViewBottomAccessory`）；任务卡片右侧 ▶、编辑面板「专注」一行、卡片 🍅 计数；新目标第三种类型「专注时长」（`goalMeasureRaw`，计数型、单位固定分钟），方块和详情底栏换成「开始专注」和「补记」，每完成一个番茄自动打卡；锁屏实时活动和灵动岛（只支持 iOS 18，放进现有 widget 扩展），暂停 / 继续 / 放弃走 `LiveActivityIntent`；QingCore `FocusRules` 测试、`FocusControllerTests`、`FocusUITests`
 
+切片 52 是日历与任务换皮，视觉规范见 [DESIGN.md](_bmad-output/planning-artifacts/ux-designs/ux-QingTodo-unify-2026-11-24/DESIGN.md)，交互规范见 [EXPERIENCE.md](_bmad-output/planning-artifacts/ux-designs/ux-QingTodo-unify-2026-11-24/EXPERIENCE.md)，原型见 [mockups/calendar-tasks.html](_bmad-output/planning-artifacts/ux-designs/ux-QingTodo-unify-2026-11-24/mockups/calendar-tasks.html)。规范与原型冲突时以规范为准。
+
+- [x] 52 日历与任务换皮：两页改 `goal-page` 底；`OverviewCardRow` 原地改成墨色概览块（柠檬绿进度环、可选按钮），任务中心、收集箱和日历每天共用；QingCore `OverviewCard.calendarDay` + 测试；任务卡白卡去阴影和优先级渐变，完成态只换标题色；勾选、chip 选中、发送钮、编辑面板按钮改 `goal-action`；输入条换闪念外观（收起态仍是按钮）；日历白色日历卡、热度按亮度新五档 + `heatInk(level:)` + 相邻档对比度测试、墨色选中圈、月图例；完成记录逐条白卡、`EntrySheet` 改操作面板样式；删掉绿色渐变、hero、优先级 tint、旧逾期色等 token；改 `CalendarUITests` 的 `daySummary` 查询
+
 ## 暂不做
 
 重复任务、自然语言识别日期、拖到其他清单、清单文件夹 UI、iCloud 同步、会员与付费、协作共享、日历 Tab 接入编辑面板和底部输入条、任务中心「以后」分组、新建时直接输入子任务、目标拖动排序、目标截止日期、目标页底部输入条、系统 emoji 键盘选目标图标。

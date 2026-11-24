@@ -36,7 +36,7 @@ struct TaskListView: View {
 
         Group {
                 List {
-                    OverviewCardRow(card: .inbox(list.tasks ?? []), page: .inbox)
+                    OverviewCardRow(card: .inbox(list.tasks ?? []))
                     ForEach(open) { task in
                         ExpandableTaskRows(
                             task: task,
@@ -52,7 +52,7 @@ struct TaskListView: View {
                                 ForEach(completed) { task in
                                     TaskRow(task: task, onToggle: { reopen(task) }, onOpen: { openPanel(task) })
                                         .taskSwipeActions(task) { dateTarget = task }
-                                        .taskCard(priority: task.priority, isDone: true, taskID: task.id)
+                                        .taskCard(taskID: task.id)
                                 }
                             }
                         } header: {

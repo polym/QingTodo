@@ -11,12 +11,6 @@ struct ColorContrastTests {
         #expect(ColorContrast.ratio(D.textDone, D.brandTint) >= ColorContrast.graphicAA)
     }
 
-    /// Goal detail: the 7-day chart's bars on the card (graphic AA).
-    @Test func weekChartBarsStandOutOnTheCard() {
-        #expect(ColorContrast.ratio(L.brandCheck, L.card) >= ColorContrast.graphicAA)
-        #expect(ColorContrast.ratio(D.brandCheck, D.card) >= ColorContrast.graphicAA)
-    }
-
     /// Goals tab (bento): text on every goal color, the +N button and the lime label.
     @Test func goalTileTextMeetsAAOnEveryGoalColor() {
         #expect(L.goalColors.count == GoalColor.allCases.count)
@@ -58,7 +52,7 @@ struct ColorContrastTests {
     }
 
     @Test func lightTextMeetsAA() {
-        for bg in [L.card, L.pageTop, L.pageBottom] {
+        for bg in [L.card, L.goalPage] {
             #expect(ColorContrast.ratio(L.textPrimary, bg) >= ColorContrast.textAA)
             #expect(ColorContrast.ratio(L.textSecondary, bg) >= ColorContrast.textAA)
             #expect(ColorContrast.ratio(L.brand, bg) >= ColorContrast.textAA)
@@ -84,30 +78,40 @@ struct ColorContrastTests {
         #expect(ColorContrast.ratio(D.page, D.brand) >= ColorContrast.graphicAA)
     }
 
-    @Test func overdueBadgeTextMeetsAA() {
-        #expect(ColorContrast.ratio(L.overdueBadgeText, L.overdueBadgeFill) >= ColorContrast.textAA)
-        #expect(ColorContrast.ratio(D.overdueBadgeText, D.overdueBadgeFill) >= ColorContrast.textAA)
-    }
-
+    /// Calendar heat (unify DESIGN.md): day numbers meet AA on every level, light and dark.
     @Test func heatNumbersMeetAA() {
-        for fill in L.heat + [L.heatEmptySelected] {
-            #expect(ColorContrast.ratio(L.textPrimary, fill) >= ColorContrast.textAA)
+        #expect(L.heat == [0xE0F2A6, 0xB2DC4E, 0x80A532, 0x18201A])
+        #expect(D.heat == [0x262B1E, 0x3A4A22, 0x56702A, 0xC8F169])
+        for (index, fill) in L.heat.enumerated() {
+            #expect(ColorContrast.ratio(L.heatInk(level: index), fill) >= ColorContrast.textAA)
         }
         for (index, fill) in D.heat.enumerated() {
             #expect(ColorContrast.ratio(D.heatInk(level: index), fill) >= ColorContrast.textAA)
         }
-        #expect(ColorContrast.ratio(D.textPrimary, D.heatEmptySelected) >= ColorContrast.textAA)
+        // The top level is reversed: lime digits on ink in light, ink digits on lime in dark.
+        #expect(L.heatInk(level: 3) == L.goalLime)
+        #expect(D.heatInk(level: 3) == L.goalInk)
+        #expect(L.heatInk(level: 0) == L.goalInk)
+        #expect(D.heatInk(level: 0) == D.goalInk)
     }
 
-    @Test func todayTagTextMeetsAA() {
-        #expect(ColorContrast.ratio(L.brand, L.brandTint) < ColorContrast.textAA)
-        #expect(ColorContrast.ratio(L.brandDeep, L.brandTint) >= ColorContrast.textAA)
-        #expect(ColorContrast.ratio(D.brand, D.brandTint) >= ColorContrast.textAA)
+    /// Light levels are told apart by lightness: card, then each level, at least 1.2 apart.
+    @Test func lightHeatLevelsAreDistinct() {
+        let steps = [L.card] + L.heat
+        for (a, b) in zip(steps, steps.dropFirst()) {
+            #expect(ColorContrast.ratio(a, b) >= 1.2)
+        }
     }
 
+    /// The selection ring is ink on the calendar card.
     @Test func selectionRingMeetsGraphicAA() {
-        // The selection ring is drawn in the brand color on the page background.
-        #expect(ColorContrast.ratio(L.brand, L.pageBottom) >= ColorContrast.graphicAA)
-        #expect(ColorContrast.ratio(D.brand, D.page) >= ColorContrast.graphicAA)
+        #expect(ColorContrast.ratio(L.goalInk, L.card) >= ColorContrast.graphicAA)
+        #expect(ColorContrast.ratio(D.goalInk, D.card) >= ColorContrast.graphicAA)
+    }
+
+    /// Progress ring fill on the overview block: lime on ink in light, ink on the light block in dark.
+    @Test func progressRingMeetsGraphicAA() {
+        #expect(ColorContrast.ratio(L.goalLime, L.goalInk) >= ColorContrast.graphicAA)
+        #expect(ColorContrast.ratio(L.goalInk, D.goalInk) >= ColorContrast.graphicAA)
     }
 }

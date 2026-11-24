@@ -4,7 +4,9 @@ import SwiftUI
 /// The week strip, which is the month heat map folded down to the selected day's week.
 /// Unfolded it shows the whole month and pages sideways between months.
 struct FoldingCalendar: View {
-    static let rowHeight: CGFloat = 52
+    /// Room for the 36pt cell, today's dot and the scaled selection ring, which the
+    /// clipped grid would otherwise cut off.
+    static let rowHeight: CGFloat = 62
 
     let months: [Date]
     let selectedDay: Date
@@ -17,6 +19,9 @@ struct FoldingCalendar: View {
     let firstWeekday: Int
     let onSelect: (Date) -> Void
     let onSetOpen: (Bool) -> Void
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
 
     private var calendar: Calendar { .current }
 
@@ -49,12 +54,23 @@ struct FoldingCalendar: View {
                     .padding(.top, 2)
                     .transition(.opacity)
                     .accessibilityIdentifier("calendarMonthSummary")
+                HeatLegend()
+                    .transition(.opacity)
             }
             handle
         }
         .padding(.horizontal, 8)
-        .background(Color.stripBackground)
-        .overlay(alignment: .bottom) { Divider() }
+        .padding(.top, 8)
+        .background(Color.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay {
+            if contrast == .increased {
+                RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.goalInkSecondary, lineWidth: 1)
+            }
+        }
+        .shadow(color: colorScheme == .light ? .black.opacity(0.04) : .clear, radius: 12, y: 3)
+        .padding(.horizontal, 13)
+        .padding(.top, 4)
+        .padding(.bottom, 8)
         .contentShape(Rectangle())
         // Vertical drags fold and unfold; horizontal ones belong to the month pager.
         .simultaneousGesture(
@@ -75,7 +91,7 @@ struct FoldingCalendar: View {
                 Text(symbol)
                     .font(.caption2)
                     .fontWeight(index == selectedColumn ? .semibold : .regular)
-                    .foregroundStyle(index == selectedColumn ? Color.brand : Color.textSecondary)
+                    .foregroundStyle(index == selectedColumn ? Color.goalInk : Color.textSecondary)
                     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .frame(maxWidth: .infinity)
             }
@@ -130,7 +146,8 @@ struct FoldingCalendar: View {
             let isFuture = day > today
             let isToday = day == today
             Button { onSelect(day) } label: {
-                VStack(spacing: 3) {
+                // 8pt keeps today's dot clear of the selection ring.
+                VStack(spacing: 8) {
                     HeatCell(day: day, count: count, isSelected: day == selectedDay && !hidden, isFuture: isFuture, plannedCount: planned)
                     TodayDot(visible: isToday)
                 }
@@ -166,5 +183,31 @@ struct FoldingCalendar: View {
         let inMonth = counts.filter { interval.contains($0.key) }
         let total = inMonth.values.reduce(0, +)
         return total == 0 ? "这个月没有完成记录" : "完成 \(total) 件事 · \(inMonth.count) 天有记录"
+    }
+}
+
+/// "少 ▢▢▢■ 多" under the unfolded month.
+private struct HeatLegend: View {
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Text("少")
+            ForEach([HeatLevel.low, .medium, .high, .top], id: \.self) { level in
+                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    .fill(Color.heatFill(level))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 4, style: .continuous)
+                            .strokeBorder(contrast == .increased ? Color.goalInkSecondary : (level == .low ? .heatLowStroke : .clear), lineWidth: 1)
+                    }
+                    .frame(width: 12, height: 12)
+            }
+            Text("多")
+        }
+        .font(.caption2)
+        .foregroundStyle(Color.textSecondary)
+        .frame(maxWidth: .infinity)
+        .padding(.top, 6)
+        .accessibilityHidden(true)
     }
 }

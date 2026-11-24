@@ -331,7 +331,7 @@ struct TaskRow: View {
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(task.title)
-                            .fontWeight(done ? .regular : .semibold)
+                            .fontWeight(done ? .regular : .bold)
                             .strikethrough(done)
                             .foregroundStyle(done ? Color.textDone : .primary)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -400,12 +400,12 @@ struct TaskRow: View {
                     Badge(text: due.formatted(.dateTime.month().day()))
                 }
                 if progress.isShown {
-                    Badge(text: progress.text, systemImage: "checklist", tint: progress.isComplete ? .brand : nil)
+                    Badge(text: progress.text, systemImage: "checklist", tint: progress.isComplete ? .goalInk : nil)
                 }
                 if hasNote { Badge(systemImage: "note.text") }
                 if focusCount > 0 { Badge(text: "\(focusCount)", systemImage: "timer") }
                 if task.isGenerated {
-                    Badge(text: "目标", systemImage: "scope", fill: .badgeGoalFill, tint: .brand)
+                    Badge(text: "目标", systemImage: "scope", fill: .goalLime, tint: .inkFixed)
                 }
             }
             .accessibilityHidden(true)
@@ -443,16 +443,16 @@ struct FocusPlayButton: View {
                 if isRunning {
                     FocusCountdown()
                         .font(.caption.weight(.bold))
-                        .foregroundStyle(Color.onBrand)
+                        .foregroundStyle(Color.onGoalAction)
                         .padding(.horizontal, 9)
                         .frame(height: 30)
-                        .background(Color.brand, in: Capsule())
+                        .background(Color.goalAction, in: Capsule())
                 } else {
                     Image(systemName: "play.fill")
                         .font(.caption)
-                        .foregroundStyle(Color.brand)
+                        .foregroundStyle(Color.goalInk)
                         .frame(width: 30, height: 30)
-                        .background(Color.badgeGoalFill, in: Circle())
+                        .background(Color.surfaceChip, in: Circle())
                         .opacity(isDimmed ? 0.4 : 1)
                 }
             }
@@ -465,7 +465,7 @@ struct FocusPlayButton: View {
     }
 }
 
-/// 26pt round checkbox stroked in the priority color, with a 44pt hit area.
+/// 24pt round checkbox stroked in the priority color, with a 44pt hit area.
 struct TaskCheckbox: View {
     let task: TaskItem
     let action: () -> Void
@@ -475,15 +475,15 @@ struct TaskCheckbox: View {
         Button(action: action) {
             ZStack {
                 Circle()
-                    .strokeBorder(done ? Color.brandCheck : Color.priority(task.priority), lineWidth: 2.5)
+                    .strokeBorder(done ? Color.goalAction : Color.priority(task.priority), lineWidth: 2.5)
                 if done {
-                    Circle().fill(Color.brandCheck)
+                    Circle().fill(Color.goalAction)
                     Image(systemName: "checkmark")
                         .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(Color.onBrand)
+                        .foregroundStyle(Color.onGoalAction)
                 }
             }
-            .frame(width: 26, height: 26)
+            .frame(width: 24, height: 24)
             // Spec 8.6: bounce on completion.
             .scaleEffect(done ? 1 : 0.98)
             .animation(.spring(response: 0.3, dampingFraction: 0.5), value: done)
@@ -508,7 +508,7 @@ struct PriorityTag: View {
             .foregroundStyle(Color.onPriority)
             .padding(.horizontal, 7)
             .padding(.vertical, 2)
-            .background(Color.priority(priority), in: RoundedRectangle(cornerRadius: 6))
+            .background(Color.priority(priority), in: RoundedRectangle(cornerRadius: 7))
             .accessibilityHidden(true)
     }
 }
@@ -517,7 +517,7 @@ struct PriorityTag: View {
 struct Badge: View {
     var text: String?
     var systemImage: String?
-    var fill: Color = .badgeFill
+    var fill: Color = .surfaceChip
     var tint: Color?
 
     var body: some View {
@@ -526,10 +526,10 @@ struct Badge: View {
             if let text { Text(text).monospacedDigit() }
         }
         .font(.caption.weight(.medium))
-        .foregroundStyle(tint ?? Color.badgeText)
-        .padding(.horizontal, 6)
+        .foregroundStyle(tint ?? Color.goalInkSecondary)
+        .padding(.horizontal, 7)
         .padding(.vertical, 2)
-        .background(fill, in: RoundedRectangle(cornerRadius: 6))
+        .background(fill, in: RoundedRectangle(cornerRadius: 8))
     }
 }
 
@@ -590,21 +590,17 @@ enum CardSegment {
     var roundsBottom: Bool { self == .whole || self == .bottom }
 }
 
-/// The floating card behind a task row (DESIGN.md task-card).
+/// The flat white card behind a task row (unify DESIGN.md task-card).
 struct TaskCardBackground: View {
     let segment: CardSegment
-    let priority: TaskPriority
-    let isDone: Bool
     /// The card's task, so it can dim while the edit panel shows that task.
     var taskID: UUID?
 
     @Environment(EditPanelPresenter.self) private var editPanel
-
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
-        let radius: CGFloat = 18
+        let radius: CGFloat = 22
         let shape = UnevenRoundedRectangle(
             topLeadingRadius: segment.roundsTop ? radius : 0,
             bottomLeadingRadius: segment.roundsBottom ? radius : 0,
@@ -613,57 +609,47 @@ struct TaskCardBackground: View {
             style: .continuous
         )
         shape
-            .fill(fill)
+            .fill(Color.card)
             .overlay {
                 if contrast == .increased {
-                    shape.strokeBorder(Color.textSecondary, lineWidth: 1)
+                    shape.strokeBorder(Color.goalInkSecondary, lineWidth: 1)
                 }
             }
-            // Split cards drop the shadow so it does not draw seams between the pieces.
-            .shadow(color: showsShadow ? Color(red: 40 / 255, green: 70 / 255, blue: 30 / 255).opacity(0.12) : .clear, radius: 9, y: 6)
             .opacity(taskID != nil && editPanel.task?.id == taskID ? 0.15 : 1)
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 13)
             .padding(.top, segment.roundsTop ? 4 : 0)
             .padding(.bottom, segment.roundsBottom ? 4 : 0)
-    }
-
-    private var showsShadow: Bool { segment == .whole && !isDone && colorScheme == .light }
-
-    private var fill: AnyShapeStyle {
-        if isDone { return AnyShapeStyle(Color.cardDone) }
-        guard segment.roundsTop, priority != .none else { return AnyShapeStyle(Color.card) }
-        return AnyShapeStyle(LinearGradient(
-            stops: [.init(color: .priorityTint(priority), location: 0), .init(color: .card, location: 0.85)],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        ))
     }
 }
 
 extension View {
     /// Turns a list row into (a piece of) a floating task card.
-    func taskCard(_ segment: CardSegment = .whole, priority: TaskPriority, isDone: Bool, taskID: UUID? = nil) -> some View {
-        listRowBackground(TaskCardBackground(segment: segment, priority: priority, isDone: isDone, taskID: taskID))
+    func taskCard(_ segment: CardSegment = .whole, taskID: UUID? = nil) -> some View {
+        listRowBackground(TaskCardBackground(segment: segment, taskID: taskID))
             .listRowSeparator(.hidden)
             .listRowInsets(EdgeInsets(
                 top: segment.roundsTop ? 14 : 2,
-                leading: 32,
+                leading: 29,
                 bottom: segment.roundsBottom ? 14 : 2,
-                trailing: 28
+                trailing: 25
             ))
     }
 }
 
-/// Soft badge for overdue tasks in the task center: warm color, no day count.
+/// Ink badge for overdue tasks in the task center, no day count.
 struct OverdueBadge: View {
+    var text = "逾期"
+    /// Task cards say "逾期" in their own label; the edit panel's badge is read on its own.
+    var hidden = true
+
     var body: some View {
-        Text("逾期")
-            .font(.caption.weight(.medium))
-            .foregroundStyle(Color.overdueBadgeText)
+        Text(text)
+            .font(.caption.weight(.bold))
+            .foregroundStyle(Color.goalPage)
             .padding(.horizontal, 7)
             .padding(.vertical, 2)
-            .background(Color.overdueBadgeFill, in: RoundedRectangle(cornerRadius: 6))
-            .accessibilityHidden(true)
+            .background(Color.goalInk, in: RoundedRectangle(cornerRadius: 8))
+            .accessibilityHidden(hidden)
     }
 }
 
@@ -758,74 +744,119 @@ extension TaskPriority {
     }
 }
 
-/// The overview card as the first list row of the task center and the Inbox (DESIGN.md hero-card).
+/// The ink overview block (unify DESIGN.md overview-block): first list row of the task center
+/// and the Inbox, and the first block of each calendar day. Optional ring or trailing button.
 struct OverviewCardRow: View {
+    struct Action {
+        let title: String
+        let label: String
+        let inputLabels: [String]
+        let identifier: String
+        let run: () -> Void
+    }
+
     let card: OverviewCard
-    let page: TaskPage
     var identifier = "heroCard"
+    var action: Action?
+    /// The calendar block stands in for the day header, so VoiceOver can jump to it.
+    var isHeader = false
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
-        let colors = Color.hero(page)
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-            : AnyLayout(HStackLayout(spacing: 12))
-        layout {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(card.title).font(.footnote)
-                Text(card.headline).font(.title2.bold())
-                if let detail = card.detail {
-                    Text(detail).font(.footnote)
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 12) {
+                    if let ring = card.ring { ProgressRing(ring: ring, showsText: false) }
+                    text
+                    button
+                }
+            } else {
+                HStack(spacing: 12) {
+                    text
+                    if let ring = card.ring { ProgressRing(ring: ring, showsText: true) }
+                    button
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if let ring = card.ring {
-                ProgressRing(ring: ring, center: colors[1], showsText: !dynamicTypeSize.isAccessibilitySize)
-            }
         }
-        .foregroundStyle(.white)
-        .padding(16)
-        .background(
-            LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: RoundedRectangle(cornerRadius: 22, style: .continuous)
-        )
+        .foregroundStyle(Color.goalPage)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .background(Color.goalInk, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .overlay {
             if contrast == .increased {
-                RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.textSecondary, lineWidth: 1)
+                RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.goalInkSecondary, lineWidth: 1)
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(card.spoken)
-        .accessibilityIdentifier(identifier)
+        .accessibilityElement(children: .contain)
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
-        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+        .listRowInsets(EdgeInsets(top: 8, leading: 13, bottom: 8, trailing: 13))
+    }
+
+    private var text: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(card.title).font(.caption).opacity(contrast == .increased ? 1 : 0.75)
+            Text(card.headline).font(.title2.weight(.black))
+            if let detail = card.detail {
+                Text(detail).font(.caption).opacity(contrast == .increased ? 1 : 0.75)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(card.spoken)
+        .accessibilityAddTraits(isHeader ? .isHeader : [])
+        .accessibilityIdentifier(identifier)
+    }
+
+    @ViewBuilder
+    private var button: some View {
+        if let action {
+            Button(action: action.run) {
+                HStack(spacing: 4) {
+                    Text(action.title)
+                    Image(systemName: "arrow.right")
+                }
+                .font(.subheadline.weight(.heavy))
+                .foregroundStyle(Color.onOverviewButton)
+                .padding(.horizontal, 12)
+                .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : nil, minHeight: 36)
+                .background(Color.overviewButton, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(action.label)
+            .accessibilityInputLabels(action.inputLabels)
+            .accessibilityIdentifier(action.identifier)
+        }
     }
 }
 
-/// 58pt completion ring: a white arc on a 45% white track, the count in its center.
+/// 56pt completion ring: a lime arc (ink on the light dark-mode block), the count in its center.
 private struct ProgressRing: View {
     let ring: OverviewCard.Ring
-    let center: Color
     let showsText: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
-            Circle().stroke(Color.white.opacity(0.45), lineWidth: 7)
+            Circle().stroke(Color.ringFill.opacity(0.18), lineWidth: 6)
             Circle()
                 .trim(from: 0, to: ring.fraction)
-                .stroke(Color.white, style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                .stroke(Color.ringFill, style: StrokeStyle(lineWidth: 6, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-            Circle().fill(center).padding(7)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.4), value: ring.fraction)
             if showsText {
                 Text(ring.text)
-                    .font(.footnote.weight(.semibold).monospacedDigit())
+                    .font(.footnote.weight(.bold).monospacedDigit())
+                    .fontDesign(.rounded)
                     .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             }
         }
-        .frame(width: 58, height: 58)
+        .frame(width: 56, height: 56)
         .accessibilityHidden(true)
     }
 }

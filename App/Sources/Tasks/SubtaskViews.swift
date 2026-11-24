@@ -15,12 +15,12 @@ struct SubtaskCheckbox: View {
         } label: {
             ZStack {
                 RoundedRectangle(cornerRadius: 5, style: .continuous)
-                    .strokeBorder(subtask.isDone ? Color.brandCheck : Color.textSecondary, lineWidth: 1.5)
+                    .strokeBorder(subtask.isDone ? Color.goalAction : Color.textSecondary, lineWidth: 1.5)
                 if subtask.isDone {
-                    RoundedRectangle(cornerRadius: 5, style: .continuous).fill(Color.brandCheck)
+                    RoundedRectangle(cornerRadius: 5, style: .continuous).fill(Color.goalAction)
                     Image(systemName: "checkmark")
                         .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(Color.onBrand)
+                        .foregroundStyle(Color.onGoalAction)
                 }
             }
             .frame(width: 17, height: 17)
@@ -126,7 +126,7 @@ struct ExpandableTaskRows: View {
             isOverdue: isOverdue
         )
         .taskSwipeActions(task, onAddSubtask: expandAndFocus, onSetDate: onSetDate)
-        .taskCard(showsSubtasks ? .top : .whole, priority: task.priority, isDone: done, taskID: task.id)
+        .taskCard(showsSubtasks ? .top : .whole, taskID: task.id)
 
         if showsSubtasks {
             ForEach(SubtaskRules.visible(task.subtasks ?? [])) { subtask in
@@ -147,11 +147,11 @@ struct ExpandableTaskRows: View {
                 .swipeActions(edge: .trailing) {
                     Button("删除", systemImage: "trash", role: .destructive) { feedback.delete(subtask) }
                 }
-                .taskCard(.middle, priority: task.priority, isDone: done, taskID: task.id)
+                .taskCard(.middle, taskID: task.id)
             }
             SubtaskAddField(task: task, identifier: "subtaskInlineAddField", focus: focus)
                 .padding(.leading, 38)
-                .taskCard(.bottom, priority: task.priority, isDone: done, taskID: task.id)
+                .taskCard(.bottom, taskID: task.id)
         }
     }
 

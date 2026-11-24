@@ -44,10 +44,13 @@ final class SubtasksUITests: XCTestCase {
         waitForKeyboardFocus(detailField)
         detailField.typeText("约车\n")
         XCTAssertTrue(uncheckedSubtask().waitForExistence(timeout: 2))
-        uncheckedSubtask().tap()
-        // Adding follows the field, so the header with "完成" may have scrolled away.
+        // Adding follows the field, so earlier rows and the header may have scrolled above the
+        // panel; a tap there would land on the backdrop and close it. Check the newest item,
+        // right above the field, then scroll back up to "完成".
+        let unchecked = app.buttons.matching(NSPredicate(format: "identifier == 'subtaskCheckbox' AND label == '标记为完成'"))
+        unchecked.element(boundBy: unchecked.count - 1).tap()
         let done = app.buttons["panelDone"]
-        for _ in 0..<3 where !done.isHittable { app.otherElements["editPanel"].swipeDown() }
+        for _ in 0..<3 where !done.isHittable { app.descendants(matching: .any)["editPanel"].swipeDown() }
         done.tap()
 
         let row = task("搬家")

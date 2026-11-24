@@ -116,7 +116,6 @@ struct ExpandableTaskRows: View {
     }
 
     var body: some View {
-        let done = task.status == .completed
         TaskRow(
             task: task,
             onToggle: { feedback.complete(task) },

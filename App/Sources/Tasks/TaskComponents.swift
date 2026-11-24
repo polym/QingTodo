@@ -353,6 +353,7 @@ struct TaskRow: View {
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(Color.textSecondary)
                         .rotationEffect(.degrees(task.subtasksExpanded ? 90 : 0))
+                        .animation(.snappy(duration: 0.25), value: task.subtasksExpanded)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }

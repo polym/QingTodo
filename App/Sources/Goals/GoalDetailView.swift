@@ -21,17 +21,26 @@ struct GoalDetailView: View {
         let progress = goal.goalProgress
         List {
             Section {
-                VStack(alignment: .leading, spacing: 12) {
-                    GoalHero(goal: goal, progress: progress)
-                    if goal.goalType == .counter,
-                       let pace = CheckInRules.pace(goal.checkIns ?? [], target: progress.total, isOpen: goal.isActiveOpen, now: .now) {
-                        PaceTiles(pace: pace, unit: goal.goalUnit)
+                if goal.goalType == .checklist {
+                    // Checklist items own the page; the progress shrinks to one strip.
+                    ChecklistStrip(progress: progress)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 12)
+                        .background(Color.goal(goal.goalColor), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                        .listRowBackground(Color.clear)
+                } else {
+                    VStack(alignment: .leading, spacing: 12) {
+                        GoalHero(goal: goal, progress: progress)
+                        if let pace = CheckInRules.pace(goal.checkIns ?? [], target: progress.total, isOpen: goal.isActiveOpen, now: .now) {
+                            PaceTiles(pace: pace, unit: goal.goalUnit)
+                        }
                     }
+                    .padding(18)
+                    .background(Color.goal(goal.goalColor), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                    .listRowBackground(Color.clear)
                 }
-                .padding(18)
-                .background(Color.goal(goal.goalColor), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-                .listRowBackground(Color.clear)
             }
             if goal.goalType == .counter, !(goal.checkIns ?? []).filter({ $0.deletedAt == nil }).isEmpty {
                 Section {
@@ -78,6 +87,7 @@ struct GoalDetailView: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .followsSubtaskAdds()
         .background(Color.goalPage.ignoresSafeArea())
         .navigationTitle(goal.title)
         .navigationBarTitleDisplayMode(.inline)
@@ -301,6 +311,37 @@ struct GoalHero: View {
             return "\(CalendarFormat.shortDate(completedAt))完成"
         }
         return "\(CalendarFormat.shortDate(goal.createdAt))开始"
+    }
+}
+
+/// Compact progress of a checklist goal: ring, "3 / 7 项" and a bar.
+private struct ChecklistStrip: View {
+    let progress: GoalProgress
+
+    var body: some View {
+        HStack(spacing: 14) {
+            ZStack {
+                Circle().stroke(Color.goalInk.opacity(0.15), lineWidth: 5)
+                Circle()
+                    .trim(from: 0, to: progress.fraction)
+                    .stroke(Color.goalInk, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            }
+            .frame(width: 36, height: 36)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text("\(progress.done)")
+                    .font(.title2.weight(.bold).monospacedDigit())
+                Text("/ \(progress.total) 项")
+                    .font(.subheadline.weight(.medium).monospacedDigit())
+                    .foregroundStyle(Color.goalInkSecondary)
+            }
+            GoalProgressBar(fraction: progress.fraction, height: 8, fill: .goalInk, track: Color.goalInk.opacity(0.12))
+        }
+        .foregroundStyle(Color.goalInk)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("进度")
+        .accessibilityValue("\(progress.accessibilityText)，\(progress.statusText)")
+        .accessibilityIdentifier("goalHero")
     }
 }
 

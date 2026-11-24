@@ -80,6 +80,7 @@ struct TaskCenterView: View {
                 .listStyle(.plain)
                 .dismissesComposer(when: composerExpanded) { composerExpanded = false }
                 .scrollContentBackground(.hidden)
+                .followsSubtaskAdds()
                 .pageBackground()
         }
         .safeAreaInset(edge: .bottom) {

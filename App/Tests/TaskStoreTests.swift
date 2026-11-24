@@ -21,6 +21,17 @@ struct TaskStoreTests {
         #expect(first.kind == .inbox)
     }
 
+    @Test func moveGoalTakesTargetPlace() throws {
+        let goals = try ["a", "b", "c"].map {
+            try #require(try TaskStore.addGoal(named: $0, type: .checklist, targetInput: "", in: context))
+        }
+        TaskStore.moveGoal(goals[0], to: goals[2], in: goals)
+        #expect(GoalRules.active(goals).map(\.title) == ["b", "c", "a"])
+        let shown = GoalRules.active(goals)
+        TaskStore.moveGoal(shown[2], to: shown[0], in: shown)
+        #expect(GoalRules.active(goals).map(\.title) == ["a", "b", "c"])
+    }
+
     @Test func addTaskAppendsToBottomOfList() throws {
         let inbox = try TaskStore.ensureInbox(in: context)
         TaskStore.addTask(titled: "a", to: inbox, in: context)

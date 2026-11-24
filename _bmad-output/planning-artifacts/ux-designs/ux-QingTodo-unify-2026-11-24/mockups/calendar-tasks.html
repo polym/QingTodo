@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>轻待办 · 日历与任务 · 统一风格原型</title>
+<style>
+/*
+  Calendar and Tasks tabs redrawn in the Goals / Ideas skeleton:
+  flat goal-page background, ink overview block, rounded digits, ink primary buttons, bottom composer.
+  Two open choices are shown side by side: task card color (A/B) and calendar heat scale (A/B).
+*/
+:root{--act:#18201A;--onact:#fff;--ink:#18201A;--ink2:#4A524C;--lime:#C8F169;--page:#F7F8F4;--card:#fff;--line:#E6E9E2;--t2:#6B7068;
+ --hi:#CD4A43;--md:#AB651A;--lo:#3776D0;--no:#7C8577;
+ --peach:#FFD8C2;--lemon:#FFF1B8;--sky:#CFE6FF;--mint:#BFEBD6;--lav:#DCD3FF}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;background:#ECEFE8;color:var(--ink)}
+.wrap{max-width:1280px;margin:0 auto;padding:32px 24px 90px}
+h1{font-size:28px;margin:0 0 6px}h2{font-size:21px;margin:42px 0 6px}
+p,li{line-height:1.65;font-size:14.5px}.muted{color:var(--t2)}
+.note{background:#fff;border-radius:16px;padding:14px 18px;margin:14px 0}.note ul{margin:6px 0;padding-left:20px}
+.phones{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+.ph-col{display:flex;flex-direction:column;align-items:center;gap:10px}
+.ph-cap{font-size:13px;color:var(--t2);max-width:320px;line-height:1.6}.ph-cap b{color:var(--ink)}
+.opt{display:inline-block;font-size:12px;font-weight:800;background:var(--ink);color:#fff;border-radius:8px;padding:2px 8px;margin-right:4px}
+
+.phone{width:320px;height:690px;border-radius:46px;background:#14171A;padding:9px;box-shadow:0 20px 50px rgba(0,0,0,.18)}
+.screen{position:relative;width:100%;height:100%;border-radius:38px;overflow:hidden;background:var(--page);font-size:15px;color:var(--ink)}
+.screen.dark{--act:#C8F169;--onact:#18201A;--ink:#F2F2F2;--ink2:#C4C9C0;--page:#121411;--card:#1E211C;--line:#2A2E27;--t2:#A3A89F;
+ --hi:#FF8A80;--md:#F0AE5E;--lo:#7EB0FF;--no:#8E9689;--peach:#45291C;--lemon:#3B3417;--sky:#1B2E44;--mint:#1F3A2E;--lav:#2E2850}
+.sb{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 26px;font-size:14px;font-weight:600}
+.nav{height:44px;display:flex;align-items:center;justify-content:center;position:relative}
+.nav .r{position:absolute;right:14px}.nav .l{position:absolute;left:14px}
+.ib{width:34px;height:34px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:15px;box-shadow:0 3px 10px rgba(0,0,0,.06);cursor:pointer}
+.pill{height:34px;border-radius:17px;background:var(--card);padding:0 13px;display:flex;align-items:center;font-size:13px;font-weight:800;box-shadow:0 3px 10px rgba(0,0,0,.06);cursor:pointer}
+.seg{display:flex;background:var(--line);border-radius:999px;padding:3px;font-size:13px}
+.seg span{padding:5px 13px;border-radius:999px;cursor:pointer}.seg span.on{background:var(--card);font-weight:700}
+.d{font-family:ui-rounded,-apple-system,sans-serif}
+.content{position:absolute;top:88px;left:0;right:0;bottom:0;overflow-y:auto;padding:4px 13px 170px}
+.content::-webkit-scrollbar{display:none}
+.tabbar{position:absolute;left:12px;right:12px;bottom:14px;height:58px;border-radius:29px;background:var(--card);display:flex;justify-content:space-around;align-items:center;box-shadow:0 4px 16px rgba(0,0,0,.08);font-size:18px;color:#7B8077;z-index:6}
+.tabbar div{display:flex;flex-direction:column;align-items:center;gap:1px}.tabbar small{font-size:10px}.tabbar .on{color:#4F7243}.dark .tabbar .on{color:#9CC28C}
+
+/* ink overview block (Goals week block / Ideas overview) */
+.week{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--ink);color:var(--page);border-radius:24px;padding:14px 16px;margin:4px 0 12px}
+.week .k{font-size:12px;opacity:.7}.week .v{font-size:22px;font-weight:900;margin-top:1px}.week .s{font-size:12px;opacity:.7;margin-top:2px}
+.week .p{background:var(--lime);color:#18201A;border-radius:14px;padding:7px 11px;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap}
+.dark .week .p{background:#121411;color:var(--lime)}
+.ring{width:56px;height:56px;flex:none;position:relative}
+.dark .ring{--ringc:#18201A}.ring svg{transform:rotate(-90deg)}.ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-family:ui-rounded,-apple-system,sans-serif}
+.sec{font-size:13px;font-weight:800;margin:14px 4px 8px;display:flex;justify-content:space-between;align-items:center;cursor:default}
+.sec span{font-weight:400;color:var(--t2)}
+
+/* task card */
+.task{display:flex;gap:11px;align-items:flex-start;border-radius:22px;padding:13px 13px 12px;margin-bottom:8px;background:var(--card);position:relative;cursor:pointer;transition:opacity .25s}
+.cb{width:24px;height:24px;border-radius:50%;border:2.5px solid var(--pc);flex:none;margin-top:1px;display:flex;align-items:center;justify-content:center;color:var(--page);font-size:13px;font-weight:900;cursor:pointer}
+.task .bd{flex:1;min-width:0}
+.task .tt{font-weight:700;font-size:15px;line-height:1.4;display:flex;gap:6px;align-items:flex-start}
+.task .tt span{flex:1}
+.pt{font-size:11px;font-weight:800;border-radius:7px;padding:2px 6px;flex:none;margin-top:1px}
+.bdg{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.bdg i{font-style:normal;font-size:11.5px;border-radius:8px;padding:2px 7px;background:var(--line);color:var(--ink2);font-family:ui-rounded,-apple-system,"PingFang SC",sans-serif}
+.bdg i.od{background:var(--ink);color:var(--page);font-weight:800}
+.bdg i.gl{background:var(--lime);color:#18201A;font-weight:700}
+.fb{width:30px;height:30px;border-radius:50%;background:var(--line);display:flex;align-items:center;justify-content:center;font-size:11px;flex:none;color:var(--ink)}
+.task.done .tt span{text-decoration:line-through;font-weight:400;color:#6E746B}.dark .task.done .tt span{color:#9AA096}
+.task.done .cb{background:var(--act);border-color:var(--act);color:var(--onact)}
+/* option A: white card, priority only on the ring and tag */
+.A .pt{background:var(--pc);color:#fff}.dark.A .pt,.dark .A .pt{color:#121411}
+/* option B: macaron card per priority, ink ring and ink tag */
+.B .task{background:var(--bg,var(--card))}
+.B .cb{border-color:var(--ink)}.B .pt{background:var(--ink);color:var(--page)}
+.B .bdg i{background:rgba(24,32,26,.08)}.B .bdg i.od{background:var(--ink)}
+.B .fb{background:rgba(24,32,26,.08)}
+
+/* composer */
+.composer{position:absolute;left:12px;right:12px;bottom:84px;z-index:7;background:var(--card);border-radius:22px;padding:7px 7px 7px 15px;box-shadow:0 8px 24px rgba(24,32,26,.14)}
+.composer .ln{display:flex;align-items:center;gap:8px}
+.composer input{flex:1;border:0;outline:0;background:transparent;font-size:15.5px;color:var(--ink);font-family:inherit;min-width:0}
+.go{width:36px;height:36px;border-radius:50%;background:#18201A;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;flex:none;cursor:pointer}
+.go.off{opacity:.25}.dark .go{background:var(--lime);color:#18201A}
+.chips{display:flex;gap:6px;flex-wrap:wrap;padding:8px 0 4px}
+.chips span{font-size:12.5px;border-radius:12px;padding:5px 10px;background:var(--line);font-weight:600;cursor:pointer}
+.chips span.on{background:var(--act);color:var(--onact)}
+.chips .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--pc);margin-right:4px}
+.toast{position:absolute;left:22px;right:22px;bottom:150px;background:#2B2F29;color:#fff;border-radius:14px;padding:11px 14px;display:flex;font-size:14px;z-index:8;transition:opacity .2s}
+.toast.hide{opacity:0;pointer-events:none}.toast b{margin-left:auto;color:var(--lime);cursor:pointer}
+
+/* edit panel */
+.scrim{position:absolute;inset:0;background:rgba(24,32,26,.32);z-index:15}
+.panel{position:absolute;left:10px;right:10px;top:120px;background:var(--card);border-radius:28px;z-index:20;padding:16px 15px;box-shadow:0 20px 50px rgba(0,0,0,.2)}
+.panel .hd{display:flex;gap:10px;align-items:center}
+.panel .hd b{flex:1;font-size:19px;font-weight:900}
+.panel .ok{background:var(--act);color:var(--onact);border-radius:14px;padding:7px 12px;font-weight:800;font-size:13px}
+.panel .lab{font-size:12px;font-weight:800;color:var(--t2);margin:14px 2px 6px}
+.panel .box{background:var(--line);border-radius:16px;padding:11px 12px;font-size:14px;color:var(--t2)}
+.panel .focus{display:flex;align-items:center;justify-content:space-between;background:var(--bg);border-radius:18px;padding:12px;color:var(--ink)}
+.panel .focus small{display:block;color:var(--ink2);font-size:12px}
+.panel .focus .p{background:var(--act);color:var(--onact);border-radius:14px;padding:7px 11px;font-weight:800;font-size:13px}
+.sub{display:flex;gap:9px;align-items:center;padding:8px 2px;font-size:14px;border-bottom:1px solid var(--line)}
+.sub .sq{width:18px;height:18px;border-radius:6px;border:2px solid var(--ink2)}.sub .sq.on{background:var(--ink);border-color:var(--ink)}
+
+/* calendar */
+.strip{background:var(--card);border-radius:24px;padding:10px 8px 6px;margin:4px 0 12px;box-shadow:0 3px 12px rgba(0,0,0,.04)}
+.wd,.grid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.wd{font-size:11px;color:var(--t2);margin-bottom:4px}.wd .on{color:var(--ink);font-weight:800}
+.grid{row-gap:6px}
+.cell{height:38px;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer}
+.cell.l0 b{box-shadow:inset 0 0 0 1px rgba(24,32,26,.30)}.dark .cell.l0 b{box-shadow:inset 0 0 0 1px rgba(242,242,242,.35)}
+.cell b{width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;font-family:ui-rounded,-apple-system,sans-serif;background:var(--h,transparent);color:var(--hc,var(--ink));transition:transform .15s,border-radius .15s}
+.cell.sel b{border-radius:50%;transform:scale(1.12);box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
+.cell.sel.nofill b{background:var(--line)}
+.cell.today::after{content:"";position:absolute;bottom:-2px;width:5px;height:5px;border-radius:50%;background:var(--ink)}
+.cell.due::before{content:"";position:absolute;top:3px;right:6px;width:5px;height:5px;border-radius:50%;background:var(--t2)}
+.cell.out{visibility:hidden}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--line);margin:8px auto 2px;cursor:pointer}
+.mfoot{font-size:12px;color:var(--t2);text-align:center;margin-top:6px}
+.legend{display:flex;gap:4px;align-items:center;justify-content:center;font-size:11px;color:var(--t2);margin-top:6px}
+.legend i{width:12px;height:12px;border-radius:4px;background:var(--h)}
+.entry{display:flex;gap:11px;align-items:flex-start;background:var(--card);border-radius:18px;padding:12px 13px;margin-bottom:8px;cursor:pointer}
+.entry .tm{font-size:12px;color:var(--t2);font-family:ui-rounded,-apple-system,sans-serif;width:36px;flex:none;margin-top:2px}
+.entry .dt{width:10px;height:10px;border-radius:50%;flex:none;margin-top:5px;background:var(--ink)}
+.entry .dt.goal{background:var(--bg);box-shadow:inset 0 0 0 1.5px rgba(24,32,26,.4)}
+.entry .tx{flex:1;font-size:15px;line-height:1.4}.entry .tx small{display:block;color:var(--t2);font-size:12px;margin-top:2px}
+.plan .cb{width:18px;height:18px;border-width:2px;margin-top:2px}
+.empty{text-align:center;color:var(--t2);font-size:14px;line-height:1.7;margin-top:30px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:26px 26px 0 0;z-index:20;padding:10px 16px 30px}
+.sheet .grab{margin:0 auto 12px}
+.sheet .quote{border-radius:18px;background:var(--bg);padding:14px;font-weight:800;font-size:17px;line-height:1.45}
+.sheet .quote small{display:block;font-weight:400;color:var(--ink2);margin-top:6px;font-size:12.5px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.acts div{border-radius:16px;padding:13px 12px;font-weight:800;font-size:14.5px;background:var(--line)}
+.acts .main{background:var(--act);color:var(--onact)}.acts .del{color:#D70015}.dark .acts .del{color:#FF8A80}
+</style>
+</head>
+<body><div class="wrap">
+<h1>日历与任务 · 统一风格（定稿：任务卡方案 A，日历热度方案 B）</h1>
+<p class="muted">把日历和任务两页搬到目标进度、闪念的骨架上：纯色 <code>goal-page</code> 底、第一块是墨色概览块、数字用圆体、主按钮用墨色（深色模式柠檬绿）、新建在底部输入条。功能和页面结构不变，只换皮肤。任务卡用白卡，日历热度用柠檬绿到墨色五档（方案 B）。两套备选并排的版本留在 <code>.working/calendar-tasks-options.html</code>，不实现。<b>第 1 节和第 4 节的第一台可以点</b>：点圆圈勾掉任务、点分段切换任务中心和收集箱、点日期换天、拖条或点「月」展开整月。本原型与 DESIGN.md、EXPERIENCE.md 冲突时以规范为准。</p>
+<div class="note"><b>和现在相比改了什么</b><ul>
+<li>绿色渐变底 → <code>goal-page</code> 纯色底（和目标、闪念同一张纸）。</li>
+<li>任务页的两张渐变概览卡（任务中心绿、收集箱琥珀）→ 统一的墨色概览块，进度环改成柠檬绿弧。日历新增同款概览块，写当天完成数。</li>
+<li>品牌绿按钮（添加、开始专注、完成）→ 墨色胶囊；选中的日期、优先级 chip 也改墨色。</li>
+<li>「逾期」改墨色标签，「目标」标签改柠檬绿，其余徽标是灰底圆体数字。</li>
+<li>日历条从半透明条改成白色圆角大卡，选中日期从「放大+绿影」改成「放大+墨色描边」。热度按亮度分档：浅柠檬、柠檬绿、橄榄绿、墨色。</li><li>完成的任务只把标题变灰加删除线，不降整卡透明度。</li>
+</ul></div>
+
+<h2>1 · 任务中心</h2>
+<div class="phones">
+ <div class="ph-col"><div class="phone"><div class="screen A" id="T1"></div></div><div class="ph-cap"><b>浅色 · 可点</b>：卡片全白，优先级只留在圆圈描边和「高/中/低」标签上，和现在一样一眼能分。勾掉任务、点分段切换任务中心和收集箱。</div></div>
+ <div class="ph-col"><div class="phone"><div class="screen dark A" id="T3"></div></div><div class="ph-cap"><b>深色</b>：卡片 <code>card</code> 深灰，优先级色用现有 <code>-dark</code> 值，发送钮柠檬绿，规则同目标页。</div></div>
+</div>
+
+<h2>2 · 收集箱与新建</h2>
+<div class="phones">
+ <div class="ph-col"><div class="phone"><div class="screen A" id="I1"></div></div><div class="ph-cap"><b>收集箱</b>：概览块写「N 件待整理」，不再用琥珀色区分页面，靠分段和标题区分。没有截止日期的任务平铺，下面折叠「已完成」。</div></div>
+ <div class="ph-col"><div class="phone"><div class="screen A" id="I2"></div></div><div class="ph-cap"><b>展开的输入条</b>：日期和优先级 chip 选中时变墨色，优先级前面保留色点。发送钮是墨色圆，和闪念输入条同一个零件，替换现在的「+」绿圆和「添加」绿胶囊。</div></div>
+</div>
+
+<h2>3 · 编辑面板</h2>
+<div class="phones">
+ <div class="ph-col"><div class="phone"><div class="screen A" id="P1"></div></div><div class="ph-cap"><b>点任务卡</b>：面板圆角 28，顶部的优先级色条去掉。「完成」「开始专注」改墨色胶囊，备注和日期框用 <code>line</code> 灰底。</div></div>
+</div>
+
+<h2>4 · 日历</h2>
+<div class="phones">
+ <div class="ph-col"><div class="phone"><div class="screen" id="C2"></div></div><div class="ph-cap"><b>热度五档 · 可点</b>：浅柠檬、柠檬绿、橄榄绿，最高一档是墨色配柠檬绿数字，和概览块、进度环同一套颜色。做得多的日子更「黑」更显眼。点日期换天，点「月」或下面的拖条展开整月。</div></div>
+ <div class="ph-col"><div class="phone"><div class="screen" id="C3"></div></div><div class="ph-cap"><b>展开整月</b>：和现在一样，月统计留在日历卡底部，下面加图例，当天列表照常显示。</div></div>
+</div>
+
+<h2>5 · 日历的其他状态</h2>
+<div class="phones">
+ <div class="ph-col"><div class="phone"><div class="screen" id="C4"></div></div><div class="ph-cap"><b>未来的一天</b>：概览块写「已安排 N 项」，下面的任务行只读，圆圈用优先级色描边。</div></div>
+ <div class="ph-col"><div class="phone"><div class="screen" id="C5"></div></div><div class="ph-cap"><b>点完成记录</b>：底部面板和闪念操作面板同一个零件：上面是原文块，下面「在任务中打开」墨色主按钮和「标记为未完成」。</div></div>
+ <div class="ph-col"><div class="phone"><div class="screen dark" id="C6"></div></div><div class="ph-cap"><b>深色</b>：热度最高档反过来用柠檬绿底墨色字，其余档降低亮度。</div></div>
+</div>
+</div>
+
+<script>
+const sb='<div class="sb"><span>9:41</span><span>●●● ▮</span></div>';
+const tab=on=>`<div class="tabbar">${[['▦','日历'],['☑','任务'],['◎','目标进度'],['✦','闪念']].map((t,i)=>`<div class="${i===on?'on':''}">${t[0]}<small>${t[1]}</small></div>`).join('')}</div>`;
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const P={hi:['高','var(--hi)','var(--peach)'],md:['中','var(--md)','var(--lemon)'],lo:['低','var(--lo)','var(--sky)'],no:['','var(--no)','']};
+const ring=(d,t)=>{const r=24,c=2*Math.PI*r,f=t?d/t:0;return `<div class="ring"><svg width="56" height="56"><circle cx="28" cy="28" r="${r}" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="6"/><circle cx="28" cy="28" r="${r}" fill="none" stroke="var(--ringc,#C8F169)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${c*f} ${c}"/></svg><b>${d}/${t}</b></div>`};
+const week=(k,v,s,right='')=>`<div class="week"><div><div class="k">${k}</div><div class="v">${v}</div>${s?`<div class="s">${s}</div>`:''}</div>${right}</div>`;
+const seg=(a,b,on)=>`<div class="nav"><div class="seg"><span data-s="0" class="${on?'':'on'}">任务中心 <span class="d">${a}</span></span><span data-s="1" class="${on?'on':''}">收集箱 <span class="d">${b}</span></span></div><span class="r ib">···</span></div>`;
+function card(t,i){const p=P[t.p];return `<div class="task ${t.done?'done':''}" data-i="${i}" style="--pc:${p[1]};${p[2]?'--bg:'+p[2]:''}"><div class="cb" data-c="${i}">${t.done?'✓':''}</div><div class="bd"><div class="tt"><span>${esc(t.t)}</span>${p[0]?`<em class="pt" style="font-style:normal">${p[0]}</em>`:''}</div>${t.b?`<div class="bdg">${t.b.map(x=>`<i class="${x[0]==='逾'?'od':x[0]==='◎'?'gl':''}">${x}</i>`).join('')}</div>`:''}</div>${t.done?'':'<div class="fb">▶</div>'}</div>`}
+const composer=(ph,open)=>`<div class="composer">${open?'':''}<div class="ln"><input placeholder="${ph}" value="${open?'给阳台的绿萝换个大盆':''}"><div class="go ${open?'':'off'}">↑</div></div>${open?`<div class="chips"><span>今天</span><span class="on">明天</span><span>下周一</span><span>📅 选日期</span></div><div class="chips" style="padding-top:0"><span style="--pc:var(--hi)"><i class="dot"></i>高</span><span class="on" style="--pc:var(--md)"><i class="dot"></i>中</span><span style="--pc:var(--lo)"><i class="dot"></i>低</span><span>无</span></div>`:''}</div>`;
+
+const todayT=()=>[
+ {t:'交季度报销单',p:'hi',b:['逾期','☰ 2/4']},
+ {t:'给小周回那封邮件',p:'md',b:['✎ 备注']},
+ {t:'跑步 3 公里',p:'no',b:['◎ 目标','⏱ 1']},
+ {t:'买猫砂',p:'lo'},
+ {t:'整理本周照片',p:'no',done:1},
+ {t:'晨间阅读 20 分钟',p:'no',done:1,b:['◎ 目标']},
+];
+const tomorrowT=[{t:'约牙医复查',p:'md'},{t:'周报',p:'no',b:['☰ 0/3']}];
+const inboxT=[{t:'研究一下锁屏小组件',p:'no'},{t:'换家里的路由器',p:'lo'},{t:'看《漫长的季节》',p:'no',b:['✎ 备注']},{t:'把旧手机卖掉',p:'md',b:['☰ 1/3']}];
+
+function taskCenter(T,showDone=true){const open=T.filter(t=>!t.done),done=T.filter(t=>t.done);
+ const head=open.length?week('11月24日 · 周二',`还有 <span class="d">${open.length}</span> 件事`,`已完成 <span class="d">${done.length}</span> 件 · 逾期 <span class="d">1</span> 件`,ring(done.length,T.length)):week('11月24日 · 周二','今天的事都做完了 🎉',`已完成 <span class="d">${done.length}</span> 件`,ring(done.length,T.length));
+ return head+`<div class="sec">今天 · <span class="d" style="color:var(--ink);font-weight:800;flex:1;margin-left:4px">${open.length}</span></div>`+T.map((t,i)=>t.done?'':card(t,i)).join('')+
+ `<div class="sec">明天 · <span class="d" style="color:var(--ink);font-weight:800;flex:1;margin-left:4px">2</span></div>`+tomorrowT.map((t,i)=>card(t,100+i)).join('')+
+ `<div class="sec">今天已完成 <span class="d" style="flex:1;margin-left:4px">${done.length}</span><span>⌄</span></div>`+(showDone?T.map((t,i)=>t.done?card(t,i):'').join(''):'')}
+function inbox(){return week('收集箱',`<span class="d">${inboxT.length}</span> 件待整理`,'没有截止日期的任务都在这里')+inboxT.map((t,i)=>card(t,200+i)).join('')+`<div class="sec">已完成 <span class="d" style="flex:1;margin-left:4px">3</span><span>›</span></div>`}
+
+/* T1 interactive */
+let T=todayT(),Tpage=0,tt;
+function renderT1(){const el=document.getElementById('T1');
+ el.innerHTML=sb+seg(T.filter(t=>!t.done).length+1,inboxT.length,Tpage)+`<div class="content">${Tpage?inbox():taskCenter(T)}</div><div class="toast hide"><span>已完成</span><b>撤销</b></div>${composer(Tpage?'记下来，稍后整理':'准备做什么？')}${tab(1)}`;
+ el.querySelectorAll('.seg>span').forEach(s=>s.onclick=()=>{Tpage=+s.dataset.s;renderT1()});
+ el.querySelectorAll('.cb').forEach(c=>c.onclick=e=>{e.stopPropagation();const i=+c.dataset.c;if(i>=100)return;const was=T[i].done;T[i].done=!was;renderT1();if(!was){const t=document.querySelector('#T1 .toast');t.classList.remove('hide');t.querySelector('b').onclick=()=>{T[i].done=0;renderT1()};clearTimeout(tt);tt=setTimeout(()=>t.classList.add('hide'),2600)}});
+}
+renderT1();
+document.getElementById('T3').innerHTML=sb+seg(5,4,0)+`<div class="content">${taskCenter(todayT())}</div>${composer('准备做什么？')}${tab(1)}`;
+document.getElementById('I1').innerHTML=sb+seg(5,4,1).replace('class="r ib"','class="r ib"')+`<div class="content">${inbox()}</div>${composer('记下来，稍后整理')}${tab(1)}`;
+document.getElementById('I2').innerHTML=sb+seg(5,4,0)+`<div class="content">${taskCenter(todayT(),false)}</div>${composer('准备做什么？',1)}${tab(1)}`;
+document.getElementById('P1').innerHTML=sb+seg(5,4,0)+`<div class="content">${taskCenter(todayT(),false)}</div>${tab(1)}<div class="scrim"></div>
+<div class="panel" style="--pc:var(--hi);--bg:var(--line)"><div class="hd"><div class="cb"></div><b>交季度报销单</b><span class="ib" style="box-shadow:none;background:var(--line)">···</span><span class="ok">完成</span></div>
+<div class="bdg" style="margin:8px 0 0 34px"><i class="od">逾期 · 原定 11月20日</i></div>
+<div class="lab">备注</div><div class="box">发票在抽屉第二格，记得附打车单</div>
+<div class="lab">专注</div><div class="focus"><div><b>已专注 <span class="d">2</span> 个番茄</b><small>共 50 分钟</small></div><span class="p">▶ 开始专注</span></div>
+<div class="lab">截止日期</div><div class="chips" style="padding:0"><span class="on">今天</span><span>明天</span><span>下周一</span><span>📅 选日期</span><span>清除</span></div>
+<div class="lab">优先级</div><div class="chips" style="padding:0"><span class="on" style="--pc:var(--hi)"><i class="dot"></i>高</span><span style="--pc:var(--md)"><i class="dot"></i>中</span><span style="--pc:var(--lo)"><i class="dot"></i>低</span><span>无</span></div>
+<div class="lab">子任务 <span class="d">2/4</span></div><div class="sub"><i class="sq on"></i><s style="color:var(--t2)">打印发票</s></div><div class="sub"><i class="sq on"></i><s style="color:var(--t2)">找主管签字</s></div><div class="sub"><i class="sq"></i>填系统</div><div class="sub" style="color:var(--t2);border:0">＋ 添加子任务</div></div>`;
+
+/* calendar */
+const HA=[['#E3EEDC','#18201A'],['#C5DBB8','#18201A'],['#9DC088','#18201A'],['#6E9A5C','#fff']];
+const HB=[['#E0F2A6','#18201A'],['#B2DC4E','#18201A'],['#80A532','#18201A'],['#18201A','#C8F169']];
+const HBd=[['#262B1E','#F2F2F2'],['#3A4A22','#F2F2F2'],['#56702A','#F2F2F2'],['#C8F169','#18201A']];
+const lvl=n=>n<=0?-1:n<=2?0:n<=4?1:n<=7?2:3;
+const done={3:2,4:5,5:1,6:0,7:3,10:4,11:8,12:2,13:6,14:1,17:3,18:9,19:2,20:5,21:4,22:1,23:0,24:5};
+const due={25:3,26:1,28:2};
+const W='一二三四五六日';
+const entries={24:[['08:10','晨间阅读 20 分钟','目标打卡 · 每天阅读',1],['10:42','整理本周照片','',0],['14:05','给房东转房租','',0],['15:50','交水电费','子任务 2/2',0],['21:30','拉伸 10 分钟','目标打卡 · 柔韧性',1]],
+ 18:[['09:00','写完 PRD 初稿','子任务 3/3',0],['11:20','跑步 3 公里','目标打卡 · 跑步',1]],6:[]};
+function cellH(d,H){const n=done[d]||0,l=lvl(n);return l<0?'':`--h:${H[l][0]};--hc:${H[l][1]}`}
+function grid(sel,H,month){let h='',days=[];if(month){for(let i=0;i<6;i++)days.push(0);for(let d=1;d<=30;d++)days.push(d)}else{for(let d=23;d<=29;d++)days.push(d)}
+ h=days.map(d=>{if(!d)return '<div class="cell out"></div>';const n=done[d]||0,cls=[d<=24&&lvl(n)===0?'l0':'',d===sel?'sel':'',d===24?'today':'',d>24&&due[d]?'due':'',d===sel&&!n?'nofill':''].join(' ');return `<div class="cell ${cls}" data-d="${d}"><b style="${d<=24?cellH(d,H):''}">${d}</b></div>`}).join('');
+ const wdOn=((sel-23)%7+7)%7;return `<div class="strip"><div class="wd">${[...W].map((w,i)=>`<span class="${!month&&i===wdOn||month&&(sel+5)%7===i?'on':''}">${w}</span>`).join('')}</div><div class="grid">${h}</div>${month?`<div class="mfoot">完成 <span class="d">46</span> 件事 · <span class="d">18</span> 天有记录</div><div class="legend">少 ${H.map(x=>`<i style="--h:${x[0]}"></i>`).join('')} 多</div>`:''}<div class="grab" data-g="1"></div></div>`}
+const calNav=(month)=>`<div class="nav">${month?'<span class="l ib">‹</span>':''}<span class="pill" data-m="1">11月 <span style="margin-left:4px;display:inline-block;transform:rotate(${month?180:0}deg)">⌄</span></span>${month?'<span class="ib" style="position:absolute;right:62px">›</span>':''}<span class="r pill">今天</span></div>`;
+function dayBody(d){const n=done[d]||0,E=entries[d]||Array.from({length:n},(_,i)=>[`${9+i}:${i?'15':'30'}`,['回复客户邮件','取快递','修好台灯','读完一章书','做晚饭','洗衣服','备份照片','缴物业费','整理书桌'][i%9],'',0]);
+ const dl=`11月${d}日 星期${W[((d-23)%7+7)%7]}`;
+ if(d>24){const k=due[d]||0;return week(dl,k?`已安排 <span class="d">${k}</span> 项`:'这一天还没到',k?'做完的事会记在这里':'')+(k?`<div class="sec">已安排</div>`+[['约牙医复查','md'],['周报','no'],['取干洗的衣服','lo']].slice(0,k).map(x=>`<div class="entry plan" ><div class="cb" style="--pc:${P[x[1]][1]}"></div><div class="tx">${x[0]}</div>${P[x[1]][0]?`<span class="pt" style="background:${P[x[1]][1]};color:#fff;font-size:11px">${P[x[1]][0]}</span>`:''}</div>`).join(''):`<div class="empty">做完的事会记在这里。</div>`)}
+ const right=d===24?'<div class="p" data-go="1">还有 3 项 →</div>':'';
+ return week(dl+(d===24?' · 今天':''),n?`完成了 <span class="d">${n}</span> 件事`:(d===24?'今天还没有完成记录':'这一天没有完成记录'),d===24?'今天截止的还有 3 项没做完':'',right)+(n?`<div class="sec">完成记录</div>`+E.map(e=>`<div class="entry"><span class="tm">${e[0]}</span><i class="dt ${e[3]?'goal':''}" style="--bg:var(--mint)"></i><div class="tx">${e[1]}${e[2]?`<small>${e[2]}</small>`:''}</div></div>`).join(''):`<div class="empty">休息也是一种安排。</div>`)}
+function cal(id,sel,H,month,inter){const el=document.getElementById(id);
+  el.innerHTML=sb+calNav(month)+`<div class="content">${grid(sel,H,month)}${dayBody(sel)}</div>${tab(0)}`;
+ if(!inter)return;
+ el.querySelectorAll('.cell[data-d]').forEach(c=>c.onclick=()=>{C.sel=+c.dataset.d;C.month=0;cal(id,C.sel,H,0,1)});
+ el.querySelectorAll('[data-m],[data-g]').forEach(b=>b.onclick=()=>{C.month=!C.month;cal(id,C.sel,H,C.month,1)});
+ const go=el.querySelector('[data-go]');go&&(go.onclick=()=>alert('跳到任务中心'));
+ el.querySelectorAll('.entry:not(.plan)').forEach(e=>e.onclick=()=>alert('打开完成记录面板，见第 5 节'));
+}
+const C={sel:24,month:0};
+cal('C2',24,HB,0,1);
+cal('C3',18,HB,1,0);
+cal('C4',26,HB,0,0);
+cal('C5',24,HB,0,0);
+document.getElementById('C5').insertAdjacentHTML('beforeend',`<div class="scrim"></div><div class="sheet" style="--bg:var(--line)"><div class="grab"></div><div class="quote">交水电费<small>完成于 11月24日 15:50 · 没有截止日</small><small>子任务 2/2：电费、水费</small></div><div class="acts"><div class="main" style="grid-column:span 2">在任务中打开 →</div><div class="del" style="grid-column:span 2">标记为未完成</div></div></div>`);
+cal('C6',24,HBd,0,0);
+</script>
+</body>
+</html>

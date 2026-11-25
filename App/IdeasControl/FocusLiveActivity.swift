@@ -83,10 +83,12 @@ private enum Phase {
 }
 
 private enum Palette {
-    static let ink = Color(hex: 0x18201A)
-    static let inkSecondary = Color(hex: 0xC4C9C0)
-    static let lime = Color(hex: 0xC8F169)
-    static let mint = Color(hex: 0xBFEBD6)
+    // Palette DESIGN.md, dark paper: warm ink ground, sunset orange while focusing,
+    // its light tint during a break.
+    static let ink = Color(hex: 0x2A2420)
+    static let inkSecondary = Color(hex: 0xB8ADA3)
+    static let lime = Color(hex: 0xFF8A5C)
+    static let mint = Color(hex: 0xFFBFA3)
 }
 
 private extension Color {

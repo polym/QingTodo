@@ -63,7 +63,7 @@ struct GoalsTab: View {
                 .padding(.top, 4)
                 .padding(.bottom, 16)
             }
-            .background(Color.goalPage.ignoresSafeArea())
+            .pageBackground()
             // Not displayed (the segmented switch takes its place) but names the bar.
             .navigationTitle("目标进度")
             .navigationBarTitleDisplayMode(.inline)
@@ -128,7 +128,7 @@ struct GoalsTab: View {
     private func overview(active: [TaskItem]) -> OverviewCard {
         let checkIns = goals.flatMap { $0.checkIns ?? [] }.filter { $0.deletedAt == nil }.map(\.createdAt)
         return OverviewCard.goals(
-            openCount: active.count, reachedCount: reachedCount(active), hasGoals: !goals.isEmpty,
+            openCount: active.count, hasGoals: !goals.isEmpty,
             checkInDates: checkIns, now: .now, firstWeekday: firstWeekday
         )
     }
@@ -141,8 +141,8 @@ struct GoalsTab: View {
 
 }
 
-/// The ink strip at the top of the Goals tab: this week's check-ins and, in lime, how many
-/// goals reached their total. One VoiceOver element.
+/// The paper block at the top of the Goals tab: this week's check-ins as a big number and a
+/// status tag with how many goals reached their total. One VoiceOver element.
 private struct WeekBlock: View {
     let card: OverviewCard
     let reached: Int
@@ -152,31 +152,28 @@ private struct WeekBlock: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(card.title)
                     .font(.caption)
-                    .opacity(0.75)
-                Text(card.headline.hasPrefix("打卡") ? "\(card.headline) 🔥" : card.headline)
-                    .font(.title2.weight(.black))
+                    .foregroundStyle(Color.goalInkSecondary)
+                OverviewHeadline(number: card.number, unit: card.unit, headline: card.headline)
+                if let detail = card.detail {
+                    Text(detail).font(.caption).foregroundStyle(Color.goalInkSecondary)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if reached > 0 {
-                Text("\(reached) 个已达成")
-                    .font(.footnote.weight(.heavy))
-                    .foregroundStyle(Color(light: ColorTokens.Light.goalInk, dark: ColorTokens.Light.goalInk))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(Color.goalLime, in: RoundedRectangle(cornerRadius: 14))
+                StatusTag(text: "🏅 \(reached) 个已达成")
             }
         }
-        .foregroundStyle(Color.goalPage)
+        .foregroundStyle(Color.goalInk)
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
-        .background(Color.goalInk, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .paperCard(cornerRadius: 20)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(card.spoken)
+        .accessibilityLabel(reached > 0 ? "\(card.spoken)，\(reached) 个已达成" : card.spoken)
         .accessibilityIdentifier("goalsHero")
     }
 }
 
-/// "新目标" above the tab bar, in the thumb zone: ink in light mode, lime in dark.
+/// "新目标" above the tab bar, in the thumb zone: the orange primary capsule.
 private struct NewGoalCapsule: View {
     let action: () -> Void
 
@@ -185,9 +182,9 @@ private struct NewGoalCapsule: View {
             HStack(spacing: 8) {
                 Image(systemName: "plus")
                     .font(.caption.weight(.black))
-                    .foregroundStyle(Color(light: ColorTokens.Light.goalInk, dark: ColorTokens.Light.goalLime))
+                    .foregroundStyle(Color.onGoalAction)
                     .frame(width: 22, height: 22)
-                    .background(Color(light: ColorTokens.Light.goalLime, dark: ColorTokens.Light.goalInk), in: Circle())
+                    .background(Color.white.opacity(0.35), in: Circle())
                 Text("新目标")
                     .font(.body.weight(.heavy))
             }
@@ -195,8 +192,8 @@ private struct NewGoalCapsule: View {
             .padding(.leading, 14)
             .padding(.trailing, 20)
             .frame(minHeight: 46)
-            .background(Color.goalAction, in: Capsule())
-            .shadow(color: Color(red: 24 / 255, green: 32 / 255, blue: 26 / 255).opacity(0.35), radius: 12, y: 10)
+            .background(.actionFill, in: Capsule())
+            .shadow(color: Color.goalAction.opacity(0.35), radius: 12, y: 8)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("新目标")
@@ -302,6 +299,8 @@ private struct GoalGrid<Tile: View>: View {
                         Color.clear.frame(maxWidth: .infinity)
                     }
                 }
+                // Lets the tiles' maxHeight match the taller one instead of the screen.
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -329,9 +328,10 @@ private struct GoalGrid<Tile: View>: View {
     }
 }
 
-/// A goal's tile: icon and name, a small ring, the count in large rounded digits, what is
-/// left, and +N for open counters. A counter at its total gets an ink border and a 已达成
-/// tag; finished goals fade and show their finish date. Tapping the tile opens the goal.
+/// A goal's tile (palette DESIGN.md goal-tile): icon and name, the count in large rounded
+/// digits, a full-width bar, then what is left and this week's gain next to the +N button.
+/// A reached counter gets a 已达成 tag; finished goals fade and show their finish date.
+/// Tapping the tile opens the goal.
 struct GoalTile: View {
     let goal: TaskItem
     let color: GoalColor
@@ -341,9 +341,9 @@ struct GoalTile: View {
     let interactions: GoalTileInteractions
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(FocusController.self) private var focus
+    @AppStorage("firstWeekday") private var firstWeekday = 2
     /// Bumped on each quick check-in so the whole tile bounces.
     @State private var bumps = 0
 
@@ -351,33 +351,30 @@ struct GoalTile: View {
     private var isChecklist: Bool { goal.goalType == .checklist }
     /// "+N" for counters, ▶ for focus goals.
     private var showsQuickCheckIn: Bool { !isChecklist && goal.isActiveOpen }
-    private var reached: Bool { !isChecklist && goal.isActiveOpen && goal.goalProgress.isReached }
     private var large: Bool { dynamicTypeSize.isAccessibilitySize }
 
     var body: some View {
         let progress = goal.goalProgress
-        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+        let status = tileStatus(progress)
         VStack(alignment: .leading, spacing: 6) {
-            info(progress)
-            if showsQuickCheckIn && large { quickButton }
+            info(progress, status)
+            footer(status)
         }
-        .frame(maxWidth: .infinity, minHeight: goal.isWideTile ? 104 : 148, alignment: .topLeading)
-        .padding(13)
-        .overlay(alignment: .topTrailing) { ring(progress).padding(12) }
-        .background(Color.goal(color), in: shape)
-        .overlay {
-            if reached {
-                shape.strokeBorder(Color.goalInk, lineWidth: 2.5)
-            } else if contrast == .increased {
-                shape.strokeBorder(Color.goalInkSecondary, lineWidth: 1)
+        // Tiles in a row stretch to the tallest one.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(12)
+        .paperCard(cornerRadius: 18)
+        .overlay(alignment: .topTrailing) {
+            if status?.isReached == true {
+                StatusTag(text: "🏅 已达成").padding(8).accessibilityHidden(true)
             }
         }
-        .contentShape(shape)
+        .contentShape(Rectangle())
         .onTapGesture(perform: onOpen)
         .modifier(interactions)
         // Above the menu and drag, so a long press on "+N" still opens the amount sheet.
         .overlay(alignment: .bottomTrailing) {
-            if showsQuickCheckIn && !large { quickButton.padding(4) }
+            if showsQuickCheckIn && !large { quickButton(status).padding(4) }
         }
         .opacity(finished ? 0.6 : 1)
         .phaseAnimator([false, true], trigger: bumps) { content, pressed in
@@ -385,89 +382,106 @@ struct GoalTile: View {
         } animation: { _ in .spring(response: 0.2, dampingFraction: 0.6) }
     }
 
-    /// Name, numbers and status as one VoiceOver element that opens the goal.
-    private func info(_ progress: GoalProgress) -> some View {
-        let status = statusText(progress)
-        return VStack(alignment: .leading, spacing: 2) {
-            Text(title)
-                .font(.subheadline.weight(.heavy))
-                .padding(.trailing, 40)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Spacer(minLength: 14)
-            Text("\(progress.done)")
-                .font(.system(size: 30, weight: .black, design: .rounded).monospacedDigit())
-            + Text(" /\(CheckInRules.quantity(progress.total, unit: progress.unit))")
-                .font(.footnote.weight(.semibold))
-                .foregroundColor(.goalInkSecondary)
-            if reached {
-                Text("已达成")
-                    .font(.caption.weight(.heavy))
-                    .foregroundStyle(Color.goalPage)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 2)
-                    .background(Color.goalInk, in: RoundedRectangle(cornerRadius: 8))
-            } else {
-                Text(status)
-                    .font(.caption)
-                    .foregroundStyle(Color.goalInkSecondary)
+    /// Counters (not finished, not checklists) get what is left and this week's gain.
+    private func tileStatus(_ progress: GoalProgress) -> GoalTileStatus? {
+        guard !isChecklist, !finished else { return nil }
+        let checkIns = (goal.checkIns ?? []).filter { $0.deletedAt == nil }.map { (date: $0.createdAt, amount: $0.amount) }
+        return GoalTileStatus(progress: progress, checkIns: checkIns, now: .now, firstWeekday: firstWeekday)
+    }
+
+    /// Name, numbers, bar and status as one VoiceOver element that opens the goal.
+    private func info(_ progress: GoalProgress, _ status: GoalTileStatus?) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                if let icon = goal.goalIcon {
+                    Text(icon)
+                        .font(.footnote)
+                        .frame(width: 24, height: 24)
+                        .background(Color.accentSoft, in: Circle())
+                }
+                Text(goal.title)
+                    .font(.subheadline.weight(.bold))
+                    .lineLimit(large ? nil : 1)
             }
+            // Room for the 已达成 tag in the top corner.
+            .padding(.trailing, status?.isReached == true && !large ? 72 : 0)
+            (Text("\(progress.done)")
+                .font(.system(size: 26, weight: .black, design: .rounded).monospacedDigit())
+            + Text(" / \(CheckInRules.quantity(progress.total, unit: progress.unit))")
+                .font(.caption.weight(.semibold))
+                .foregroundColor(.goalInkSecondary))
+            GoalProgressBar(fraction: progress.fraction, height: 8, fill: .goalAction, track: .barTrack)
         }
         .foregroundStyle(Color.goalInk)
-        // The running countdown is wider than "+N" or ▶.
-        .padding(.trailing, showsQuickCheckIn && !large ? (focus.isFocusing(on: goal.id) ? 76 : 48) : 0)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
-        // VoiceOver keeps the plain "还差 55" wording of the detail page; the tile shows "55 本就到了".
-        .accessibilityValue("\(progress.accessibilityText)，\(reached ? "已达成" : (finished || isChecklist ? status : progress.statusText))")
+        .accessibilityValue(([progress.accessibilityText, status?.isReached == true ? "已达成" : remainingText(progress, status)]
+            + [status?.second].compactMap { $0 }).joined(separator: "，"))
         .accessibilityHint("打开目标详情")
         .accessibilityAddTraits(.isButton)
         .accessibilityAction(.default, onOpen)
         .accessibilityIdentifier("goalRow")
     }
 
+    /// What is left and this week's gain, with +N or ▶ on the right (below at large sizes).
+    private func footer(_ status: GoalTileStatus?) -> some View {
+        let progress = goal.goalProgress
+        let text = VStack(alignment: .leading, spacing: 1) {
+            Text(remainingText(progress, status))
+                .fontWeight(status?.isNear == true ? .heavy : .medium)
+                .foregroundStyle(status?.isNear == true ? Color.accentText : Color.goalInkSecondary)
+            if let second = status?.second {
+                Text(second).foregroundStyle(Color.goalInkSecondary)
+            }
+        }
+        .font(.caption)
+        .accessibilityHidden(true)
+        return Group {
+            if large {
+                VStack(alignment: .leading, spacing: 6) {
+                    text
+                    if showsQuickCheckIn { quickButton(status) }
+                }
+            } else {
+                // The button is an overlay on the tile (see body); keep its room free.
+                // The running countdown is wider than "+N" or ▶.
+                text
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.trailing, showsQuickCheckIn ? (focus.isFocusing(on: goal.id) ? 76 : 48) : 0)
+            }
+        }
+    }
+
     private var title: String {
         [goal.goalIcon, goal.title].compactMap { $0 }.joined(separator: " ")
     }
 
-    /// "55 本就到了", "还差 4 项 · 清单", "超出 1 本", or the finish date of a completed goal.
-    private func statusText(_ progress: GoalProgress) -> String {
+    /// "还差 55 页", "做到了", "还差 4 项 · 清单", or the finish date of a completed goal.
+    private func remainingText(_ progress: GoalProgress, _ status: GoalTileStatus?) -> String {
         if finished, let completedAt = goal.completedAt {
             return "\(CalendarFormat.shortDate(completedAt))完成"
         }
         if isChecklist { return "\(progress.statusText) · 清单" }
-        if goal.isFocusGoal, let left = FocusRules.remainingText(minutesLeft: progress.total - progress.done, focusMinutes: focus.config.focusMinutes) {
+        if goal.isFocusGoal, progress.done < progress.total,
+           let left = FocusRules.remainingText(minutesLeft: progress.total - progress.done, focusMinutes: focus.config.focusMinutes) {
             return left
         }
-        if progress.done < progress.total {
-            return "\(CheckInRules.quantity(progress.total - progress.done, unit: progress.unit))就到了"
-        }
-        return progress.statusText
+        return status?.remaining ?? progress.statusText
     }
 
-    private func ring(_ progress: GoalProgress) -> some View {
-        ZStack {
-            Circle().stroke(Color.goalInk.opacity(0.15), lineWidth: 5)
-            Circle()
-                .trim(from: 0, to: progress.fraction)
-                .stroke(Color.goalInk, style: StrokeStyle(lineWidth: 5, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-        }
-        .frame(width: 30, height: 30)
-        .accessibilityHidden(true)
-    }
-
-    @ViewBuilder private var quickButton: some View {
+    @ViewBuilder private func quickButton(_ status: GoalTileStatus?) -> some View {
         if goal.isFocusGoal {
             GoalFocusButton(goal: goal)
         } else {
-            counterButton
+            counterButton(checkedToday: status?.isCheckedToday ?? false)
         }
     }
 
-    private var counterButton: some View {
+    private func counterButton(checkedToday: Bool) -> some View {
         QuickCheckInButton(
             amount: CheckInRules.defaultAmount(goal.checkIns ?? []),
             unit: goal.goalUnit,
+            checkedToday: checkedToday,
             onCheckIn: {
                 bumps += 1
                 onQuickCheckIn($0)
@@ -540,10 +554,11 @@ struct GoalFocusButton: View {
                     Image(systemName: "play.fill").font(.subheadline.weight(.heavy))
                 }
             }
-            .foregroundStyle(Color.onGoalAction)
-            .padding(.horizontal, 12)
-            .frame(minWidth: 46, minHeight: 34)
-            .background(Color.goalAction, in: Capsule())
+            .foregroundStyle(Color.accentText)
+            .padding(.horizontal, 10)
+            .frame(minWidth: 40, minHeight: 30)
+            .background(Color.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.goalAction, lineWidth: 1.5) }
             .opacity(focus.isBusy && !running ? 0.5 : 1)
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
@@ -560,18 +575,25 @@ struct QuickCheckInButton: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let amount: Int
     var unit: String?
+    /// Shows a gray check after today's check-in; a tap still checks in again.
+    var checkedToday = false
     let onCheckIn: (Int) -> Void
     let onLongPress: () -> Void
 
     @State private var taps = 0
 
     var body: some View {
-        Text("+\(amount)")
+        Text(checkedToday ? "✓" : "+\(amount)")
             .font(.subheadline.weight(.heavy).monospacedDigit())
-            .foregroundStyle(Color.onGoalAction)
+            .foregroundStyle(checkedToday ? Color.goalInkSecondary : Color.accentText)
             .padding(.horizontal, 10)
-            .frame(minWidth: 46, minHeight: 34)
-            .background(Color.goalAction, in: Capsule())
+            .frame(minWidth: 40, minHeight: 30)
+            .background(checkedToday ? Color.surfaceChip : Color.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay {
+                if !checkedToday {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.goalAction, lineWidth: 1.5)
+                }
+            }
             .phaseAnimator([false, true], trigger: taps) { content, pressed in
                 content.scaleEffect(pressed && !reduceMotion ? 0.88 : 1)
             } animation: { _ in .spring(response: 0.18, dampingFraction: 0.6) }
@@ -592,7 +614,7 @@ struct QuickCheckInButton: View {
             )
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isButton)
-            .accessibilityLabel("打卡 \(CheckInRules.quantity(amount, unit: unit))")
+            .accessibilityLabel(checkedToday ? "今天已打卡，再打卡 \(CheckInRules.quantity(amount, unit: unit))" : "打卡 \(CheckInRules.quantity(amount, unit: unit))")
             .accessibilityAction { onCheckIn(amount) }
             .accessibilityAction(named: "输入数量", onLongPress)
             .accessibilityIdentifier("quickCheckIn")
@@ -690,34 +712,6 @@ struct GoalDraft: Identifiable {
     var icon: String?
 }
 
-/// Six color swatches in a row; the selected one has a ring. Labels are the color names.
-struct GoalColorPicker: View {
-    @Binding var selection: GoalColor
-
-    var body: some View {
-        HStack(spacing: 10) {
-            ForEach(GoalColor.allCases, id: \.self) { color in
-                Button { selection = color } label: {
-                    Circle()
-                        .fill(Color.goal(color))
-                        .overlay { Circle().strokeBorder(Color.goalInk.opacity(0.08), lineWidth: 1) }
-                        .frame(width: 34, height: 34)
-                        .padding(3)
-                        .overlay {
-                            if selection == color { Circle().strokeBorder(Color.goalInk, lineWidth: 2) }
-                        }
-                        .frame(width: 44, height: 44)
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(color.name)
-                .accessibilityAddTraits(selection == color ? .isSelected : [])
-                .accessibilityIdentifier("goalColor.\(color.rawValue)")
-            }
-        }
-    }
-}
-
 /// 6 × 3 emoji grid; tapping the selected one clears it (no icon).
 struct GoalIconPicker: View {
     @Binding var selection: String?
@@ -731,7 +725,7 @@ struct GoalIconPicker: View {
                     Text(icon)
                         .font(.title3)
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(selected ? Color.goal(color) : Color.surfaceChip, in: RoundedRectangle(cornerRadius: 14))
+                        .background(selected ? Color.accentSoft : Color.surfaceChip, in: RoundedRectangle(cornerRadius: 14))
                         .overlay {
                             if selected { RoundedRectangle(cornerRadius: 14).strokeBorder(Color.goalInk, lineWidth: 2) }
                         }
@@ -834,10 +828,7 @@ struct NewGoalSheet: View {
                         }
                     }
                 }
-                // Color and icon have defaults, so they come after the fields Create needs.
-                Section("颜色") {
-                    GoalColorPicker(selection: $draft.color)
-                }
+                // The icon has a default (none), so it comes after the fields Create needs.
                 Section {
                     GoalIconPicker(selection: $draft.icon, color: draft.color)
                 } header: {

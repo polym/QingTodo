@@ -101,7 +101,7 @@ struct IdeaActionSheet: View {
         }
         .padding(13)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.goal(color), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(Color.surfaceChip, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
     private var buttons: some View {

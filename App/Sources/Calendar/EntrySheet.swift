@@ -122,7 +122,7 @@ struct EntrySheet: View {
             .font(.subheadline.weight(.heavy))
             .foregroundStyle(Color.onGoalAction)
             .frame(maxWidth: .infinity, minHeight: 48)
-            .background(Color.goalAction, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(.actionFill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

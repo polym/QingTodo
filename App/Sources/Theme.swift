@@ -28,9 +28,99 @@ extension UIColor {
 }
 
 extension View {
-    /// Flat `goal-page` background shared by every tab (unify DESIGN.md).
+    /// Warm paper page with a faint grain, shared by every tab (palette DESIGN.md `page`).
     func pageBackground() -> some View {
-        background(Color.goalPage.ignoresSafeArea())
+        background(PaperBackground().ignoresSafeArea())
+    }
+
+    /// A sheet of warm paper: card fill, a tight and a soft shadow, a 1pt top highlight
+    /// (palette DESIGN.md `paper-card`). Increased contrast swaps the depth for a border.
+    func paperCard(cornerRadius: CGFloat) -> some View {
+        modifier(PaperCard(shape: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)))
+    }
+}
+
+struct PaperCard<S: InsettableShape>: ViewModifier {
+    let shape: S
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func body(content: Content) -> some View {
+        let dark = colorScheme == .dark
+        let tint = dark ? Color.black : Color(red: 80 / 255, green: 50 / 255, blue: 20 / 255)
+        content
+            .background(Color.card, in: shape)
+            .overlay {
+                if contrast == .increased {
+                    shape.strokeBorder(Color.goalInkSecondary, lineWidth: 1)
+                } else {
+                    // Top highlight: a thin light edge, like the cut side of thick paper.
+                    shape.inset(by: 0.5).stroke(
+                        LinearGradient(colors: [.white.opacity(dark ? 0.06 : 0.9), .clear], startPoint: .top, endPoint: .center),
+                        lineWidth: 1
+                    )
+                }
+            }
+            .shadow(color: tint.opacity(dark ? 0.4 : 0.08), radius: 1, y: 1)
+            .shadow(color: tint.opacity(dark ? 0.5 : 0.14), radius: 10, y: 8)
+    }
+}
+
+/// Page color with a tiled noise texture; plain color under increased contrast or
+/// reduce transparency.
+struct PaperBackground: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        Color.goalPage.overlay {
+            if contrast != .increased && !reduceTransparency {
+                Image(uiImage: PaperGrain.image)
+                    .resizable(resizingMode: .tile)
+                    .opacity(colorScheme == .dark ? 0.04 : 0.06)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+}
+
+enum PaperGrain {
+    /// 128pt of random gray dots, made once. ponytail: fixed seed so the grain does not shift between launches.
+    static let image: UIImage = {
+        let size = 128
+        var rng = SplitMix(seed: 7)
+        var pixels = [UInt8](repeating: 0, count: size * size * 4)
+        for i in 0..<(size * size) {
+            let v = UInt8(rng.next() % 256)
+            pixels[i * 4] = v; pixels[i * 4 + 1] = v; pixels[i * 4 + 2] = v; pixels[i * 4 + 3] = 255
+        }
+        let provider = CGDataProvider(data: Data(pixels) as CFData)!
+        let cg = CGImage(width: size, height: size, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: size * 4,
+                         space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+                         provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)!
+        return UIImage(cgImage: cg)
+    }()
+
+    private struct SplitMix {
+        var state: UInt64
+        init(seed: UInt64) { state = seed }
+        mutating func next() -> UInt64 {
+            state &+= 0x9E3779B97F4A7C15
+            var z = state
+            z = (z ^ (z >> 30)) &* 0xBF58476D1CE4E5B9
+            z = (z ^ (z >> 27)) &* 0x94D049BB133111EB
+            return z ^ (z >> 31)
+        }
+    }
+}
+
+extension ShapeStyle where Self == LinearGradient {
+    /// Primary button fill: a light top fading into the accent (palette DESIGN.md `button`).
+    static var actionFill: LinearGradient {
+        LinearGradient(colors: [.accentTop, .goalAction], startPoint: .top, endPoint: .bottom)
     }
 }
 
@@ -88,26 +178,24 @@ extension Color {
     static let goalInkSecondary = Color(light: LT.goalInkSecondary, dark: DK.goalInkSecondary)
     static let goalLime = Color(light: LT.goalLime, dark: DK.goalLime)
     static let goalPage = Color(light: LT.goalPage, dark: DK.goalPage)
-    /// Fill of the +N button and the new goal capsule: ink in light mode, lime in dark.
-    static let goalAction = Color(light: LT.goalInk, dark: DK.goalLime)
-    /// Text on `goalAction`.
-    static let onGoalAction = Color(light: 0xFFFFFF, dark: LT.goalInk)
+    /// The one accent (palette DESIGN.md): buttons, checks, progress, high priority, heat.
+    static let goalAction = Color(light: LT.accent, dark: DK.accent)
+    static let accentTop = Color(light: LT.accentTop, dark: DK.accentTop)
+    /// Text on the accent: ink in both modes (white is only 2.85).
+    static let onGoalAction = Color(light: LT.onAccent, dark: DK.onAccent)
+    /// Orange as text: big numbers, selected tab, status tags.
+    static let accentText = Color(light: LT.accentText, dark: DK.accentText)
+    static let accentSoft = Color(light: LT.accentSoft, dark: DK.accentSoft)
+    static let barTrack = Color(light: LT.barTrack, dark: DK.barTrack)
 
     /// Caption under "转入收集箱" on `goalAction` (ideas DESIGN.md, action-caption).
     static let actionCaption = Color(light: LT.actionCaption, dark: DK.actionCaption)
     /// Delete button text on the Ideas action sheet.
     static let destructiveText = Color(light: LT.destructiveText, dark: DK.destructiveText)
 
-    static func goal(_ color: GoalColor) -> Color {
-        Color(light: LT.goalColors[color.index], dark: DK.goalColors[color.index])
-    }
+    /// Goal tiles are paper now; the stored color is no longer drawn (palette DESIGN.md).
+    static func goal(_ color: GoalColor) -> Color { .card }
 
-    /// Ink that stays ink in dark mode, for text on lime.
-    static let inkFixed = Color(light: LT.goalInk, dark: LT.goalInk)
-    /// Button on the overview block: lime in light; in dark the block turns light and the
-    /// button flips to dark with lime text (ideas DESIGN.md overview-block).
-    static let overviewButton = Color(light: LT.goalLime, dark: DK.goalPage)
-    static let onOverviewButton = Color(light: LT.goalInk, dark: DK.goalLime)
-    /// Progress ring on the overview block: lime on ink, ink on the light dark-mode block.
-    static let ringFill = Color(light: LT.goalLime, dark: LT.goalInk)
+    /// Ink on the accent, in both modes.
+    static let inkFixed = Color(light: LT.onAccent, dark: DK.onAccent)
 }

@@ -9,9 +9,12 @@ struct TaskPageColorTests {
     func text(_ fg: UInt32, _ bg: UInt32) -> Bool { ColorContrast.ratio(fg, bg) >= ColorContrast.textAA }
     func graphic(_ fg: UInt32, _ bg: UInt32) -> Bool { ColorContrast.ratio(fg, bg) >= ColorContrast.graphicAA }
 
+    /// Only the high tag is filled; medium and low are gray outline and text.
     @Test func priorityTagTextMeetsAA() {
-        for p in L.priorityTags { #expect(text(L.onPriority, p)) }
-        for p in D.priorityTags { #expect(text(D.onPriority, p)) }
+        #expect(text(L.onPriority, L.priorityHigh))
+        #expect(text(D.onPriority, D.priorityHigh))
+        #expect(text(L.priorityMedium, L.card))
+        #expect(text(D.priorityMedium, D.card))
     }
 
     @Test func priorityStrokesMeetGraphicAAOnCards() {

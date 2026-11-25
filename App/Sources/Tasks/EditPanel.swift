@@ -248,7 +248,7 @@ private struct EditPanel: View {
                     .foregroundStyle(Color.onGoalAction)
                     .padding(.horizontal, 12)
                     .frame(minHeight: 32)
-                    .background(Color.goalAction, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(.actionFill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
@@ -388,7 +388,7 @@ private struct EditPanel: View {
                         .foregroundStyle(Color.onGoalAction)
                         .padding(.horizontal, 14)
                         .frame(minHeight: 40)
-                        .background(Color.goalAction, in: Capsule())
+                        .background(.actionFill, in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("panelFocus")

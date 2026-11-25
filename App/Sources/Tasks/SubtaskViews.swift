@@ -17,7 +17,7 @@ struct SubtaskCheckbox: View {
                 RoundedRectangle(cornerRadius: 5, style: .continuous)
                     .strokeBorder(subtask.isDone ? Color.goalAction : Color.textSecondary, lineWidth: 1.5)
                 if subtask.isDone {
-                    RoundedRectangle(cornerRadius: 5, style: .continuous).fill(Color.goalAction)
+                    RoundedRectangle(cornerRadius: 5, style: .continuous).fill(.actionFill)
                     Image(systemName: "checkmark")
                         .font(.system(size: 10, weight: .bold))
                         .foregroundStyle(Color.onGoalAction)

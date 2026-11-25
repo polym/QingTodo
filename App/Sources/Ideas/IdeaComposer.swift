@@ -43,7 +43,7 @@ struct IdeaComposer: View {
                     .font(.body.weight(.bold))
                     .foregroundStyle(Color.onGoalAction)
                     .frame(width: 36, height: 36)
-                    .background(Circle().fill(Color.goalAction))
+                    .background(Circle().fill(.actionFill))
                     .opacity(canSubmit ? 1 : 0.25)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
@@ -58,14 +58,8 @@ struct IdeaComposer: View {
         .padding(.trailing, 4)
         .padding(.vertical, 2)
         .frame(minHeight: 50)
-        .background(Color.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay {
-            if contrast == .increased {
-                RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.goalInkSecondary, lineWidth: 1)
-            }
-        }
+        .paperCard(cornerRadius: 18)
         .dragDownDismisses { focused.wrappedValue = false }
-        .shadow(color: Color(red: 24 / 255, green: 32 / 255, blue: 26 / 255).opacity(0.14), radius: 12, y: 8)
         .padding(.horizontal, 12)
         .padding(.bottom, 8)
     }

@@ -11,29 +11,9 @@ struct ColorContrastTests {
         #expect(ColorContrast.ratio(D.textDone, D.brandTint) >= ColorContrast.graphicAA)
     }
 
-    /// Goals tab (bento): text on every goal color, the +N button and the lime label.
-    @Test func goalTileTextMeetsAAOnEveryGoalColor() {
-        #expect(L.goalColors.count == GoalColor.allCases.count)
-        #expect(D.goalColors.count == GoalColor.allCases.count)
-        for bg in L.goalColors {
-            #expect(ColorContrast.ratio(L.goalInk, bg) >= ColorContrast.textAA)
-            #expect(ColorContrast.ratio(L.goalInkSecondary, bg) >= ColorContrast.textAA)
-        }
-        for bg in D.goalColors {
-            #expect(ColorContrast.ratio(D.goalInk, bg) >= ColorContrast.textAA)
-            #expect(ColorContrast.ratio(D.goalInkSecondary, bg) >= ColorContrast.textAA)
-        }
-        #expect(ColorContrast.ratio(0xFFFFFF, L.goalInk) >= ColorContrast.textAA)
-        #expect(ColorContrast.ratio(L.goalInk, L.goalLime) >= ColorContrast.textAA)
-        #expect(ColorContrast.ratio(L.goalInk, D.goalLime) >= ColorContrast.textAA)
-        // The week block: page-colored text on ink.
-        #expect(ColorContrast.ratio(L.goalPage, L.goalInk) >= ColorContrast.textAA)
-        #expect(ColorContrast.ratio(D.goalPage, D.goalInk) >= ColorContrast.textAA)
-    }
-
     @Test func convertButtonCaptionMeetsAAOnTheActionFill() {
-        #expect(ColorContrast.ratio(L.actionCaption, L.goalInk) >= ColorContrast.textAA)
-        #expect(ColorContrast.ratio(D.actionCaption, D.goalLime) >= ColorContrast.textAA)
+        #expect(ColorContrast.ratio(L.actionCaption, L.accent) >= ColorContrast.textAA)
+        #expect(ColorContrast.ratio(D.actionCaption, D.accent) >= ColorContrast.textAA)
     }
 
     @Test func ideaDeleteTextMeetsAAOnChipAndCard() {
@@ -78,40 +58,10 @@ struct ColorContrastTests {
         #expect(ColorContrast.ratio(D.page, D.brand) >= ColorContrast.graphicAA)
     }
 
-    /// Calendar heat (unify DESIGN.md): day numbers meet AA on every level, light and dark.
-    @Test func heatNumbersMeetAA() {
-        #expect(L.heat == [0xE0F2A6, 0xB2DC4E, 0x80A532, 0x18201A])
-        #expect(D.heat == [0x262B1E, 0x3A4A22, 0x56702A, 0xC8F169])
-        for (index, fill) in L.heat.enumerated() {
-            #expect(ColorContrast.ratio(L.heatInk(level: index), fill) >= ColorContrast.textAA)
-        }
-        for (index, fill) in D.heat.enumerated() {
-            #expect(ColorContrast.ratio(D.heatInk(level: index), fill) >= ColorContrast.textAA)
-        }
-        // The top level is reversed: lime digits on ink in light, ink digits on lime in dark.
-        #expect(L.heatInk(level: 3) == L.goalLime)
-        #expect(D.heatInk(level: 3) == L.goalInk)
-        #expect(L.heatInk(level: 0) == L.goalInk)
-        #expect(D.heatInk(level: 0) == D.goalInk)
-    }
-
-    /// Light levels are told apart by lightness: card, then each level, at least 1.2 apart.
-    @Test func lightHeatLevelsAreDistinct() {
-        let steps = [L.card] + L.heat
-        for (a, b) in zip(steps, steps.dropFirst()) {
-            #expect(ColorContrast.ratio(a, b) >= 1.2)
-        }
-    }
-
     /// The selection ring is ink on the calendar card.
     @Test func selectionRingMeetsGraphicAA() {
         #expect(ColorContrast.ratio(L.goalInk, L.card) >= ColorContrast.graphicAA)
         #expect(ColorContrast.ratio(D.goalInk, D.card) >= ColorContrast.graphicAA)
     }
 
-    /// Progress ring fill on the overview block: lime on ink in light, ink on the light block in dark.
-    @Test func progressRingMeetsGraphicAA() {
-        #expect(ColorContrast.ratio(L.goalLime, L.goalInk) >= ColorContrast.graphicAA)
-        #expect(ColorContrast.ratio(L.goalInk, D.goalInk) >= ColorContrast.graphicAA)
-    }
 }

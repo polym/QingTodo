@@ -405,7 +405,7 @@ struct TaskRow: View {
                 if hasNote { Badge(systemImage: "note.text") }
                 if focusCount > 0 { Badge(text: "\(focusCount)", systemImage: "timer") }
                 if task.isGenerated {
-                    Badge(text: "目标", systemImage: "scope", fill: .goalLime, tint: .inkFixed)
+                    Badge(text: "目标", systemImage: "scope")
                 }
             }
             .accessibilityHidden(true)
@@ -446,7 +446,7 @@ struct FocusPlayButton: View {
                         .foregroundStyle(Color.onGoalAction)
                         .padding(.horizontal, 9)
                         .frame(height: 30)
-                        .background(Color.goalAction, in: Capsule())
+                        .background(.actionFill, in: Capsule())
                 } else {
                     Image(systemName: "play.fill")
                         .font(.caption)
@@ -477,7 +477,7 @@ struct TaskCheckbox: View {
                 Circle()
                     .strokeBorder(done ? Color.goalAction : Color.priority(task.priority), lineWidth: 2.5)
                 if done {
-                    Circle().fill(Color.goalAction)
+                    Circle().fill(.actionFill)
                     Image(systemName: "checkmark")
                         .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(Color.onGoalAction)
@@ -498,17 +498,22 @@ struct TaskCheckbox: View {
     }
 }
 
-/// "高 / 中 / 低" on the priority color.
+/// "高 / 中 / 低": high is filled orange, medium a gray outline, low gray text only.
 struct PriorityTag: View {
     let priority: TaskPriority
 
     var body: some View {
         Text(priority.title)
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(Color.onPriority)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 2)
-            .background(Color.priority(priority), in: RoundedRectangle(cornerRadius: 7))
+            .font(.caption.weight(priority == .high ? .heavy : .semibold))
+            .foregroundStyle(priority == .high ? Color.onPriority : Color.goalInkSecondary)
+            .padding(.horizontal, priority == .low ? 2 : 6)
+            .padding(.vertical, 1)
+            .background(priority == .high ? Color.priority(.high) : .clear, in: RoundedRectangle(cornerRadius: 7))
+            .overlay {
+                if priority == .medium {
+                    RoundedRectangle(cornerRadius: 7).strokeBorder(Color.goalInkSecondary, lineWidth: 1.5)
+                }
+            }
             .accessibilityHidden(true)
     }
 }
@@ -600,7 +605,7 @@ struct TaskCardBackground: View {
     @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
-        let radius: CGFloat = 22
+        let radius: CGFloat = 16
         let shape = UnevenRoundedRectangle(
             topLeadingRadius: segment.roundsTop ? radius : 0,
             bottomLeadingRadius: segment.roundsBottom ? radius : 0,
@@ -608,13 +613,19 @@ struct TaskCardBackground: View {
             topTrailingRadius: segment.roundsTop ? radius : 0,
             style: .continuous
         )
-        shape
-            .fill(Color.card)
-            .overlay {
-                if contrast == .increased {
-                    shape.strokeBorder(Color.goalInkSecondary, lineWidth: 1)
-                }
+        Group {
+            if segment == .whole {
+                Color.clear.paperCard(cornerRadius: radius)
+            } else {
+                shape
+                    .fill(Color.card)
+                    .overlay {
+                        if contrast == .increased {
+                            shape.strokeBorder(Color.goalInkSecondary, lineWidth: 1)
+                        }
+                    }
             }
+        }
             .opacity(taskID != nil && editPanel.task?.id == taskID ? 0.15 : 1)
             .padding(.horizontal, 13)
             .padding(.top, segment.roundsTop ? 4 : 0)
@@ -636,7 +647,7 @@ extension View {
     }
 }
 
-/// Ink badge for overdue tasks in the task center, no day count.
+/// "逾期" badge, same as the other badges (palette DESIGN.md), no day count.
 struct OverdueBadge: View {
     var text = "逾期"
     /// Task cards say "逾期" in their own label; the edit panel's badge is read on its own.
@@ -644,11 +655,11 @@ struct OverdueBadge: View {
 
     var body: some View {
         Text(text)
-            .font(.caption.weight(.bold))
-            .foregroundStyle(Color.goalPage)
+            .font(.caption.weight(.medium))
+            .foregroundStyle(Color.goalInkSecondary)
             .padding(.horizontal, 7)
             .padding(.vertical, 2)
-            .background(Color.goalInk, in: RoundedRectangle(cornerRadius: 8))
+            .background(Color.surfaceChip, in: RoundedRectangle(cornerRadius: 8))
             .accessibilityHidden(hidden)
     }
 }
@@ -780,15 +791,10 @@ struct OverviewCardRow: View {
                 }
             }
         }
-        .foregroundStyle(Color.goalPage)
+        .foregroundStyle(Color.goalInk)
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
-        .background(Color.goalInk, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay {
-            if contrast == .increased {
-                RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.goalInkSecondary, lineWidth: 1)
-            }
-        }
+        .paperCard(cornerRadius: 20)
         .accessibilityElement(children: .contain)
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
@@ -797,10 +803,10 @@ struct OverviewCardRow: View {
 
     private var text: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(card.title).font(.caption).opacity(contrast == .increased ? 1 : 0.75)
-            Text(card.headline).font(.title2.weight(.black))
+            Text(card.title).font(.caption).foregroundStyle(Color.goalInkSecondary)
+            OverviewHeadline(number: card.number, unit: card.unit, headline: card.headline)
             if let detail = card.detail {
-                Text(detail).font(.caption).opacity(contrast == .increased ? 1 : 0.75)
+                Text(detail).font(.caption).foregroundStyle(Color.goalInkSecondary)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -818,15 +824,9 @@ struct OverviewCardRow: View {
                     Text(action.title)
                     Image(systemName: "arrow.right")
                 }
-                .font(.subheadline.weight(.heavy))
-                .foregroundStyle(Color.onOverviewButton)
-                .padding(.horizontal, 12)
-                .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : nil, minHeight: 36)
-                .background(Color.overviewButton, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
+                .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : nil)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.paperAction)
             .accessibilityLabel(action.label)
             .accessibilityInputLabels(action.inputLabels)
             .accessibilityIdentifier(action.identifier)
@@ -834,7 +834,91 @@ struct OverviewCardRow: View {
     }
 }
 
-/// 56pt completion ring: a lime arc (ink on the light dark-mode block), the count in its center.
+/// The block's big line: an orange number with its unit after it, or the plain sentence.
+struct OverviewHeadline: View {
+    let number: Int?
+    let unit: String
+    let headline: String
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        if let number {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text("\(number)")
+                    .font(.system(size: 30, weight: .black, design: .rounded))
+                    .foregroundStyle(Color.accentText)
+                    .contentTransition(.numericText(value: Double(number)))
+                    .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: number)
+                Text(unit).font(.subheadline.weight(.bold))
+            }
+        } else {
+            Text(headline).font(.title3.weight(.black))
+        }
+    }
+}
+
+/// Primary button: orange gradient, ink label, sinks 1pt with a light tap when pressed
+/// (palette DESIGN.md `button`).
+struct PaperActionStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.subheadline.weight(.heavy))
+            .foregroundStyle(Color.onGoalAction)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 36)
+            .background(.actionFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 12, style: .continuous).inset(by: 0.5)
+                    .stroke(LinearGradient(colors: [.white.opacity(0.4), .clear], startPoint: .top, endPoint: .center), lineWidth: 1)
+            }
+            .shadow(color: Color.goalAction.opacity(configuration.isPressed ? 0 : 0.25), radius: 2, y: 2)
+            .offset(y: configuration.isPressed && !reduceMotion ? 1 : 0)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+            .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, pressed in pressed }
+    }
+}
+
+extension ButtonStyle where Self == PaperActionStyle {
+    static var paperAction: PaperActionStyle { PaperActionStyle() }
+}
+
+/// Orange-outlined secondary button, e.g. a goal tile's +N (palette DESIGN.md `secondary-button`).
+struct PaperSecondaryStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.subheadline.weight(.heavy))
+            .foregroundStyle(Color.accentText)
+            .padding(.horizontal, 10)
+            .frame(minHeight: 30)
+            .background(Color.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.goalAction, lineWidth: 1.5)
+            }
+            .opacity(configuration.isPressed ? 0.7 : 1)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+    }
+}
+
+/// Light orange label that only shows state, such as "🏅 1 个已达成" (palette DESIGN.md `status-tag`).
+struct StatusTag: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.caption.weight(.heavy))
+            .foregroundStyle(Color.accentText)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(Color.accentSoft, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+}
+
+/// 56pt completion ring: an orange arc on a light orange track, the count in its center.
 private struct ProgressRing: View {
     let ring: OverviewCard.Ring
     let showsText: Bool
@@ -843,10 +927,10 @@ private struct ProgressRing: View {
 
     var body: some View {
         ZStack {
-            Circle().stroke(Color.ringFill.opacity(0.18), lineWidth: 6)
+            Circle().stroke(Color.accentSoft, lineWidth: 6)
             Circle()
                 .trim(from: 0, to: ring.fraction)
-                .stroke(Color.ringFill, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                .stroke(Color.goalAction, style: StrokeStyle(lineWidth: 6, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .animation(reduceMotion ? nil : .easeOut(duration: 0.4), value: ring.fraction)
             if showsText {

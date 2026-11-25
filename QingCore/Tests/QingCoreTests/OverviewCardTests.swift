@@ -91,30 +91,31 @@ struct OverviewCardTests {
     @Test func goalsCardCountsThisWeeksCheckInsFromTheConfiguredWeekStart() {
         // Week starts Monday: Mon 11-09 ... Sun 11-15. 11-08 (Sun) is last week.
         let dates = [at(8, 20), at(9, 8), at(12, 9), at(15, 7)]
-        let card = OverviewCard.goals(openCount: 4, reachedCount: 1, hasGoals: true, checkInDates: dates, now: now, firstWeekday: 2, calendar: calendar)
+        let card = OverviewCard.goals(openCount: 4, hasGoals: true, checkInDates: dates, now: now, firstWeekday: 2, calendar: calendar)
         #expect(card.title == "本周")
         #expect(card.headline == "打卡 3 次")
-        #expect(card.detail == "4 个目标进行中 · 1 个已达成")
+        // The reached count moved to the status tag (palette DESIGN.md); today's check-ins took its place.
+        #expect(card.detail == "4 个进行中 · 今天打卡 1 次")
         #expect(card.ring == nil)
-        #expect(card.spoken == "本周，打卡 3 次，4 个目标进行中，1 个已达成")
+        #expect(card.spoken == "本周，打卡 3 次，4 个进行中，今天打卡 1 次")
 
         // Week starts Sunday: Sun 11-15 only.
-        let sunday = OverviewCard.goals(openCount: 4, reachedCount: 0, hasGoals: true, checkInDates: dates, now: now, firstWeekday: 1, calendar: calendar)
+        let sunday = OverviewCard.goals(openCount: 4, hasGoals: true, checkInDates: dates, now: now, firstWeekday: 1, calendar: calendar)
         #expect(sunday.headline == "打卡 1 次")
-        #expect(sunday.detail == "4 个目标进行中")
+        #expect(sunday.detail == "4 个进行中 · 今天打卡 1 次")
     }
 
     @Test func goalsCardWithoutCheckInsOrGoals() {
-        let quiet = OverviewCard.goals(openCount: 2, reachedCount: 0, hasGoals: true, checkInDates: [], now: now, firstWeekday: 2, calendar: calendar)
+        let quiet = OverviewCard.goals(openCount: 2, hasGoals: true, checkInDates: [], now: now, firstWeekday: 2, calendar: calendar)
         #expect(quiet.headline == "本周还没打卡")
         #expect(quiet.ring == nil)
 
-        let empty = OverviewCard.goals(openCount: 0, reachedCount: 0, hasGoals: false, checkInDates: [], now: now, firstWeekday: 2, calendar: calendar)
+        let empty = OverviewCard.goals(openCount: 0, hasGoals: false, checkInDates: [], now: now, firstWeekday: 2, calendar: calendar)
         #expect(empty.headline == "还没有目标")
         #expect(empty.detail == "从右上角新建一个")
         #expect(empty.ring == nil)
 
-        let allDone = OverviewCard.goals(openCount: 0, reachedCount: 0, hasGoals: true, checkInDates: [], now: now, firstWeekday: 2, calendar: calendar)
+        let allDone = OverviewCard.goals(openCount: 0, hasGoals: true, checkInDates: [], now: now, firstWeekday: 2, calendar: calendar)
         #expect(allDone.headline == "没有进行中的目标")
         #expect(allDone.detail == "从右上角新建一个")
         #expect(allDone.ring == nil)
@@ -159,5 +160,29 @@ struct OverviewCardTests {
         let empty = day(.future)
         #expect(empty.headline == "这一天还没到")
         #expect(empty.detail == nil)
+    }
+
+    // Paper palette: the count is pulled out of the sentence as a big number.
+
+    @Test func bigNumberAndUnit() {
+        let center = center([open(due: at(15)), open(due: at(15)), doneToday()])
+        #expect(center.number == 2 && center.unit == "件事还没做")
+        #expect(center.headline == "还有 2 件事")
+        #expect(OverviewCard.inbox([open(due: nil)]).number == 1)
+        #expect(OverviewCard.inbox([open(due: nil)]).unit == "件待整理")
+        let day = OverviewCard.calendarDay(title: "11月24日 星期二", kind: .today, completed: 5, planned: 0, dueOpen: 0)
+        #expect(day.number == 5 && day.unit == "件事完成了")
+        let future = OverviewCard.calendarDay(title: "11月26日 星期四", kind: .future, completed: 0, planned: 2, dueOpen: 0)
+        #expect(future.number == 2 && future.unit == "项已安排")
+        let week = OverviewCard.goals(openCount: 2, hasGoals: true, checkInDates: [at(15, 9)], now: now, firstWeekday: 2, calendar: calendar)
+        #expect(week.number == 1 && week.unit == "次打卡")
+    }
+
+    @Test func sentencesWithoutACountKeepTheHeadline() {
+        let done = center([doneToday()])
+        #expect(done.number == nil)
+        #expect(done.headline == "今天的事都做完了")
+        #expect(OverviewCard.inbox([FakeTask]()).number == nil)
+        #expect(OverviewCard.calendarDay(title: "t", kind: .past, completed: 0, planned: 0, dueOpen: 0).number == nil)
     }
 }

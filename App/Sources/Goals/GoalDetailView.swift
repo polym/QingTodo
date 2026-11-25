@@ -26,7 +26,7 @@ struct GoalDetailView: View {
                     ChecklistStrip(progress: progress)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 12)
-                        .background(Color.goal(goal.goalColor), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .paperCard(cornerRadius: 20)
                         .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                         .listRowBackground(Color.clear)
                 } else {
@@ -37,7 +37,7 @@ struct GoalDetailView: View {
                         }
                     }
                     .padding(18)
-                    .background(Color.goal(goal.goalColor), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+                    .paperCard(cornerRadius: 24)
                     .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                     .listRowBackground(Color.clear)
                 }
@@ -88,7 +88,7 @@ struct GoalDetailView: View {
         }
         .scrollContentBackground(.hidden)
         .followsSubtaskAdds()
-        .background(Color.goalPage.ignoresSafeArea())
+        .pageBackground()
         .navigationTitle(goal.title)
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
@@ -207,15 +207,14 @@ private struct CelebrationCard: View {
                 .foregroundStyle(Color.goalInkSecondary)
                 .padding(.bottom, 10)
             HStack(spacing: 8) {
-                button("继续打卡", fill: Color.white.opacity(0.6), text: Color(light: ColorTokens.Light.goalInk, dark: ColorTokens.Light.goalInk), id: "celebrationContinue") { onClose(false) }
+                button("继续打卡", fill: Color.surfaceChip, text: Color.goalInk, id: "celebrationContinue") { onClose(false) }
                 button("完成目标", fill: Color.goalAction, text: Color.onGoalAction, id: "celebrationComplete") { onClose(true) }
             }
         }
         .foregroundStyle(Color.goalInk)
         .padding(24)
         .frame(maxWidth: 360)
-        .background(Color.goal(goal.goalColor), in: RoundedRectangle(cornerRadius: 30, style: .continuous))
-        .shadow(color: .black.opacity(0.25), radius: 30, y: 24)
+        .paperCard(cornerRadius: 30)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
         .accessibilityAction(.escape) { onClose(false) }
@@ -236,11 +235,12 @@ private struct CelebrationCard: View {
     }
 }
 
-/// Brand-colored pieces falling for two seconds, then removed so the app goes idle again.
-private struct Confetti: View {
+/// Orange pieces falling for two seconds, then removed so the app goes idle again.
+struct Confetti: View {
     @State private var start = Date.now
     @State private var isDone = false
-    private static let colors: [Color] = GoalColor.allCases.map { Color.goal($0) } + [.goalInk, .goalLime]
+    /// Two colors only: the accent and its light tint (palette DESIGN.md celebration).
+    private static let colors: [Color] = [.goalAction, .accentSoft, .goalAction]
 
     var body: some View {
         if !isDone { falling.task { try? await Task.sleep(for: .seconds(2.4)); isDone = true } }
@@ -292,7 +292,7 @@ struct GoalHero: View {
                 Text(progress.statusText)
                     .font(.subheadline.weight(.heavy))
             }
-            GoalProgressBar(fraction: progress.fraction, height: 12, fill: .goalInk, track: Color.goalInk.opacity(0.15))
+            GoalProgressBar(fraction: progress.fraction, height: 12, fill: .goalAction, track: .barTrack)
             HStack {
                 Text("\(Int((progress.fraction * 100).rounded()))%")
                 Spacer()
@@ -337,7 +337,7 @@ private struct ChecklistStrip: View {
                     .font(.subheadline.weight(.medium).monospacedDigit())
                     .foregroundStyle(Color.goalInkSecondary)
             }
-            GoalProgressBar(fraction: progress.fraction, height: 8, fill: .goalInk, track: Color.goalInk.opacity(0.12))
+            GoalProgressBar(fraction: progress.fraction, height: 8, fill: .goalAction, track: .barTrack)
         }
         .foregroundStyle(Color.goalInk)
         .accessibilityElement(children: .ignore)
@@ -363,7 +363,7 @@ private struct CheckInDock: View {
                     .foregroundStyle(Color.goalInk)
                     .frame(minWidth: 60, minHeight: 54)
                     .padding(.horizontal, 4)
-                    .background(Color.goal(color), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .background(Color.surfaceChip, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("打卡 \(CheckInRules.quantity(amount, unit: unit))")
@@ -373,7 +373,7 @@ private struct CheckInDock: View {
                     .font(.headline.weight(.black))
                     .foregroundStyle(Color.onGoalAction)
                     .frame(maxWidth: .infinity, minHeight: 54)
-                    .background(Color.goalAction, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .background(.actionFill, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                     .shadow(color: Color.black.opacity(0.25), radius: 10, y: 8)
             }
             .buttonStyle(.plain)
@@ -400,7 +400,7 @@ private struct FocusDock: View {
                     .font(.headline.weight(.black))
                     .foregroundStyle(Color.goalInk)
                     .frame(minWidth: 76, minHeight: 54)
-                    .background(Color.goal(goal.goalColor), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .background(Color.surfaceChip, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("补记分钟")
@@ -413,7 +413,7 @@ private struct FocusDock: View {
                 .font(.headline.weight(.black))
                 .foregroundStyle(Color.onGoalAction)
                 .frame(maxWidth: .infinity, minHeight: 54)
-                .background(Color.goalAction, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(.actionFill, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .shadow(color: Color.black.opacity(0.25), radius: 10, y: 8)
             }
             .buttonStyle(.plain)
@@ -476,8 +476,6 @@ private struct GoalEditPanel: View {
                         }
                     }
                 }
-                Text("颜色").font(.caption).foregroundStyle(Color.textSecondary)
-                GoalColorPicker(selection: $color)
                 Text("图标").font(.caption).foregroundStyle(Color.textSecondary)
                 GoalIconPicker(selection: $icon, color: color)
                 Text("类型：\(goal.goalType == .checklist ? "完成检查项" : goal.isFocusGoal ? "专注时长" : "累计数量")（创建后不能修改）")
@@ -497,7 +495,6 @@ private struct GoalEditPanel: View {
             .padding(18)
             .padding(.top, 6)
             .background(Color.card, in: shape)
-            .overlay(alignment: .top) { Color.goal(color).frame(height: 8) }
             .clipShape(shape)
             .overlay {
                 if contrast == .increased { shape.strokeBorder(Color.textSecondary, lineWidth: 1) }
@@ -671,9 +668,9 @@ private struct WeekChart: View {
                     VStack(spacing: 4) {
                         let bar = RoundedRectangle(cornerRadius: day.total > 0 ? 8 : 2)
                         bar
-                            .fill(day.total == 0 ? Color.surfaceChip : (isToday ? Color.goalInk : Color.goal(color)))
+                            .fill(day.total == 0 ? Color.surfaceChip : (isToday ? Color.goalAction : Color.accentSoft))
                             .overlay {
-                                if day.total > 0 && !isToday { bar.strokeBorder(Color.goalInk.opacity(0.35), lineWidth: 1.5) }
+                                if day.total > 0 && !isToday { bar.strokeBorder(Color.goalAction, lineWidth: 1.5) }
                             }
                             .frame(height: day.total > 0 ? max(64 * CGFloat(day.total) / CGFloat(peak), 4) : 4)
                         Text(label(day.day, isToday: isToday))
@@ -831,7 +828,7 @@ struct CheckInSheet: View {
                 .font(.title2.weight(.semibold))
                 .foregroundStyle(Color.goalInk)
                 .frame(width: 46, height: 46)
-                .background(Circle().fill(Color.goal(goal.goalColor)))
+                .background(Circle().fill(Color.accentSoft))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)

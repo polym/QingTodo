@@ -20,9 +20,6 @@ struct FoldingCalendar: View {
     let onSelect: (Date) -> Void
     let onSetOpen: (Bool) -> Void
 
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.colorSchemeContrast) private var contrast
-
     private var calendar: Calendar { .current }
 
     var body: some View {
@@ -61,13 +58,7 @@ struct FoldingCalendar: View {
         }
         .padding(.horizontal, 8)
         .padding(.top, 8)
-        .background(Color.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay {
-            if contrast == .increased {
-                RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.goalInkSecondary, lineWidth: 1)
-            }
-        }
-        .shadow(color: colorScheme == .light ? .black.opacity(0.04) : .clear, radius: 12, y: 3)
+        .paperCard(cornerRadius: 20)
         .padding(.horizontal, 13)
         .padding(.top, 4)
         .padding(.bottom, 8)

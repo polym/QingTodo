@@ -76,8 +76,7 @@ struct FocusScreen: View {
     }
 
     private var background: Color {
-        guard focus.target?.kind == .goal, let goal = focus.targetItem else { return Color.brandTint }
-        return Color.goal(goal.goalColor)
+        Color.accentSoft
     }
 
     @ViewBuilder
@@ -111,7 +110,7 @@ struct FocusScreen: View {
                 .font(.headline.weight(.heavy))
                 .padding(.horizontal, 28)
                 .padding(.vertical, 15)
-                .background(Color.goalAction, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(.actionFill, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .foregroundStyle(Color.onGoalAction)
         }
         .accessibilityIdentifier("focusPrimary")
@@ -166,7 +165,7 @@ struct FocusMiniBar: View {
         let item = focus.targetItem
         Button { focus.isPresented = true } label: {
             HStack(spacing: 8) {
-                Circle().fill(Color.goalLime).frame(width: 8, height: 8)
+                Circle().fill(Color.goalAction).frame(width: 8, height: 8)
                 Text(item.map { [focus.target?.kind == .goal ? $0.goalIcon : nil, $0.title].compactMap { $0 }.joined(separator: " ") } ?? "专注")
                     .lineLimit(1)
                 Spacer(minLength: 4)

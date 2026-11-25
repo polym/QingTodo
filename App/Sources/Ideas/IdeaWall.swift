@@ -59,12 +59,7 @@ struct IdeaNote: View {
             }
         }
         .padding(13)
-        .background(Color.goal(color), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay {
-            if contrast == .increased {
-                RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.goalInkSecondary, lineWidth: 1)
-            }
-        }
+        .paperCard(cornerRadius: 16)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(idea.text)
         .accessibilityValue(IdeaRules.accessibilityValue(idea, now: now))
@@ -82,12 +77,7 @@ struct IdeaNote: View {
     @ViewBuilder
     private var tag: some View {
         if idea.status == .converted {
-            Text("✓ 已转任务")
-                .font(.caption2.weight(.heavy))
-                .foregroundStyle(Color.goalPage)
-                .padding(.horizontal, 7)
-                .padding(.vertical, 2)
-                .background(Color.goalInk, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            StatusTag(text: "✓ 已转任务")
                 .fixedSize()
         }
     }
@@ -112,9 +102,9 @@ struct IdeasOverview: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(IdeaRules.overviewCaption(todayCount: todayCount))
                     .font(.caption)
-                    .opacity(0.75)
-                Text(IdeaRules.overviewHeadline(pendingCount: pendingCount))
-                    .font(.title2.weight(.black))
+                    .foregroundStyle(Color.goalInkSecondary)
+                OverviewHeadline(number: pendingCount > 0 ? pendingCount : nil, unit: "条待整理",
+                                 headline: IdeaRules.overviewHeadline(pendingCount: pendingCount))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .ignore)
@@ -124,27 +114,16 @@ struct IdeasOverview: View {
             if pendingCount > 0 {
                 Button(action: onStartTriage) {
                     Text("开始整理 →")
-                        .font(.subheadline.weight(.heavy))
-                        // Fixed ink, not the adaptive goal-ink: in dark mode the block turns
-                        // light and the button flips to dark with lime text.
-                        .foregroundStyle(Color(light: ColorTokens.Light.goalInk, dark: ColorTokens.Dark.goalLime))
-                        .padding(.horizontal, 12)
-                        .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : nil, minHeight: 36)
-                        .background(
-                            Color(light: ColorTokens.Light.goalLime, dark: ColorTokens.Dark.goalPage),
-                            in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        )
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
+                        .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : nil)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.paperAction)
                 .accessibilityLabel("开始整理")
                 .accessibilityIdentifier("startTriage")
             }
         }
-        .foregroundStyle(Color.goalPage)
+        .foregroundStyle(Color.goalInk)
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
-        .background(Color.goalInk, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .paperCard(cornerRadius: 20)
     }
 }

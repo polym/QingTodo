@@ -37,6 +37,9 @@ struct TaskListView: View {
         Group {
                 List {
                     OverviewCardRow(card: .inbox(list.tasks ?? []))
+                    if open.isEmpty && completed.isEmpty {
+                        EmptyIllustration(emoji: "📥", text: "想到要做的事，\n先记在这里")
+                    }
                     ForEach(open) { task in
                         ExpandableTaskRows(
                             task: task,

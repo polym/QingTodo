@@ -35,7 +35,7 @@ enum FocusActivity {
             targetID: target.id,
             title: item.title,
             icon: isGoal ? item.goalIcon : nil,
-            tint: isGoal ? ColorTokens.Light.goalColors[item.goalColor.index] : ColorTokens.Light.goalLime,
+            tint: ColorTokens.Dark.accent,
             outcome: FocusRules.outcomeText(target: item.title, goalMinutes: isGoal ? config.focusMinutes : nil),
             focusMinutes: config.focusMinutes,
             goalDone: progress?.done,

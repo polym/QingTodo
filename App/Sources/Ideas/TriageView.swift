@@ -63,7 +63,7 @@ struct TriageView: View {
         .padding(.horizontal, 18)
         .padding(.top, 12)
         .padding(.bottom, 16)
-        .background(Color.goalPage.ignoresSafeArea())
+        .pageBackground()
         .accessibilityAction(.escape, close)
         .sensoryFeedback(.impact(weight: .light), trigger: session.steps.count)
         .sensoryFeedback(.success, trigger: session.isFinished) { _, finished in finished }
@@ -145,7 +145,7 @@ struct TriageView: View {
         .padding(.horizontal, 22)
         .padding(.vertical, 26)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color.goal(colorOf(idea)), in: RoundedRectangle(cornerRadius: 30, style: .continuous))
+        .paperCard(cornerRadius: 30)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(idea.text)
         .accessibilityValue(session.cardValue)

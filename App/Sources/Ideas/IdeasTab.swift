@@ -43,7 +43,7 @@ struct IdeasTab: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .dismissesComposer(when: composerFocused) { composerFocused = false }
-            .background(Color.goalPage.ignoresSafeArea())
+            .pageBackground()
             // Not displayed (the segmented switch takes its place) but names the bar.
             .navigationTitle("闪念")
             .navigationBarTitleDisplayMode(.inline)

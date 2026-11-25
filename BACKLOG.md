@@ -84,6 +84,10 @@
 
 - [x] 52 日历与任务换皮：两页改 `goal-page` 底；`OverviewCardRow` 原地改成墨色概览块（柠檬绿进度环、可选按钮），任务中心、收集箱和日历每天共用；QingCore `OverviewCard.calendarDay` + 测试；任务卡白卡去阴影和优先级渐变，完成态只换标题色；勾选、chip 选中、发送钮、编辑面板按钮改 `goal-action`；输入条换闪念外观（收起态仍是按钮）；日历白色日历卡、热度按亮度新五档 + `heatInk(level:)` + 相邻档对比度测试、墨色选中圈、月图例；完成记录逐条白卡、`EntrySheet` 改操作面板样式；删掉绿色渐变、hero、优先级 tint、旧逾期色等 token；改 `CalendarUITests` 的 `daySummary` 查询
 
+切片 53 是全 App 换成纸感加日落橘一套配色，视觉规范见 [DESIGN.md](_bmad-output/planning-artifacts/ux-designs/ux-QingTodo-palette-2026-11-24/DESIGN.md)，交互规范见 [EXPERIENCE.md](_bmad-output/planning-artifacts/ux-designs/ux-QingTodo-palette-2026-11-24/EXPERIENCE.md)，原型见 [mockups/paper.html](_bmad-output/planning-artifacts/ux-designs/ux-QingTodo-palette-2026-11-24/mockups/paper.html) 和 [mockups/goals.html](_bmad-output/planning-artifacts/ux-designs/ux-QingTodo-palette-2026-11-24/mockups/goals.html)。规范与原型冲突时以规范为准。
+
+- [x] 53 纸感与日落橘：`ColorTokens` 换成暖纸色加一个橙色（按钮墨色字，`accentText` 写橙色文字）+ `PaperPaletteTests`；`paperCard` 两层阴影和顶部高光、纸纹底（增强对比度和降低透明度下去掉）、橙色渐变主按钮 `paperAction`、描边次要按钮、`StatusTag`；概览块改纸卡和「大数字 + 单位」（`OverviewCard.number/unit`），目标本周块小字改「N 个进行中 · 今天打卡 M 次」；任务卡只有「高」用橙色；热度四档橙色；目标方块改版（QingCore `GoalTileStatus`：剩余、本周增量、今天已打卡、快完成、已达成），去掉目标的颜色选择；闪念便签、整理卡、操作面板改纸卡；「今天的事都做完了」庆祝页（QingCore `AllDoneCelebration`，一天一次，UI 测试下不弹）；任务中心和收集箱空状态插画；实时活动换配色；`AccentColor` 改橙色
+
 ## 暂不做
 
 重复任务、自然语言识别日期、拖到其他清单、清单文件夹 UI、iCloud 同步、会员与付费、协作共享、日历 Tab 接入编辑面板和底部输入条、任务中心「以后」分组、新建时直接输入子任务、目标拖动排序、目标截止日期、目标页底部输入条、系统 emoji 键盘选目标图标。

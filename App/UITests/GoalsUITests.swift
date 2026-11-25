@@ -51,7 +51,7 @@ final class GoalsUITests: XCTestCase {
 
         let counter = goal("跑步")
         XCTAssertTrue(counter.waitForExistence(timeout: 2), "Counter goal not listed")
-        XCTAssertEqual(counter.value as? String, "已完成 0，目标 100，还差 100")
+        XCTAssertEqual(counter.value as? String, "已完成 0，目标 100，还差 100，本周还没打卡")
 
         app.buttons["addGoal"].tap()
         XCTAssertTrue(name.waitForExistence(timeout: 2))
@@ -174,8 +174,8 @@ final class GoalsUITests: XCTestCase {
         app.buttons["confirmCheckIn"].tap()
         waitForValue(goal("背单词"), "已完成 21，目标 100")
 
-        // The quick button now repeats the last amount.
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == 'quickCheckIn' AND label == '打卡 20'")).firstMatch.waitForExistence(timeout: 2))
+        // The quick button now repeats the last amount; after today's check-in it says so too.
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == 'quickCheckIn' AND label == '今天已打卡，再打卡 20'")).firstMatch.waitForExistence(timeout: 2))
         // A tap after a long press still checks in (the long press must not swallow it).
         quick.tap()
         waitForValue(goal("背单词"), "已完成 41，目标 100")
@@ -203,7 +203,7 @@ final class GoalsUITests: XCTestCase {
         waitForValue(goal("跑步"), "已完成 3，目标 2")
         XCTAssertFalse(celebration.exists)
         // The tile marks it reached; finishing is offered in detail.
-        XCTAssertTrue((goal("跑步").value as? String ?? "").hasSuffix("已达成"))
+        XCTAssertTrue((goal("跑步").value as? String ?? "").contains("已达成"))
         goal("跑步").tap()
         let finish = app.buttons["reachedComplete"]
         XCTAssertTrue(finish.waitForExistence(timeout: 2), "Reached goals offer to finish in detail")
@@ -221,7 +221,7 @@ final class GoalsUITests: XCTestCase {
         quick.tap()
         XCTAssertTrue(app.staticTexts["已打卡 读书 +1 本"].waitForExistence(timeout: 2), "Toast without unit")
         waitForValue(goal("读书"), "已完成 1 本，目标 10 本")
-        XCTAssertEqual(goal("读书").value as? String, "已完成 1 本，目标 10 本，还差 9 本")
+        XCTAssertEqual(goal("读书").value as? String, "已完成 1 本，目标 10 本，还差 9 本，今天已打卡")
 
         app.tabBars.buttons["任务"].tap()
         let header = app.buttons["completedHeader"]
@@ -253,7 +253,7 @@ final class GoalsUITests: XCTestCase {
     }
 
     @MainActor
-    func testNewGoalTakesAColorAndIconThatTheEditPanelChanges() {
+    func testNewGoalTakesAnIcon() {
         openGoals()
         app.buttons["addGoal"].tap()
         let name = app.textFields["goalNameField"]
@@ -266,29 +266,15 @@ final class GoalsUITests: XCTestCase {
         XCTAssertTrue(target.exists, "Total should be on the first screen")
         target.tap()
         target.typeText("100")
-        // Color and icon follow below: the first goal gets the first color; pick others.
+        // The icon follows below; goals have no color to pick (palette EXPERIENCE.md).
         app.collectionViews.firstMatch.swipeUp()
-        let sky = app.buttons["goalColor.sky"]
-        XCTAssertTrue(sky.waitForExistence(timeout: 2))
-        XCTAssertTrue(app.buttons["goalColor.mint"].isSelected)
-        sky.tap()
-        app.buttons["goalIcon.1"].tap()
-        XCTAssertTrue(sky.isSelected)
-        XCTAssertTrue(app.buttons["goalIcon.1"].isSelected)
+        let icon = app.buttons["goalIcon.1"]
+        XCTAssertTrue(icon.waitForExistence(timeout: 2))
+        icon.tap()
+        XCTAssertTrue(icon.isSelected)
+        XCTAssertFalse(app.buttons["goalColor.sky"].exists)
         app.buttons["createGoal"].tap()
         XCTAssertTrue(goal("🏃 跑步").waitForExistence(timeout: 3), "Tile label should start with the icon")
-
-        // The edit panel shows the stored color and changes it.
-        goal("🏃 跑步").tap()
-        app.buttons["goalMenu"].tap()
-        let rose = app.buttons["goalColor.rose"]
-        XCTAssertTrue(rose.waitForExistence(timeout: 2))
-        XCTAssertTrue(app.buttons["goalColor.sky"].isSelected)
-        rose.tap()
-        app.buttons["panelDone"].tap()
-        app.buttons["goalMenu"].tap()
-        XCTAssertTrue(app.buttons["goalColor.rose"].waitForExistence(timeout: 2))
-        XCTAssertTrue(app.buttons["goalColor.rose"].isSelected)
     }
 
     /// The type cards sit inside their form row with room to spare, so the row's rounded

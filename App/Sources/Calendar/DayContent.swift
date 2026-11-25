@@ -219,22 +219,8 @@ private struct EmptyDayView: View {
 }
 
 private extension View {
-    /// A white row card on the calendar (unify DESIGN.md entry-row).
+    /// A paper row card on the calendar (palette DESIGN.md paper-card).
     func rowCard() -> some View {
-        modifier(RowCard())
-    }
-}
-
-private struct RowCard: ViewModifier {
-    @Environment(\.colorSchemeContrast) private var contrast
-
-    func body(content: Content) -> some View {
-        content
-            .background(Color.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay {
-                if contrast == .increased {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.goalInkSecondary, lineWidth: 1)
-                }
-            }
+        paperCard(cornerRadius: 16)
     }
 }

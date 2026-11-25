@@ -4,9 +4,8 @@ import SwiftUI
 /// The week strip, which is the month heat map folded down to the selected day's week.
 /// Unfolded it shows the whole month and pages sideways between months.
 struct FoldingCalendar: View {
-    /// Room for the 36pt cell, today's dot and the scaled selection ring, which the
-    /// clipped grid would otherwise cut off.
-    static let rowHeight: CGFloat = 62
+    /// The 36pt cell, the selection bar under it and room for today's outer ring.
+    static let rowHeight: CGFloat = 52
 
     let months: [Date]
     let selectedDay: Date
@@ -81,8 +80,8 @@ struct FoldingCalendar: View {
             ForEach(Array(symbols.enumerated()), id: \.offset) { index, symbol in
                 Text(symbol)
                     .font(.caption2)
-                    .fontWeight(index == selectedColumn ? .semibold : .regular)
-                    .foregroundStyle(index == selectedColumn ? Color.goalInk : Color.textSecondary)
+                    .fontWeight(index == selectedColumn ? .heavy : .regular)
+                    .foregroundStyle(index == selectedColumn ? Color.accentText : Color.textSecondary)
                     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .frame(maxWidth: .infinity)
             }
@@ -137,10 +136,10 @@ struct FoldingCalendar: View {
             let isFuture = day > today
             let isToday = day == today
             Button { onSelect(day) } label: {
-                // 8pt keeps today's dot clear of the selection ring.
-                VStack(spacing: 8) {
-                    HeatCell(day: day, count: count, isSelected: day == selectedDay && !hidden, isFuture: isFuture, plannedCount: planned)
-                    TodayDot(visible: isToday)
+                VStack(spacing: 4) {
+                    HeatCell(day: day, count: count, isSelected: day == selectedDay && !hidden, isToday: isToday,
+                             isFuture: isFuture, plannedCount: planned)
+                    SelectionBar(visible: day == selectedDay && !hidden)
                 }
                 .frame(maxWidth: .infinity, minHeight: Self.rowHeight)
                 .contentShape(Rectangle())

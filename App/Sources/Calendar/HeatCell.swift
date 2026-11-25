@@ -1,12 +1,13 @@
 import QingCore
 import SwiftUI
 
-/// A day square colored by how much was done. When selected it turns into a circle of
-/// the same color (week strip only; the month view has no selection).
+/// A day square colored by how much was done. It keeps its shape and size when selected (the
+/// selection is the orange bar under it, `SelectionBar`); today gets an orange outer ring.
 struct HeatCell: View {
     let day: Date
     let count: Int
     var isSelected = false
+    var isToday = false
     var isFuture = false
     /// Open tasks due on this (future) day; shown as a small dot inside the cell.
     var plannedCount = 0
@@ -14,13 +15,12 @@ struct HeatCell: View {
 
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.legibilityWeight) private var legibilityWeight
 
     private var level: HeatLevel { isFuture ? .none : HeatLevel(count: count) }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: isSelected ? size / 2 : 11, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
         VStack(spacing: 0) {
             // The bare number: `.dateTime.day()` renders "15日" in Chinese.
             Text(verbatim: "\(Calendar.current.component(.day, from: day))")
@@ -48,18 +48,17 @@ struct HeatCell: View {
             }
         }
         .overlay {
-            // A 2pt card-colored gap, then a 2pt ink ring.
-            if isSelected {
-                shape.inset(by: -3).stroke(Color.goalInk, lineWidth: 2)
+            // Today: a 2pt card-colored gap, then a 2pt orange ring, outside the cell so it
+            // still shows on the orange heat fills.
+            if isToday {
+                shape.inset(by: -3).stroke(Color.goalAction, lineWidth: 2)
             }
         }
-        .scaleEffect(isSelected && !reduceMotion ? 1.12 : 1)
-        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.35, dampingFraction: 0.65), value: isSelected)
         .accessibilityIgnoresInvertColors()
     }
 
     private var fill: Color {
-        if level == .none { return isSelected ? .surfaceChip : .clear }
+        if level == .none { return .clear }
         return .heatFill(level)
     }
 
@@ -71,8 +70,9 @@ struct HeatCell: View {
     private var strokeWidth: CGFloat { 1 }
 
     private var numberWeight: Font.Weight {
-        if legibilityWeight == .bold { return isSelected ? .heavy : .semibold }
-        return isSelected ? .bold : .regular
+        let strong = isSelected || isToday
+        if legibilityWeight == .bold { return strong ? .heavy : .semibold }
+        return strong ? .bold : .regular
     }
 }
 
@@ -95,14 +95,18 @@ enum DayAccessibility {
     }
 }
 
-/// Small ink dot under today's cell.
-struct TodayDot: View {
+/// The selected day's mark: a short orange bar under its cell (palette DESIGN.md, option A).
+struct SelectionBar: View {
     var visible: Bool
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
-        Circle()
-            .fill(visible ? Color.goalInk : .clear)
-            .frame(width: 5, height: 5)
+        Capsule()
+            .fill(Color.goalAction)
+            .frame(width: visible ? 16 : 4, height: 3.5)
+            .opacity(visible ? 1 : 0)
+            .animation(reduceMotion ? .easeInOut(duration: 0.2) : .snappy(duration: 0.25), value: visible)
             .accessibilityHidden(true)
     }
 }

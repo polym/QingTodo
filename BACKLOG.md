@@ -90,6 +90,8 @@
 
 - [x] 54 统计块锚点：每页的概览块（任务中心、收集箱、日历每天、目标本周块、闪念概览）改成唯一的暖棕锚点 `anchorCard`（浅色最深，深色比卡片亮一档、靠投影浮起），橙色大数字 `anchorNumber`、浅色文字、半透明进度环轨道、锚点上的状态标签；其余卡片仍是纸卡；`PaperPaletteTests` 覆盖锚点渐变两端的对比度（标签按 24% 橙叠色计算）；原型 [mockups/anchor.html](_bmad-output/planning-artifacts/ux-designs/ux-QingTodo-palette-2026-11-24/mockups/anchor.html)
 
+- [x] 55 日历选中日：选中的那天用格子下方的橙色短线 `SelectionBar` 表示，格子不变圆、不放大、不换底色；今天改成格子外圈一道橙色描边（替换墨色小圆点）；周标题选中列 `accentText` 加粗；行高 62 → 52；原型 [mockups/selected-day.html](_bmad-output/planning-artifacts/ux-designs/ux-QingTodo-palette-2026-11-24/mockups/selected-day.html)、[mockups/selected-day-month.html](_bmad-output/planning-artifacts/ux-designs/ux-QingTodo-palette-2026-11-24/mockups/selected-day-month.html)
+
 ## 暂不做
 
 重复任务、自然语言识别日期、拖到其他清单、清单文件夹 UI、iCloud 同步、会员与付费、协作共享、日历 Tab 接入编辑面板和底部输入条、任务中心「以后」分组、新建时直接输入子任务、目标拖动排序、目标截止日期、目标页底部输入条、系统 emoji 键盘选目标图标。

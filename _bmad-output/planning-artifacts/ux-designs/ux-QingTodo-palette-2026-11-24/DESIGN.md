@@ -145,7 +145,9 @@ components:
     fills: 'heat-1 … heat-4'
     number: '前三档 {colors.ink}，第四档 {colors.heat-4-ink}'
     low-stroke: '第一档 1pt 内描边 {colors.heat-low-stroke}'
-    selected: '2pt {colors.card} 间隙 + 2pt {colors.ink} 描边'
+    selected: '格子不变形、不放大；格子下方 4pt 一条 16 × 3.5pt 的 {colors.accent} 圆角短线；周标题那一列 {colors.accent-text} 加粗'
+    today: '格子外圈 2pt {colors.card} 间隙 + 2pt {colors.accent} 描边，数字加粗；今天被选中时描边和短线同时出现'
+    row-height: '52pt（不再为放大留空间）'
   tab-bar:
     background: '{components.paper-card}'
     selected: '{colors.accent-text}'
@@ -236,7 +238,7 @@ components:
 
 - **概览块**：每页唯一的暖棕锚点（见 frontmatter `overview` 和 [mockups/anchor.html](mockups/anchor.html)），大数字用 `{colors.anchor-number}`。任务中心右边是进度环；日历、闪念右边是主按钮（「还有 3 项 →」「开始整理 →」）；目标右边是 `{components.status-tag}`「🏅 N 个已达成」，没有已达成时不显示。原型第一、二组。
 - **任务卡**：纸卡。勾选框灰色描边，「高」优先级用橙色描边；完成后橙色实心加墨色对勾。优先级标签：高是橙底墨字，中是灰色描边，低只有灰字。「逾期」「目标」徽标都是 `{colors.line}` 底灰字。
-- **日历**：日历卡和完成记录行都是纸卡；热度格四档橙色；选中格墨色描边；完成记录前的圆点是墨色。
+- **日历**：日历卡和完成记录行都是纸卡；热度格四档橙色；完成记录前的圆点是墨色。选中的那天用格子下方的橙色短线表示（方案 A，见 [mockups/selected-day.html](mockups/selected-day.html) 和 [mockups/selected-day-month.html](mockups/selected-day-month.html)），格子不变圆、不放大，热度方块保持原样；今天是格子外圈一道橙色描边。原型里今天格子上方的「今天」小字不做：整月里它会撑高那一行。今天的描边画在格子外面而不是里面，因为橙色描边贴在第三、四档的橙色格子上几乎看不出来。
 - **目标方块**：见 frontmatter `goal-tile` 和 [mockups/goals.html](mockups/goals.html)。从上到下：图标加名称一行、大数字加单位一行、整宽进度条、说明行（左边「还差 55 页」和「本周 +12」，右边打卡按钮）。打卡按钮不再压在进度条上，用描边的次要按钮，所以一屏的实心橙色只剩进度条。四种状态：
   - 还没打卡：「+N」描边按钮。
   - 今天已打卡：按钮变灰色「✓」，第二行说明换成「今天已打卡」。

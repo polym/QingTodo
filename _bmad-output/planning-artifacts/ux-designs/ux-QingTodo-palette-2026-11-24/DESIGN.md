@@ -49,6 +49,15 @@ colors:
   heat-4-ink-dark: '#2A2420'
   heat-low-stroke-dark: 'rgba(244,238,232,0.35)'
   destructive-text-dark: '#FF8A80'
+  anchor-top: '#4A372C'
+  anchor-bottom: '#3A2C24'
+  anchor-top-dark: '#5A4436'
+  anchor-bottom-dark: '#47362B'
+  on-anchor: '#FBF3EC'
+  on-anchor-secondary: '#D9C9BC'
+  anchor-number: '#FF9A70'
+  anchor-number-dark: '#FFA57E'
+  anchor-tag-text: '#FFD4BF'
 typography:
   big-number:
     note: 'SF Pro Rounded · Black，概览块的大数字 28pt 起，用 {colors.accent-text}'
@@ -78,11 +87,17 @@ components:
     shadow-light: 'inset 0 1 0 white（顶部高光）+ 0 1 2 rgba(80,50,20,.08) + 0 8 20 -6 rgba(80,50,20,.14)'
     shadow-dark: 'inset 0 1 0 white 6% + 0 1 2 black 40% + 0 8 20 -6 black 50%'
     border-increased-contrast: '1pt {colors.ink-secondary}'
-    used-by: '任务卡、概览块、日历卡、完成记录行、目标方块、闪念便签、输入条、标签栏、编辑面板'
+    used-by: '任务卡、日历卡、完成记录行、目标方块、闪念便签、输入条、标签栏、编辑面板'
   overview:
-    background: '{components.paper-card}'
-    number: '{typography.big-number}'
-    right: '进度环或主按钮'
+    note: '每页唯一的锚点：只有它不是纸卡'
+    background: '从上到下 {colors.anchor-top} → {colors.anchor-bottom} 的暖棕渐变；深色模式用 -dark，比卡片亮一档'
+    shadow: '0 8 20 -8 black 45%（深色模式靠它和卡片拉开）'
+    text: '{colors.on-anchor}；小字 {colors.on-anchor-secondary}'
+    number: '{typography.big-number}，颜色 {colors.anchor-number}（深色 {colors.anchor-number-dark}）'
+    ring: '轨道 white 16%，填充 {colors.accent}，环内数字 {colors.on-anchor}'
+    tag: '{colors.accent} 24% 底，{colors.anchor-tag-text} 字'
+    button: '{components.button}，不变'
+    right: '进度环、主按钮或状态标签'
   progress-ring:
     track: '{colors.accent-soft}'
     fill: '{colors.accent}'
@@ -151,11 +166,13 @@ components:
 - 动效和触感：按钮按下去会沉，勾选会弹，数字会滚；
 - 小插画、贴纸和彩纸，只在关键时刻出现。
 
-质感来自纸：底色带很淡的纸纹，卡片有两层阴影（贴着的细影和散开的柔影）和一道顶部高光，按钮从上到下有轻微的明暗过渡。整体参考多邻国的「干净底色 + 一个亮色 + 插画」思路，配色和形象是轻待办自己的。
+质感来自纸：底色带很淡的纸纹，卡片有两层阴影（贴着的细影和散开的柔影）和一道顶部高光，按钮从上到下有轻微的明暗过渡。
+
+每页只有一块不是纸：最上面的统计块（概览块）是一块暖深棕的「锚点」，橙色大数字在上面最亮。浅色下它是全页最深的一块；深色下页面和卡片本来就深，它反过来比卡片亮一档，靠更深的投影浮起来。这样一眼就能分出「这页的总结」和「下面一条条可以操作的东西」。整体参考多邻国的「干净底色 + 一个亮色 + 插画」思路，配色和形象是轻待办自己的。
 
 只有这一套配色，不做皮肤，也不保留墨色概览块和马卡龙色。本文件取代 `ux-QingTodo-unify-2026-11-24`、`ux-QingTodo-ideas-2026-11-20`、`ux-QingTodo-goals-2026-11-18` 三份 DESIGN.md 里的颜色、概览块、方块和便签外观；它们的布局、尺寸和组件结构不变，仍然有效。
 
-视觉参考：[mockups/paper.html](mockups/paper.html)，依次是浅色四个 Tab、深色四个 Tab、关键时刻和空状态；目标进度改版单独见 [mockups/goals.html](mockups/goals.html)，目标页以它为准。探索过程中的方案留在 `.working/`（`color-themes-1.html`、`color-themes-2.html`、`skins.html`、`calm.html`、`accent.html`、`texture.html`），不实现。本文件与原型冲突时以本文件为准。
+视觉参考：[mockups/paper.html](mockups/paper.html)，依次是浅色四个 Tab、深色四个 Tab、关键时刻和空状态；目标进度改版单独见 [mockups/goals.html](mockups/goals.html)，目标页以它为准；统计块的锚点样式见 [mockups/anchor.html](mockups/anchor.html)，概览块以它为准。探索过程中的方案留在 `.working/`（`color-themes-1.html`、`color-themes-2.html`、`skins.html`、`calm.html`、`accent.html`、`texture.html`），不实现。本文件与原型冲突时以本文件为准。
 
 ## Colors
 
@@ -188,6 +205,11 @@ components:
 | 热度第四档上的数字 | 4.5 | 4.91 | 6.59 |
 | 热度相邻档（卡片→1→2→3→4） | 1.2 下限 | 1.20 / 1.30 / 1.41 / 2.24 以上 | 1.11 / 1.43 / 1.85 / 2.24 |
 | 第一档内描边在卡片上 | 2.0 | 2.03 | 3.10 |
+| 锚点文字 `on-anchor` 在锚点渐变两端 | 4.5 | 10.21 / 12.22 | 8.27 / 10.45 |
+| 锚点小字 `on-anchor-secondary` 在两端 | 4.5 | 6.95 / 8.32 | 5.63 / 7.12 |
+| 锚点大数字在两端 | 3.0（大字） | 5.39 / 6.46 | 4.72 / 5.97 |
+| 锚点标签字 `anchor-tag-text` 在标签底上（24% 橙叠在锚点两端） | 4.5 | 6.26 / 7.21 | 4.64 / 5.58 |
+| 锚点进度环填充 `accent` 在两端 | 3.0 | 4.82 以上 | 3.91 以上 |
 
 深色第一档和卡片只差 1.11，靠描边区分。浅色进度条填充和轨道只有 2.69，低于 3.0：轨道再加深会和卡片糊在一起，所以每个方块都用文字写出「还差 N」，进度信息不只靠图形。按钮字、深色热度第三档两组压在 4.5 附近，测试里单独断言。
 
@@ -204,7 +226,7 @@ components:
 
 ## Elevation & Depth
 
-所有卡片都是同一种「纸」（`{components.paper-card}`），靠两层阴影加顶部高光浮在纸纹底上，没有平的色块。输入条和标签栏也是纸卡。深色模式阴影改成黑色，高光降到 6%。增强对比度下卡片加 1pt 描边，纸纹去掉。
+除统计块外，所有卡片都是同一种「纸」（`{components.paper-card}`），靠两层阴影加顶部高光浮在纸纹底上。统计块是唯一的锚点（`{components.overview}`）：暖棕渐变加一道更深的投影，不用纸卡的顶部高光。输入条和标签栏也是纸卡。深色模式阴影改成黑色，高光降到 6%。增强对比度下卡片加 1pt 描边，纸纹去掉。
 
 ## Shapes
 
@@ -212,7 +234,7 @@ components:
 
 ## Components
 
-- **概览块**：纸卡，大数字用 `{colors.accent-text}`。任务中心右边是进度环；日历、闪念右边是主按钮（「还有 3 项 →」「开始整理 →」）；目标右边是 `{components.status-tag}`「🏅 N 个已达成」，没有已达成时不显示。原型第一、二组。
+- **概览块**：每页唯一的暖棕锚点（见 frontmatter `overview` 和 [mockups/anchor.html](mockups/anchor.html)），大数字用 `{colors.anchor-number}`。任务中心右边是进度环；日历、闪念右边是主按钮（「还有 3 项 →」「开始整理 →」）；目标右边是 `{components.status-tag}`「🏅 N 个已达成」，没有已达成时不显示。原型第一、二组。
 - **任务卡**：纸卡。勾选框灰色描边，「高」优先级用橙色描边；完成后橙色实心加墨色对勾。优先级标签：高是橙底墨字，中是灰色描边，低只有灰字。「逾期」「目标」徽标都是 `{colors.line}` 底灰字。
 - **日历**：日历卡和完成记录行都是纸卡；热度格四档橙色；选中格墨色描边；完成记录前的圆点是墨色。
 - **目标方块**：见 frontmatter `goal-tile` 和 [mockups/goals.html](mockups/goals.html)。从上到下：图标加名称一行、大数字加单位一行、整宽进度条、说明行（左边「还差 55 页」和「本周 +12」，右边打卡按钮）。打卡按钮不再压在进度条上，用描边的次要按钮，所以一屏的实心橙色只剩进度条。四种状态：
@@ -234,6 +256,6 @@ components:
 | 一屏只用中性色加日落橘 | 用颜色区分优先级、目标或便签 |
 | 按钮和实心块上用墨色字 | 在橙色上放白字（2.85） |
 | 橙色文字用 `accent-text` | 直接用 `accent` 写小字 |
-| 所有卡片用同一种纸卡 | 再引入大块彩色或渐变底 |
+| 统计块是唯一的暖棕锚点，其余都是纸卡 | 再给任务卡、方块或便签加深色或彩色底 |
 | 插画和彩纸只在关键时刻出现 | 平时页面上放装饰插画 |
 | 增强对比度下加描边、去纸纹 | 让纸纹压低文字对比度 |

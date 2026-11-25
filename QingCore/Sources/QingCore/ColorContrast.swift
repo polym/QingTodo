@@ -49,6 +49,15 @@ public enum ColorTokens {
         public static let accentSoft: UInt32 = 0xFFE9DF
         public static let barTrack: UInt32 = 0xF2E4D9
 
+        /// The overview anchor: the one warm brown block per page (palette DESIGN.md `overview`).
+        public static let anchorTop: UInt32 = 0x4A372C
+        public static let anchorBottom: UInt32 = 0x3A2C24
+        /// Text on the anchor, in both modes.
+        public static let onAnchor: UInt32 = 0xFBF3EC
+        public static let onAnchorSecondary: UInt32 = 0xD9C9BC
+        public static let anchorNumber: UInt32 = 0xFF9A70
+        public static let anchorTagText: UInt32 = 0xFFD4BF
+
         /// Kept for the date picker tint and older call sites.
         public static let brand: UInt32 = accentText
         public static let brandTint: UInt32 = accentSoft
@@ -96,6 +105,10 @@ public enum ColorTokens {
         public static let onAccent: UInt32 = 0x2A2420
         public static let accentSoft: UInt32 = 0x4A2C20
         public static let barTrack: UInt32 = 0x3E332C
+        /// Lighter than the cards, so the anchor still stands out on a dark page.
+        public static let anchorTop: UInt32 = 0x5A4436
+        public static let anchorBottom: UInt32 = 0x47362B
+        public static let anchorNumber: UInt32 = 0xFFA57E
 
         public static let brand: UInt32 = accent
         public static let brandTint: UInt32 = accentSoft

@@ -33,6 +33,12 @@ extension View {
         background(PaperBackground().ignoresSafeArea())
     }
 
+    /// The page's one anchor, the overview block: a warm brown gradient with a deeper shadow,
+    /// lighter than the cards in dark mode (palette DESIGN.md `overview`).
+    func anchorCard(cornerRadius: CGFloat) -> some View {
+        modifier(AnchorCard(shape: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)))
+    }
+
     /// A sheet of warm paper: card fill, a tight and a soft shadow, a 1pt top highlight
     /// (palette DESIGN.md `paper-card`). Increased contrast swaps the depth for a border.
     func paperCard(cornerRadius: CGFloat) -> some View {
@@ -64,6 +70,22 @@ struct PaperCard<S: InsettableShape>: ViewModifier {
             }
             .shadow(color: tint.opacity(dark ? 0.4 : 0.08), radius: 1, y: 1)
             .shadow(color: tint.opacity(dark ? 0.5 : 0.14), radius: 10, y: 8)
+    }
+}
+
+struct AnchorCard<S: InsettableShape>: ViewModifier {
+    let shape: S
+
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func body(content: Content) -> some View {
+        content
+            .foregroundStyle(Color.onAnchor)
+            .background(LinearGradient(colors: [.anchorTop, .anchorBottom], startPoint: .top, endPoint: .bottom), in: shape)
+            .overlay {
+                if contrast == .increased { shape.strokeBorder(Color.onAnchorSecondary, lineWidth: 1) }
+            }
+            .shadow(color: .black.opacity(0.45), radius: 10, y: 8)
     }
 }
 
@@ -187,6 +209,12 @@ extension Color {
     static let accentText = Color(light: LT.accentText, dark: DK.accentText)
     static let accentSoft = Color(light: LT.accentSoft, dark: DK.accentSoft)
     static let barTrack = Color(light: LT.barTrack, dark: DK.barTrack)
+    static let anchorTop = Color(light: LT.anchorTop, dark: DK.anchorTop)
+    static let anchorBottom = Color(light: LT.anchorBottom, dark: DK.anchorBottom)
+    static let onAnchor = Color(light: LT.onAnchor, dark: LT.onAnchor)
+    static let onAnchorSecondary = Color(light: LT.onAnchorSecondary, dark: LT.onAnchorSecondary)
+    static let anchorNumber = Color(light: LT.anchorNumber, dark: DK.anchorNumber)
+    static let anchorTagText = Color(light: LT.anchorTagText, dark: LT.anchorTagText)
 
     /// Caption under "转入收集箱" on `goalAction` (ideas DESIGN.md, action-caption).
     static let actionCaption = Color(light: LT.actionCaption, dark: DK.actionCaption)

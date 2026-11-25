@@ -88,6 +88,8 @@
 
 - [x] 53 纸感与日落橘：`ColorTokens` 换成暖纸色加一个橙色（按钮墨色字，`accentText` 写橙色文字）+ `PaperPaletteTests`；`paperCard` 两层阴影和顶部高光、纸纹底（增强对比度和降低透明度下去掉）、橙色渐变主按钮 `paperAction`、描边次要按钮、`StatusTag`；概览块改纸卡和「大数字 + 单位」（`OverviewCard.number/unit`），目标本周块小字改「N 个进行中 · 今天打卡 M 次」；任务卡只有「高」用橙色；热度四档橙色；目标方块改版（QingCore `GoalTileStatus`：剩余、本周增量、今天已打卡、快完成、已达成），去掉目标的颜色选择；闪念便签、整理卡、操作面板改纸卡；「今天的事都做完了」庆祝页（QingCore `AllDoneCelebration`，一天一次，UI 测试下不弹）；任务中心和收集箱空状态插画；实时活动换配色；`AccentColor` 改橙色
 
+- [x] 54 统计块锚点：每页的概览块（任务中心、收集箱、日历每天、目标本周块、闪念概览）改成唯一的暖棕锚点 `anchorCard`（浅色最深，深色比卡片亮一档、靠投影浮起），橙色大数字 `anchorNumber`、浅色文字、半透明进度环轨道、锚点上的状态标签；其余卡片仍是纸卡；`PaperPaletteTests` 覆盖锚点渐变两端的对比度（标签按 24% 橙叠色计算）；原型 [mockups/anchor.html](_bmad-output/planning-artifacts/ux-designs/ux-QingTodo-palette-2026-11-24/mockups/anchor.html)
+
 ## 暂不做
 
 重复任务、自然语言识别日期、拖到其他清单、清单文件夹 UI、iCloud 同步、会员与付费、协作共享、日历 Tab 接入编辑面板和底部输入条、任务中心「以后」分组、新建时直接输入子任务、目标拖动排序、目标截止日期、目标页底部输入条、系统 emoji 键盘选目标图标。

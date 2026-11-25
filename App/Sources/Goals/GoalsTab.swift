@@ -141,7 +141,7 @@ struct GoalsTab: View {
 
 }
 
-/// The paper block at the top of the Goals tab: this week's check-ins as a big number and a
+/// The brown anchor at the top of the Goals tab: this week's check-ins as a big number and a
 /// status tag with how many goals reached their total. One VoiceOver element.
 private struct WeekBlock: View {
     let card: OverviewCard
@@ -152,21 +152,20 @@ private struct WeekBlock: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(card.title)
                     .font(.caption)
-                    .foregroundStyle(Color.goalInkSecondary)
+                    .foregroundStyle(Color.onAnchorSecondary)
                 OverviewHeadline(number: card.number, unit: card.unit, headline: card.headline)
                 if let detail = card.detail {
-                    Text(detail).font(.caption).foregroundStyle(Color.goalInkSecondary)
+                    Text(detail).font(.caption).foregroundStyle(Color.onAnchorSecondary)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if reached > 0 {
-                StatusTag(text: "🏅 \(reached) 个已达成")
+                StatusTag(text: "🏅 \(reached) 个已达成", onAnchor: true)
             }
         }
-        .foregroundStyle(Color.goalInk)
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
-        .paperCard(cornerRadius: 20)
+        .anchorCard(cornerRadius: 20)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(reached > 0 ? "\(card.spoken)，\(reached) 个已达成" : card.spoken)
         .accessibilityIdentifier("goalsHero")

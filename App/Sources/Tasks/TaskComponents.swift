@@ -791,10 +791,9 @@ struct OverviewCardRow: View {
                 }
             }
         }
-        .foregroundStyle(Color.goalInk)
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
-        .paperCard(cornerRadius: 20)
+        .anchorCard(cornerRadius: 20)
         .accessibilityElement(children: .contain)
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
@@ -803,10 +802,10 @@ struct OverviewCardRow: View {
 
     private var text: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(card.title).font(.caption).foregroundStyle(Color.goalInkSecondary)
+            Text(card.title).font(.caption).foregroundStyle(Color.onAnchorSecondary)
             OverviewHeadline(number: card.number, unit: card.unit, headline: card.headline)
             if let detail = card.detail {
-                Text(detail).font(.caption).foregroundStyle(Color.goalInkSecondary)
+                Text(detail).font(.caption).foregroundStyle(Color.onAnchorSecondary)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -834,7 +833,7 @@ struct OverviewCardRow: View {
     }
 }
 
-/// The block's big line: an orange number with its unit after it, or the plain sentence.
+/// The anchor's big line: an orange number with its unit after it, or the plain sentence.
 struct OverviewHeadline: View {
     let number: Int?
     let unit: String
@@ -847,7 +846,7 @@ struct OverviewHeadline: View {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text("\(number)")
                     .font(.system(size: 30, weight: .black, design: .rounded))
-                    .foregroundStyle(Color.accentText)
+                    .foregroundStyle(Color.anchorNumber)
                     .contentTransition(.numericText(value: Double(number)))
                     .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: number)
                 Text(unit).font(.subheadline.weight(.bold))
@@ -905,20 +904,23 @@ struct PaperSecondaryStyle: ButtonStyle {
 }
 
 /// Light orange label that only shows state, such as "🏅 1 个已达成" (palette DESIGN.md `status-tag`).
+/// On the brown anchor it turns into a translucent orange chip with light text.
 struct StatusTag: View {
     let text: String
+    var onAnchor = false
 
     var body: some View {
         Text(text)
             .font(.caption.weight(.heavy))
-            .foregroundStyle(Color.accentText)
+            .foregroundStyle(onAnchor ? Color.anchorTagText : Color.accentText)
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
-            .background(Color.accentSoft, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .background(onAnchor ? Color.goalAction.opacity(0.24) : Color.accentSoft,
+                        in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }
 
-/// 56pt completion ring: an orange arc on a light orange track, the count in its center.
+/// 56pt completion ring on the anchor: an orange arc on a faint light track, the count in its center.
 private struct ProgressRing: View {
     let ring: OverviewCard.Ring
     let showsText: Bool
@@ -927,7 +929,7 @@ private struct ProgressRing: View {
 
     var body: some View {
         ZStack {
-            Circle().stroke(Color.accentSoft, lineWidth: 6)
+            Circle().stroke(Color.onAnchor.opacity(0.16), lineWidth: 6)
             Circle()
                 .trim(from: 0, to: ring.fraction)
                 .stroke(Color.goalAction, style: StrokeStyle(lineWidth: 6, lineCap: .round))

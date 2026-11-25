@@ -102,7 +102,7 @@ struct IdeasOverview: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(IdeaRules.overviewCaption(todayCount: todayCount))
                     .font(.caption)
-                    .foregroundStyle(Color.goalInkSecondary)
+                    .foregroundStyle(Color.onAnchorSecondary)
                 OverviewHeadline(number: pendingCount > 0 ? pendingCount : nil, unit: "条待整理",
                                  headline: IdeaRules.overviewHeadline(pendingCount: pendingCount))
             }
@@ -121,9 +121,8 @@ struct IdeasOverview: View {
                 .accessibilityIdentifier("startTriage")
             }
         }
-        .foregroundStyle(Color.goalInk)
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
-        .paperCard(cornerRadius: 20)
+        .anchorCard(cornerRadius: 20)
     }
 }

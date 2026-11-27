@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>打卡记录改时间 · 交互原型</title>
+<!--
+  Governing spines: ux-QingTodo-goals-2026-11-18/EXPERIENCE.md (打卡记录、数量面板、Toast 的行为规则)
+  + ux-QingTodo-palette-2026-11-24/DESIGN.md (纸感与日落橘 token，取代 goals 稿的马卡龙底色)。
+  需求来源: docs/spec-goal-progress.md (BACKLOG 切片 56)。
+  两个未定交互在原型内可切换：入口（轻点记录行 / 左滑）· 时间选择（日历+时刻 / 快捷日期+时刻）。
+  冲突时以 spine 为准，本文件只是示意。
+-->
+<style>
+:root{
+  --page:#F6F1EA; --card:#FFFDF9; --ink:#2A2420; --ink2:#665D56; --done:#7A716A;
+  --line:#ECE5DB; --accent:#F25A2C; --accent-top:#FF6A3D; --accent-text:#B83A15;
+  --on-accent:#2A2420; --accent-soft:#FFE9DF; --track:#F2E4D9;
+  --goal-top:#FFE3D6; --goal-bottom:#FFD0BC; --goal-ink:#4A2A1C; --goal-ink2:#7A4A34;
+  --goal-action:#D2431A; --shadow:0 1px 2px rgba(42,36,32,.10),0 8px 24px rgba(42,36,32,.12);
+  --hairline:inset 0 1px 0 rgba(255,255,255,.7);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,"PingFang SC","Segoe UI",sans-serif;background:#EAE3D9;color:var(--ink);
+  display:flex;gap:28px;padding:24px;align-items:flex-start;flex-wrap:wrap}
+.num{font-family:ui-rounded,"SF Pro Rounded",-apple-system,sans-serif;font-variant-numeric:tabular-nums}
+
+/* ---- variant switches (prototype chrome, not app UI) ---- */
+.stage{display:flex;flex-direction:column;gap:12px}
+.switches{display:flex;gap:8px;flex-wrap:wrap}
+.switches label{font-size:12px;color:var(--ink2);display:flex;align-items:center;gap:6px;background:var(--card);
+  border:1px solid var(--line);border-radius:10px;padding:6px 10px;cursor:pointer;user-select:none}
+.switches input{accent-color:var(--accent)}
+.note{font-size:12px;color:var(--ink2);max-width:390px;line-height:1.6}
+.note b{color:var(--ink)}
+
+/* ---- phone ---- */
+.phone{width:390px;height:844px;background:var(--page);border-radius:44px;box-shadow:0 2px 6px rgba(0,0,0,.25),0 24px 60px rgba(0,0,0,.28);
+  overflow:hidden;position:relative;flex:none;border:8px solid #17130F}
+.statusbar{height:44px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 26px 4px;
+  font-size:13px;font-weight:600;color:var(--ink)}
+.content{height:756px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.content::-webkit-scrollbar{display:none}
+.nav{display:flex;align-items:center;justify-content:space-between;padding:6px 8px 8px}
+.nav .back{font-size:26px;color:var(--ink);width:36px}
+.nav .title{font-size:17px;font-weight:700;flex:1;text-align:center;margin:0 -30px 0 -6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+
+/* hero (goal-colored card) */
+.hero{margin:4px 16px 14px;border-radius:24px;padding:18px;background:linear-gradient(180deg,var(--goal-top),var(--goal-bottom));
+  box-shadow:var(--shadow),var(--hairline)}
+.hero .name{font-size:19px;font-weight:900;color:var(--goal-ink)}
+.hero .big{font-size:54px;font-weight:900;line-height:1.05;color:var(--goal-ink);margin-top:6px}
+.hero .big small{font-size:19px;font-weight:800;color:var(--goal-ink2)}
+.hero .sub{font-size:14px;font-weight:800;color:var(--goal-ink2);margin-top:2px}
+.hero .bar{height:12px;border-radius:6px;background:rgba(74,42,28,.18);margin:12px 0 8px;overflow:hidden}
+.hero .bar i{display:block;height:100%;width:45%;border-radius:6px;background:var(--goal-action);transition:width .45s cubic-bezier(.2,.8,.2,1)}
+.hero .meta{display:flex;justify-content:space-between;font-size:12px;color:var(--goal-ink2);font-weight:600}
+.pace{display:flex;gap:10px;margin-top:12px}
+.pace div{flex:1;background:rgba(255,253,249,.55);border-radius:14px;padding:8px 10px}
+.pace .k{font-size:11px;color:var(--goal-ink2);font-weight:700}
+.pace .v{font-size:15px;font-weight:900;color:var(--goal-ink);margin-top:2px}
+
+/* week chart */
+.chartcard{margin:0 16px 14px;background:var(--card);border-radius:20px;padding:14px 16px;box-shadow:var(--shadow),var(--hairline)}
+.chartcard h4{font-size:13px;font-weight:800;color:var(--ink)}
+.chartcard h4 span{color:var(--ink2);font-weight:600}
+.chart{display:flex;align-items:flex-end;gap:8px;height:74px;margin-top:10px}
+.chart .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end}
+.chart .col i{display:block;width:100%;border-radius:6px 6px 3px 3px;background:var(--track);position:relative;transition:height .45s cubic-bezier(.2,.8,.2,1)}
+.chart .col.today i{background:var(--accent)}
+.chart .col b{font-size:10px;color:var(--ink2);font-weight:600}
+.chart .col.today b{color:var(--accent-text)}
+
+/* log groups */
+.group{margin:0 16px 14px;background:var(--card);border-radius:20px;box-shadow:var(--shadow),var(--hairline);overflow:hidden}
+.group header{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}
+.group header .d{font-size:13px;font-weight:800}
+.group header .t{font-size:13px;font-weight:800;color:var(--accent-text)}
+.row{display:flex;align-items:center;gap:12px;padding:11px 16px;position:relative;font-size:15px}
+.row .amt{font-weight:800;color:var(--accent);min-width:44px}
+.row .flow{color:var(--ink2);font-size:14px}
+.row .time{margin-left:auto;font-size:12px;color:var(--ink2)}
+.row.movable{cursor:pointer;transition:background .15s}
+.row.movable:hover{background:var(--accent-soft)}
+.row.movable:active{background:#FFDCCB}
+.row.moved{animation:land .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes land{0%{background:var(--accent-soft);transform:translateX(0)}40%{transform:translateX(-4px)}100%{background:transparent;transform:none}}
+.hinttap{font-size:10px;color:var(--done);border:1px solid var(--line);border-radius:6px;padding:1px 5px;margin-left:6px}
+
+/* swipe affordance (variant B) */
+.swipewrap{position:relative;overflow:hidden}
+.swipebtns{position:absolute;inset:0;display:flex;justify-content:flex-end;align-items:stretch;border-radius:0}
+.swipebtns button{border:0;width:0;overflow:hidden;transition:width .25s cubic-bezier(.2,.8,.2,1);font-size:13px;font-weight:700;display:flex;align-items:center;white-space:nowrap}
+.swipebtns .edit{background:var(--accent);color:var(--on-accent)}
+.swipebtns .del{background:#D70015;color:#fff}
+body[data-entry="swipe"] .swipebtns .edit{width:84px}
+body[data-entry="swipe"] .swipebtns .del{width:64px}
+body[data-entry="swipe"] .row{padding-right:2px}
+.rowinner{display:flex;align-items:center;gap:12px;flex:1;background:var(--card);position:relative;z-index:1;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+body[data-entry="swipe"] .swipewrap:active .rowinner{transform:translateX(-148px)}
+.rowcontent{display:flex;align-items:center;gap:12px;flex:1;padding:11px 16px;font-size:15px}
+
+/* completed/focus side states */
+.side{width:390px;display:flex;flex-direction:column;gap:14px}
+.sidecard{background:var(--card);border-radius:20px;box-shadow:var(--shadow),var(--hairline);padding:14px 16px}
+.sidecard h3{font-size:14px;font-weight:900;margin-bottom:4px}
+.sidecard p{font-size:12.5px;color:var(--ink2);line-height:1.65}
+.sidecard .mini{display:flex;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px;margin-top:6px}
+.sidecard .mini:first-of-type{border-top:0}
+
+/* bottom dock */
+.dock{position:absolute;left:0;right:0;bottom:0;padding:10px 16px 22px;background:linear-gradient(180deg,rgba(246,241,234,0),var(--page) 38%);display:flex;gap:10px}
+.dock .quick{flex:none;width:96px;height:52px;border-radius:16px;background:linear-gradient(180deg,var(--accent-top),var(--accent));color:var(--on-accent);
+  font-size:17px;font-weight:900;border:0;box-shadow:0 6px 16px rgba(242,90,44,.35)}
+.dock .more{flex:1;height:52px;border-radius:16px;background:var(--card);border:1.5px solid var(--line);font-size:16px;font-weight:800;color:var(--ink)}
+
+/* sheet */
+.scrim{position:absolute;inset:0;background:rgba(42,36,32,.35);opacity:0;pointer-events:none;transition:opacity .25s;z-index:5}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:24px 24px 0 0;box-shadow:0 -12px 40px rgba(42,36,32,.25);
+  transform:translateY(105%);transition:transform .32s cubic-bezier(.2,.9,.25,1);z-index:6;padding:8px 20px 26px}
+body.sheetopen .scrim{opacity:1;pointer-events:auto}
+body.sheetopen .sheet{transform:none}
+.grabber{width:38px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 10px}
+.sheet h3{font-size:17px;font-weight:900;text-align:center}
+.sheet .ctx{text-align:center;font-size:13px;color:var(--ink2);margin-top:3px}
+.sheet .ctx b{color:var(--accent-text)}
+.pickers{margin-top:14px}
+/* calendar variant */
+.cal{display:none}
+body[data-picker="cal"] .cal{display:block}
+body[data-picker="cal"] .quickdays{display:none}
+.cal .mon{text-align:center;font-size:13px;font-weight:800;margin-bottom:8px}
+.cal table{border-collapse:collapse;width:100%;table-layout:fixed}
+.cal th{font-size:10.5px;color:var(--ink2);font-weight:700;padding:3px 0}
+.cal td{text-align:center;padding:3.5px 0}
+.cal td span{display:inline-flex;width:34px;height:34px;align-items:center;justify-content:center;border-radius:17px;font-size:13.5px;font-weight:700;cursor:pointer}
+.cal td span.off{color:#C9BFB4;cursor:default}
+.cal td span.sel{background:var(--accent);color:var(--on-accent);font-weight:900}
+.cal td span.today{box-shadow:inset 0 0 0 1.5px var(--accent)}
+/* quick-day variant */
+.quickdays{display:none;gap:8px}
+body[data-picker="quick"] .quickdays{display:flex}
+.qd{flex:1;border:1.5px solid var(--line);background:var(--page);border-radius:12px;padding:8px 4px;text-align:center;cursor:pointer}
+.qd .n{font-size:14px;font-weight:800}
+.qd .d{font-size:10.5px;color:var(--ink2);margin-top:1px}
+.qd.sel{border-color:var(--accent);background:var(--accent-soft)}
+.qd.sel .n{color:var(--accent-text)}
+.qd.off{opacity:.35;cursor:default}
+/* time wheel */
+.wheel{margin-top:14px;height:132px;overflow-y:scroll;scrollbar-width:none;border-top:1px solid var(--line);border-bottom:1px solid var(--line);position:relative}
+.wheel::-webkit-scrollbar{display:none}
+.wheel .tint{position:sticky;top:44px;height:43px;background:var(--accent-soft);border-radius:10px;margin:0 -6px;pointer-events:none}
+.wheel ul{list-style:none;padding:0 40px}
+.wheel li{height:44px;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:800;color:var(--ink2)}
+.wheel li.on{color:var(--ink);font-weight:900}
+.sheetbtns{display:flex;gap:10px;margin-top:16px}
+.sheetbtns .cancel{flex:1;height:50px;border-radius:15px;border:1.5px solid var(--line);background:var(--card);font-size:16px;font-weight:800;color:var(--ink2)}
+.sheetbtns .save{flex:1.6;height:50px;border-radius:15px;border:0;background:linear-gradient(180deg,var(--accent-top),var(--accent));color:var(--on-accent);font-size:16px;font-weight:900;box-shadow:0 6px 16px rgba(242,90,44,.35)}
+.sheetbtns .save:disabled{opacity:.4;box-shadow:none}
+
+/* toast */
+.toast{position:absolute;left:16px;right:16px;bottom:96px;background:var(--ink);color:#FBF3EC;border-radius:14px;padding:12px 16px;
+  display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:700;box-shadow:0 10px 28px rgba(42,36,32,.4);
+  opacity:0;transform:translateY(12px);transition:all .28s cubic-bezier(.2,.8,.2,1);pointer-events:none;z-index:7}
+body.toaston .toast{opacity:1;transform:none;pointer-events:auto}
+.toast button{border:0;background:none;color:#FF9A70;font-weight:900;font-size:14px}
+</style>
+</head>
+<body data-entry="swipe" data-picker="cal">
+
+<!-- ══════════ 主交互机：目标详情（读书 45/100 本）══════════ -->
+<div class="stage">
+  <div class="switches">
+    <label><input type="radio" name="entry" value="tap">入口 A · 轻点记录行</label>
+    <label><input type="radio" name="entry" value="swipe" checked>入口 B · 左滑「改时间」✓ 已选</label>
+  </div>
+  <div class="switches">
+    <label><input type="radio" name="picker" value="cal" checked>选择器 A · 日历+时刻 ✓ 已选</label>
+    <label><input type="radio" name="picker" value="quick">选择器 B · 快捷日期+时刻</label>
+  </div>
+  <p class="note">试着把「今天」的一条记录改到别的日子：分组、组头合计、柱状图、日均都会跟着动，Toast 可撤销。范围外（目标创建 11月20日 之前 / 未来）不可选。Esc 关闭面板。</p>
+
+  <div class="phone">
+    <div class="statusbar"><span class="num">21:10</span><span></span><span class="num">▮▮▮ ⚡</span></div>
+    <div class="content" id="content">
+      <div class="nav"><span class="back">‹</span><span class="title">读书</span><span style="width:36px;font-weight:800;text-align:right">···</span></div>
+      <div class="hero">
+        <div class="name">📖 读书</div>
+        <div class="big num" id="heroDone">45<small> / 100 本</small></div>
+        <div class="sub">还差 55 本</div>
+        <div class="bar"><i id="heroBar"></i></div>
+        <div class="meta"><span class="num" id="heroPct">45%</span><span class="num">11月20日开始</span></div>
+        <div class="pace">
+          <div><div class="k">日均</div><div class="v num" id="paceAvg">7.5 本</div></div>
+          <div><div class="k">预计达成</div><div class="v num" id="paceEta">1月10日</div></div>
+        </div>
+      </div>
+      <div class="chartcard">
+        <h4>最近 7 天 <span>共 <b class="num" id="chartSum">45</b> 本</span></h4>
+        <div class="chart" id="chart"></div>
+      </div>
+      <div id="log" style="padding-bottom:96px"></div>
+    </div>
+    <div class="dock">
+      <button class="quick num" id="dockQuick">+5</button>
+      <button class="more">打卡…</button>
+    </div>
+
+    <div class="scrim" onclick="closeSheet()"></div>
+    <div class="sheet" role="dialog" aria-label="改打卡时间">
+      <div class="grabber"></div>
+      <h3>改打卡时间</h3>
+      <p class="ctx" id="sheetCtx"><b>+5 本</b> · 现在 11月27日 21:10</p>
+      <div class="pickers">
+        <div class="cal">
+          <div class="mon num" id="calMon">2026年11月</div>
+          <table><thead><tr><th>日</th><th>一</th><th>二</th><th>三</th><th>四</th><th>五</th><th>六</th></tr></thead>
+          <tbody id="calBody"></tbody></table>
+        </div>
+        <div class="quickdays" id="quickDays"></div>
+        <div class="wheel" id="wheel"><div class="tint"></div><ul id="wheelList"></ul></div>
+      </div>
+      <div class="sheetbtns">
+        <button class="cancel" onclick="closeSheet()">取消</button>
+        <button class="save" id="saveBtn" onclick="saveTime()">改到 11月27日 21:10</button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"><span id="toastMsg">已改到 11月26日 21:30</span><button onclick="undoMove()">撤销</button></div>
+  </div>
+</div>
+
+<!-- ══════════ 旁列：变体与边界状态 ══════════ -->
+<div class="side">
+  <div class="sidecard">
+    <h3>入口 B · 左滑</h3>
+    <p>记录行左滑露出「改时间」（日落橘）和「删除」（红）。改时间和删除并存，互不影响。切到上面的「入口 B」在左机体验。</p>
+    <div class="swipewrap" style="border-radius:14px;border:1px solid var(--line)">
+      <div class="swipebtns"><button class="edit">🕐 改时间</button><button class="del">删除</button></div>
+      <div class="rowinner"><div class="rowcontent"><span class="amt num">+5</span><span class="flow num">42 → 45</span><span class="time num">21:10</span></div></div>
+    </div>
+  </div>
+  <div class="sidecard">
+    <h3>专注计量的目标 · 不可改</h3>
+    <p>记录来自真实专注会话，改了会和专注统计对不上：左滑只有「删除」，VoiceOver 不提供「修改时间」操作。</p>
+    <div class="mini"><span class="amt num">+25</span><span class="flow num">125 → 150 分钟</span><span class="time num">20:45</span></div>
+    <div class="mini"><span class="amt num">+25</span><span class="flow num">100 → 125 分钟</span><span class="time num">19:58</span></div>
+  </div>
+  <div class="sidecard">
+    <h3>已完成的目标 · 上限收紧</h3>
+    <p>可选范围改为「目标创建当天 → 完成时间」，不能把记录改到完成之后；进行中目标上限是「现在」。</p>
+    <div class="mini"><span style="font-weight:900">🏃 跑步 100 公里</span><span class="time num" style="margin-left:auto">11月24日完成</span></div>
+  </div>
+  <div class="sidecard">
+    <h3>边界行为</h3>
+    <p>· 某天最后一条被移走 → 该天分组整体消失<br>· 改时间不触发彩纸和触感（累计没变）<br>· 无改动关闭面板 → 什么都不发生<br>· 撤销后一切回到原时间（含生成任务所在日）<br>· 旧数据里没有生成任务的记录 → 只改记录本身</p>
+  </div>
+</div>
+
+<script>
+/* ---------- fixed timeline ---------- */
+const NOW = new Date(2026,10,27,21,10);            // 今天 11月27日 21:10
+const GOAL_START = new Date(2026,10,20);           // 目标创建 11月20日
+const UNIT = '本', TARGET = 100;
+const day = d => new Date(d.getFullYear(),d.getMonth(),d.getDate());
+const sameDay = (a,b) => day(a).getTime()===day(b).getTime();
+const addDays = (d,n) => { const x=new Date(d); x.setDate(x.getDate()+n); return x; };
+const WD = ['日','一','二','三','四','五','六'];
+const fDay = d => `${d.getMonth()+1}月${d.getDate()}日 周${WD[d.getDay()]}`;
+const fMin = d => `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+
+/* check-ins: 11月21–25 各一次 + 今天两条。id 供移动动画定位 */
+let checkins = [
+  {id:'a', amount:8,  at:new Date(2026,10,21,20,30)},
+  {id:'b', amount:6,  at:new Date(2026,10,22,21,5)},
+  {id:'c', amount:10, at:new Date(2026,10,23,19,40)},
+  {id:'d', amount:6,  at:new Date(2026,10,25,22,0)},
+  {id:'e', amount:5,  at:new Date(2026,10,27,8,40)},
+  {id:'f', amount:10, at:new Date(2026,10,27,21,10)},
+];
+let snapshot = null;
+
+const visible = () => [...checkins].sort((x,y)=>x.at-y.at);
+const total = () => visible().reduce((s,c)=>s+c.amount,0);
+
+/* ---------- render: hero / chart / log ---------- */
+function render(){
+  const done = total();
+  document.getElementById('heroDone').innerHTML = `${done}<small> / ${TARGET} ${UNIT}</small>`;
+  document.getElementById('heroBar').style.width = Math.min(100,done/TARGET*100)+'%';
+  document.getElementById('heroPct').textContent = Math.round(done/TARGET*100)+'%';
+  // pace: days since first check-in inclusive
+  const days = Math.round((day(NOW)-day(visible()[0].at))/864e5)+1;
+  const avg = done/days;
+  document.getElementById('paceAvg').textContent = avg.toFixed(1)+' '+UNIT;
+  document.getElementById('paceEta').textContent =
+    (new Set(visible().map(c=>day(c.at).getTime())).size>=3 && done<TARGET)
+      ? fDay(addDays(NOW, Math.ceil((TARGET-done)/avg))) : '—';
+  // chart
+  const sums = {};
+  visible().forEach(c=>sums[day(c.at).getTime()]=(sums[day(c.at).getTime()]||0)+c.amount);
+  const chart = document.getElementById('chart');
+  chart.innerHTML='';
+  let weekTotal=0;
+  for(let i=6;i>=0;i--){
+    const d = addDays(NOW,-i), v = sums[day(d).getTime()]||0; weekTotal+=v;
+    chart.insertAdjacentHTML('beforeend',
+      `<div class="col${i===0?' today':''}"><i style="height:${Math.max(3,v/14*100)}%"></i><b class="num">${v||''}</b></div>`);
+  }
+  document.getElementById('chartSum').textContent = weekTotal;
+  // log groups
+  const log = document.getElementById('log'); log.innerHTML='';
+  let running=0; const entries = visible().map(c=>{const e={...c,before:running}; running+=c.amount; return e;});
+  const groups=[];
+  for(const e of [...entries].reverse()){
+    const k=day(e.at).getTime();
+    if(groups.length && groups[groups.length-1].k===k) groups[groups.length-1].es.push(e);
+    else groups.push({k,day:day(e.at),es:[e]});
+  }
+  for(const g of groups){
+    const el=document.createElement('div'); el.className='group';
+    el.innerHTML=`<header><span class="d">${sameDay(g.day,NOW)?'今天':fDay(g.day)}</span><span class="t num">+${g.es.reduce((s,e)=>s+e.amount,0)}</span></header>`;
+    for(const e of g.es) el.appendChild(rowEl(e));
+    log.appendChild(el);
+  }
+}
+function rowEl(e){
+  const entry = document.querySelector('input[name=entry]:checked').value;
+  const movable = entry==='tap';
+  const w=document.createElement('div'); w.className='swipewrap';
+  if(entry==='swipe'){
+    w.innerHTML=`<div class="swipebtns"><button class="edit" onclick="openSheet('${e.id}')">🕐 改时间</button><button class="del">删除</button></div>`;
+  }
+  const inner=document.createElement('div'); inner.className='rowinner';
+  inner.innerHTML=`<div class="rowcontent${e.moved?'':''}" ${e.moved?'data-moved="1"':''}>
+    <span class="amt num">+${e.amount}</span><span class="flow num">${e.before} → ${e.before+e.amount}</span>
+    <span class="time num">${fMin(e.at)}</span>${movable?'<span class="hinttap">改时间 ›</span>':''}</div>`;
+  if(movable){ inner.className='row movable'; inner.onclick=()=>openSheet(e.id); inner.innerHTML=`<span class="amt num">+${e.amount}</span><span class="flow num">${e.before} → ${e.before+e.amount}</span><span class="time num">${fMin(e.at)}</span><span class="hinttap">改时间 ›</span>`; }
+  w.appendChild(inner);
+  if(e.moved){ inner.classList && inner.classList.add('moved'); setTimeout(()=>e.moved=false,600); }
+  return w;
+}
+
+/* ---------- sheet ---------- */
+let editing=null, pickDay=null, pickMin=null;
+function openSheet(id){
+  editing = checkins.find(c=>c.id===id); if(!editing) return;
+  pickDay = day(editing.at); pickMin = fMin(editing.at);
+  document.getElementById('sheetCtx').innerHTML = `<b>+${editing.amount} ${UNIT}</b> · 现在 ${fDay(pickDay)} ${pickMin}`;
+  renderCal(); renderQuick(); renderWheel(); updSave();
+  document.body.classList.add('sheetopen');
+}
+function closeSheet(){ document.body.classList.remove('sheetopen'); editing=null; }
+function inRange(d){ return day(d)>=GOAL_START && d<=NOW; }
+function updSave(){
+  const b=document.getElementById('saveBtn');
+  b.disabled = !pickDay || !inRange(new Date(pickDay.getFullYear(),pickDay.getMonth(),pickDay.getDate(),+pickMin.slice(0,2),+pickMin.slice(3)));
+  b.textContent = `改到 ${pickDay?pickDay.getDate()+'日':'—'} ${pickMin}`;
+}
+/* calendar */
+function renderCal(){
+  document.getElementById('calMon').textContent='2026年11月';
+  const first=new Date(2026,10,1), lead=first.getDay();
+  let html='';
+  for(let i=0;i<lead;i++) html+='<td></td>';
+  for(let d=1;d<=30;d++){
+    const date=new Date(2026,10,d), ok=inRange(date), sel=sameDay(date,pickDay);
+    html+=`<td><span class="${sel?'sel ':''}${ok?'':'off '}${sameDay(date,NOW)?'today':''}"
+      ${ok?`onclick="calPick(${d})"`:''}>${d}</span></td>`;
+    if((lead+d)%7===0) html+='</tr><tr>';
+  }
+  document.getElementById('calBody').innerHTML='<tr>'+html+'</tr>';
+}
+function calPick(d){ pickDay=new Date(2026,10,d); renderCal(); updSave(); }
+/* quick days */
+function renderQuick(){
+  const box=document.getElementById('quickDays'); box.innerHTML='';
+  [['今天',0],['昨天',-1],['前天',-2],['选日期…',-9]].forEach(([label,off])=>{
+    const d=addDays(NOW,off), el=document.createElement('div');
+    const isPicker = off===-9, ok = isPicker || inRange(d);
+    el.className='qd'+(sameDay(d,pickDay)&&!isPicker?' sel':'')+(ok?'':' off');
+    el.innerHTML=`<div class="n">${label}</div><div class="d num">${isPicker?'11月20日起':`${d.getMonth()+1}月${d.getDate()}日`}</div>`;
+    if(isPicker){ el.onclick=()=>{ document.querySelector('input[name=picker][value=cal]').checked=true; document.body.dataset.picker='cal'; }; }
+    else if(ok) el.onclick=()=>{ pickDay=d; renderQuick(); updSave(); };
+    box.appendChild(el);
+  });
+}
+/* time wheel */
+function renderWheel(){
+  const ul=document.getElementById('wheelList'); ul.innerHTML='';
+  for(let h=0;h<24;h++) for(let m of [0,15,30,45]){
+    const t=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+    ul.insertAdjacentHTML('beforeend',`<li data-t="${t}" class="${t===pickMin?'on num':'num'}" onclick="wheelPick('${t}')">${t}</li>`);
+  }
+  const on=ul.querySelector('li.on'); if(on) on.scrollIntoView({block:'center'});
+}
+function wheelPick(t){ pickMin=t; renderWheel(); updSave(); }
+
+/* ---------- save / undo ---------- */
+function saveTime(){
+  if(!editing) return;
+  const h=+pickMin.slice(0,2), m=+pickMin.slice(3);
+  const nt=new Date(pickDay.getFullYear(),pickDay.getMonth(),pickDay.getDate(),h,m);
+  if(!inRange(nt)) return;
+  snapshot = JSON.parse(JSON.stringify(checkins));
+  const old=editing.at;
+  editing.at=nt; editing.moved=true;
+  closeSheet(); render();
+  document.getElementById('toastMsg').textContent=`已改到 ${fDay(pickDay)} ${pickMin}（原 ${fMin(old)}）`;
+  document.body.classList.add('toaston');
+  clearTimeout(window._tt); window._tt=setTimeout(()=>document.body.classList.remove('toaston'),5000);
+}
+function undoMove(){
+  if(snapshot){ checkins=JSON.parse(JSON.stringify(snapshot)); checkins.forEach(c=>c.at=new Date(c.at)); }
+  document.body.classList.remove('toaston'); render();
+}
+/* variant switches */
+document.querySelectorAll('input[name=entry]').forEach(r=>r.onchange=()=>{document.body.dataset.entry=r.value; render();});
+document.querySelectorAll('input[name=picker]').forEach(r=>r.onchange=()=>{document.body.dataset.picker=r.value;});
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ if(document.body.classList.contains('sheetopen')) closeSheet(); else document.body.classList.remove('toaston'); }});
+
+render();
+</script>
+</body>
+</html>

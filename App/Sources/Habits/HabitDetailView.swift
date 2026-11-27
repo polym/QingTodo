@@ -74,19 +74,28 @@ struct HabitDetailView: View {
         }
     }
 
+    /// The month title. Swipe the grid to change month; VoiceOver adjusts the title or uses
+    /// its "上个月" / "下个月" actions (calendar EXPERIENCE.md, Accessibility Floor).
     private var monthHeader: some View {
-        HStack {
-            Button { shiftMonth(-1) } label: { Image(systemName: "chevron.left") }
-                .accessibilityLabel("上个月")
-            Spacer()
-            Text(month, format: .dateTime.year().month(.wide))
-                .font(.headline)
-            Spacer()
-            Button { shiftMonth(1) } label: { Image(systemName: "chevron.right") }
-                .accessibilityLabel("下个月")
-                .disabled(calendar.isDate(month, equalTo: .now, toGranularity: .month))
-        }
-        .buttonStyle(.borderless)
+        let canGoForward = !calendar.isDate(month, equalTo: .now, toGranularity: .month)
+        return Text(CalendarFormat.monthTitle(month, now: .now))
+            .font(.headline)
+            .frame(maxWidth: .infinity)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityValue("\(calendar.component(.year, from: month))年\(calendar.component(.month, from: month))月")
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment: if canGoForward { shiftMonth(1) }
+                case .decrement: shiftMonth(-1)
+                @unknown default: break
+                }
+            }
+            .accessibilityAction(named: "上个月") { shiftMonth(-1) }
+            .accessibilityAction(named: "下个月") { if canGoForward { shiftMonth(1) } }
+            .accessibilityScrollAction { edge in
+                if edge == .leading, canGoForward { shiftMonth(1) } else if edge == .trailing { shiftMonth(-1) }
+            }
+            .accessibilityIdentifier("habitMonthTitle")
     }
 
     private func monthGrid(_ days: Set<String>) -> some View {
@@ -95,7 +104,7 @@ struct HabitDetailView: View {
 
         return VStack(spacing: 6) {
             LazyVGrid(columns: columns, spacing: 0) {
-                ForEach(Array(CalendarMonth.weekdaySymbols(firstWeekday: firstWeekday, calendar: calendar).enumerated()), id: \.offset) { _, symbol in
+                ForEach(Array(CalendarMonth.weekdaySymbols(firstWeekday: firstWeekday, calendar: CalendarFormat.symbolCalendar).enumerated()), id: \.offset) { _, symbol in
                     Text(symbol)
                         .font(.caption)
                         .foregroundStyle(Color.textSecondary)
@@ -115,17 +124,30 @@ struct HabitDetailView: View {
                             withAnimation { HabitStore.toggle(habit, on: day, in: context) }
                         }
                     } else {
-                        Color.clear.frame(height: 40)
+                        Color.clear.frame(height: 44)
                     }
                 }
             }
         }
         .padding(.vertical, 4)
+        // Sideways swipe changes month. Drags starting at the screen's left edge belong to
+        // the back gesture.
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 20, coordinateSpace: .global).onEnded { value in
+                let w = value.translation.width
+                guard value.startLocation.x > 20, abs(w) > abs(value.translation.height), abs(w) > 40 else { return }
+                if w < 0 {
+                    if !calendar.isDate(month, equalTo: .now, toGranularity: .month) { shiftMonth(1) }
+                } else {
+                    shiftMonth(-1)
+                }
+            }
+        )
     }
 
     private func shiftMonth(_ delta: Int) {
         guard let next = CalendarMonth.month(byAdding: delta, to: month, calendar: calendar) else { return }
-        month = next
+        withAnimation(.easeOut(duration: 0.2)) { month = next }
     }
 }
 
@@ -143,6 +165,8 @@ private struct Stat: View {
     }
 }
 
+/// A day in the habit calendar: the calendar tab's cell, filled with the top heat level
+/// when checked (calendar DESIGN.md, habit-cell).
 private struct CheckInCell: View {
     let day: Date
     let isChecked: Bool
@@ -152,19 +176,13 @@ private struct CheckInCell: View {
 
     var body: some View {
         Button(action: onTap) {
-            Text(day, format: .dateTime.day())
-                .font(.subheadline.monospacedDigit())
-                .fontWeight(isToday ? .bold : .regular)
-                .foregroundStyle(isChecked ? Color.white : (isEnabled ? Color.primary : Color.secondary.opacity(0.5)))
-                .frame(width: 36, height: 36)
-                .background(Circle().fill(isChecked ? Color.accentColor : .clear))
-                .overlay(Circle().stroke(isToday && !isChecked ? Color.accentColor : .clear, lineWidth: 1.5))
-                .frame(maxWidth: .infinity, minHeight: 40)
+            HeatCell(day: day, count: 0, isToday: isToday, fixedLevel: isChecked ? .top : HeatLevel.none, isDimmed: !isEnabled)
+                .frame(maxWidth: .infinity, minHeight: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(!isEnabled)
-        .accessibilityLabel(Text(day, format: .dateTime.month().day()))
+        .accessibilityLabel(DayAccessibility.label(day, isToday: isToday))
         .accessibilityValue(isChecked ? "已打卡" : "未打卡")
         .accessibilityAddTraits(isChecked ? .isSelected : [])
     }

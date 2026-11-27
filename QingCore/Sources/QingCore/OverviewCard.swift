@@ -106,7 +106,7 @@ public struct OverviewCard: Equatable, Sendable {
             let headline = completed > 0
                 ? "完成了 \(completed) 件事"
                 : (kind == .today ? "今天还没有完成记录" : "这一天没有完成记录")
-            let detail = kind == .today && dueOpen > 0 ? ["今天截止的还有 \(dueOpen) 项没做完"] : []
+            let detail = dueOpen > 0 ? ["\(kind == .today ? "今天" : "当天")截止的还有 \(dueOpen) 项没做完"] : []
             return OverviewCard(title: shown, spokenTitle: spokenTitle, headline: headline,
                                 number: completed > 0 ? completed : nil, unit: "件事完成了", detail: detail)
         }

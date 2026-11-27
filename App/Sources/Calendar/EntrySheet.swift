@@ -4,13 +4,12 @@ import SwiftUI
 /// What the entry sheet asks the calendar to do once the sheet has closed. Undo runs
 /// after the sheet is gone because undoing a goal entry deletes the task it shows.
 enum EntrySheetAction {
-    case openTask(TaskItem)
     case openGoal(TaskItem)
     case undo(TaskItem)
 }
 
-/// Read-only details of a completed task, with a link to where it can be edited and a
-/// single undo for a mistaken completion. Same look as the Ideas action sheet; closed by
+/// Read-only details of a goal entry (check-in or finished goal), with a link to the goal
+/// and a single undo. Plain tasks open in the edit panel instead. Same look as the Ideas action sheet; closed by
 /// dragging down (or VoiceOver's escape gesture).
 struct EntrySheet: View {
     let task: TaskItem
@@ -67,12 +66,7 @@ struct EntrySheet: View {
     private func details(for kind: CalendarEntryKind) -> some View {
         switch kind {
         case .task:
-            infoRow(task.dueDate.map { "截止 \(CalendarFormat.shortDate($0))" } ?? "没有截止日")
-            let progress = SubtaskRules.progress(task.subtasks ?? [])
-            if progress.isShown {
-                let titles = (task.subtasks ?? []).filter { $0.deletedAt == nil }.sorted { $0.sortOrder < $1.sortOrder }.map(\.title)
-                infoRow("子任务 \(progress.text)", detail: titles.joined(separator: " · "))
-            }
+            EmptyView()
         case .checkIn(let goal):
             infoRow("目标：\(goal.title)", detail: "当前进度 \(goal.goalProgress.text)")
         case .goalCompletion(let goal):
@@ -85,16 +79,13 @@ struct EntrySheet: View {
     @ViewBuilder
     private func actions(for kind: CalendarEntryKind) -> some View {
         switch kind {
-        case .task:
-            mainButton("在任务中打开") { run(.openTask(task)) }
-            undoButton("标记为未完成")
         case .checkIn(let goal):
             mainButton("在目标中打开") { run(.openGoal(goal)) }
             undoButton("撤销这次打卡")
         case .goalCompletion(let goal):
             mainButton("在目标中打开") { run(.openGoal(goal)) }
             undoButton("恢复目标为进行中")
-        case .orphanGoalTask:
+        case .task, .orphanGoalTask:
             EmptyView()
         }
     }

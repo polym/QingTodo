@@ -2,9 +2,10 @@ import QingCore
 import SwiftUI
 
 /// The week strip, which is the month heat map folded down to the selected day's week.
-/// Unfolded it shows the whole month and pages sideways between months.
+/// Folded, a sideways swipe moves a week; unfolded it shows the whole month and pages
+/// sideways between months. A vertical drag folds and unfolds.
 struct FoldingCalendar: View {
-    /// The 36pt cell, the selection bar under it and room for today's outer ring.
+    /// The 36pt cell, the mark under it and room for today's outer ring.
     static let rowHeight: CGFloat = 52
 
     let months: [Date]
@@ -18,6 +19,14 @@ struct FoldingCalendar: View {
     let firstWeekday: Int
     let onSelect: (Date) -> Void
     let onSetOpen: (Bool) -> Void
+    let onStepWeek: (Int) -> Void
+
+    /// Which way the current drag goes, decided in its first 10pt and kept to the end, so
+    /// a diagonal drag does not both page and fold.
+    @State private var dragAxis: Axis?
+    /// Resets on its own when a drag is cancelled (no `onEnded`), so `dragAxis` cannot get
+    /// stuck and keep the month pager disabled.
+    @GestureState private var isDragging = false
 
     private var calendar: Calendar { .current }
 
@@ -37,7 +46,7 @@ struct FoldingCalendar: View {
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $visibleMonth)
             .scrollIndicators(.hidden)
-            .scrollDisabled(!isOpen)
+            .scrollDisabled(!isOpen || dragAxis == .vertical)
             .frame(height: isOpen ? CGFloat(rows(of: shown)) * Self.rowHeight : Self.rowHeight, alignment: .top)
             .clipped()
             if isOpen {
@@ -50,56 +59,60 @@ struct FoldingCalendar: View {
                     .padding(.top, 2)
                     .transition(.opacity)
                     .accessibilityIdentifier("calendarMonthSummary")
-                HeatLegend()
-                    .transition(.opacity)
             }
-            handle
         }
         .padding(.horizontal, 8)
-        .padding(.top, 8)
+        .padding(.vertical, 8)
         .paperCard(cornerRadius: 20)
         .padding(.horizontal, 13)
         .padding(.top, 4)
         .padding(.bottom, 8)
         .contentShape(Rectangle())
-        // Vertical drags fold and unfold; horizontal ones belong to the month pager.
+        // Vertical drags fold and unfold. Horizontal ones step a week while folded and
+        // belong to the month pager while unfolded.
         .simultaneousGesture(
-            DragGesture(minimumDistance: 12).onEnded { value in
-                let h = value.translation.height
-                guard abs(h) > abs(value.translation.width) else { return }
-                if h > 30 { onSetOpen(true) } else if h < -30 { onSetOpen(false) }
-            }
+            DragGesture(minimumDistance: 10)
+                .updating($isDragging) { _, state, _ in state = true }
+                .onChanged { value in
+                    if dragAxis == nil {
+                        dragAxis = abs(value.translation.width) > abs(value.translation.height) ? .horizontal : .vertical
+                    }
+                }
+                .onEnded { value in
+                    let w = value.translation.width, h = value.translation.height
+                    // Falls back to the end position if the axis was already cleared.
+                    let axis = dragAxis ?? (abs(w) > abs(h) ? .horizontal : .vertical)
+                    dragAxis = nil
+                    switch axis {
+                    case .vertical:
+                        if h > 30 { onSetOpen(true) } else if h < -30 { onSetOpen(false) }
+                    case .horizontal where !isOpen && abs(w) > 30:
+                        // ponytail: the week swaps on release, no push transition; add one if it feels abrupt on device.
+                        onStepWeek(w < 0 ? 1 : -1)
+                    default:
+                        break
+                    }
+                }
         )
+        .onChange(of: isDragging) { _, dragging in
+            if !dragging { dragAxis = nil }
+        }
         .sensoryFeedback(.selection, trigger: selectedDay)
     }
 
     private var weekdayRow: some View {
         let symbols = CalendarMonth.weekdaySymbols(firstWeekday: firstWeekday, calendar: CalendarFormat.symbolCalendar)
-        let selectedColumn = (calendar.component(.weekday, from: selectedDay) - firstWeekday + 7) % 7
         return HStack(spacing: 0) {
-            ForEach(Array(symbols.enumerated()), id: \.offset) { index, symbol in
+            ForEach(Array(symbols.enumerated()), id: \.offset) { _, symbol in
                 Text(symbol)
                     .font(.caption2)
-                    .fontWeight(index == selectedColumn ? .heavy : .regular)
-                    .foregroundStyle(index == selectedColumn ? Color.accentText : Color.textSecondary)
+                    .foregroundStyle(Color.textSecondary)
                     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .frame(maxWidth: .infinity)
             }
         }
         .padding(.top, 2)
         .accessibilityHidden(true)
-    }
-
-    private var handle: some View {
-        Button { onSetOpen(!isOpen) } label: {
-            Capsule()
-                .fill(Color(.tertiaryLabel))
-                .frame(width: 36, height: 5)
-                .frame(maxWidth: .infinity, minHeight: 16)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(isOpen ? "收起月历" : "展开月历")
     }
 
     private func monthGrid(_ month: Date) -> some View {
@@ -138,8 +151,8 @@ struct FoldingCalendar: View {
             Button { onSelect(day) } label: {
                 VStack(spacing: 4) {
                     HeatCell(day: day, count: count, isSelected: day == selectedDay && !hidden, isToday: isToday,
-                             isFuture: isFuture, plannedCount: planned)
-                    SelectionBar(visible: day == selectedDay && !hidden)
+                             isFuture: isFuture)
+                    UnderMark(isSelected: day == selectedDay && !hidden, hasPlan: isFuture && planned > 0)
                 }
                 .frame(maxWidth: .infinity, minHeight: Self.rowHeight)
                 .contentShape(Rectangle())
@@ -173,31 +186,5 @@ struct FoldingCalendar: View {
         let inMonth = counts.filter { interval.contains($0.key) }
         let total = inMonth.values.reduce(0, +)
         return total == 0 ? "这个月没有完成记录" : "完成 \(total) 件事 · \(inMonth.count) 天有记录"
-    }
-}
-
-/// "少 ▢▢▢■ 多" under the unfolded month.
-private struct HeatLegend: View {
-    @Environment(\.colorSchemeContrast) private var contrast
-
-    var body: some View {
-        HStack(spacing: 4) {
-            Text("少")
-            ForEach([HeatLevel.low, .medium, .high, .top], id: \.self) { level in
-                RoundedRectangle(cornerRadius: 4, style: .continuous)
-                    .fill(Color.heatFill(level))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 4, style: .continuous)
-                            .strokeBorder(contrast == .increased ? Color.goalInkSecondary : (level == .low ? .heatLowStroke : .clear), lineWidth: 1)
-                    }
-                    .frame(width: 12, height: 12)
-            }
-            Text("多")
-        }
-        .font(.caption2)
-        .foregroundStyle(Color.textSecondary)
-        .frame(maxWidth: .infinity)
-        .padding(.top, 6)
-        .accessibilityHidden(true)
     }
 }

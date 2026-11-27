@@ -31,6 +31,20 @@ struct CalendarUndoTests {
         #expect(task.completedAt == past)
     }
 
+    /// The edit panel's checkbox: unchecking and checking again leaves the entry on its day.
+    @Test func checkingAgainKeepsTheOriginalCompletionTime() throws {
+        let inbox = try TaskStore.ensureInbox(in: context)
+        let task = try #require(TaskStore.addTask(titled: "交水电费", to: inbox, in: context))
+        task.complete(at: past)
+        let feedback = CompletionFeedback()
+
+        feedback.reopen(task)
+        feedback.complete(task, at: past)
+        #expect(task.status == .completed)
+        #expect(task.completedAt == past)
+        #expect(feedback.toast?.message == "已完成")
+    }
+
     @Test func reopeningChecklistGoalThenUndoKeepsOriginalDay() throws {
         let goal = try #require(try TaskStore.addGoal(named: "读完 4 本书", type: .checklist, targetInput: "", in: context))
         try TaskStore.completeGoal(goal, at: past, in: context)

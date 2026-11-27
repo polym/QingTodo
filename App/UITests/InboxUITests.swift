@@ -138,7 +138,7 @@ final class InboxUITests: XCTestCase {
         header.tap()
         XCTAssertTrue(app.buttons["completedTaskRow"].waitForExistence(timeout: 2))
 
-        app.buttons.matching(NSPredicate(format: "identifier == 'taskCheckbox' AND label BEGINSWITH '恢复：'")).firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "identifier == 'taskCheckbox' AND label BEGINSWITH '标记为未完成：'")).firstMatch.tap()
         XCTAssertTrue(task("买牛奶").waitForExistence(timeout: 2))
         XCTAssertEqual(openCount("收集箱"), 1)
     }
@@ -158,7 +158,7 @@ final class InboxUITests: XCTestCase {
         header.tap()
         XCTAssertTrue(app.buttons["completedTaskRow"].waitForExistence(timeout: 2))
 
-        app.buttons.matching(NSPredicate(format: "identifier == 'taskCheckbox' AND label BEGINSWITH '恢复：'")).firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "identifier == 'taskCheckbox' AND label BEGINSWITH '标记为未完成：'")).firstMatch.tap()
         XCTAssertTrue(task("买牛奶").waitForExistence(timeout: 2))
         XCTAssertEqual(openCount("任务中心"), 1)
     }

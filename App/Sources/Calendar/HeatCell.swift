@@ -2,22 +2,26 @@ import QingCore
 import SwiftUI
 
 /// A day square colored by how much was done. It keeps its shape and size when selected (the
-/// selection is the orange bar under it, `SelectionBar`); today gets an orange outer ring.
+/// selection is the orange bar under it, `UnderMark`); today gets an orange outer ring.
+/// The habit calendar uses it too, with a fixed fill for checked days.
 struct HeatCell: View {
     let day: Date
     let count: Int
     var isSelected = false
     var isToday = false
     var isFuture = false
-    /// Open tasks due on this (future) day; shown as a small dot inside the cell.
-    var plannedCount = 0
+    /// Set by the habit calendar: the fill to use instead of one counted from `count`,
+    /// and no count line under the number.
+    var fixedLevel: HeatLevel?
+    /// Gray number, for days that cannot be acted on.
+    var isDimmed = false
     var size: CGFloat = 36
 
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     @Environment(\.legibilityWeight) private var legibilityWeight
 
-    private var level: HeatLevel { isFuture ? .none : HeatLevel(count: count) }
+    private var level: HeatLevel { fixedLevel ?? (isFuture ? .none : HeatLevel(count: count)) }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
@@ -27,26 +31,17 @@ struct HeatCell: View {
                 .font(.subheadline.monospacedDigit())
                 .fontWeight(numberWeight)
                 .fontDesign(.rounded)
-            if differentiateWithoutColor && level != .none {
+            if differentiateWithoutColor && level != .none && fixedLevel == nil {
                 Text("\(count)")
                     .font(.caption2.monospacedDigit())
             }
         }
-        .foregroundStyle(Color.heatInk(level))
+        .foregroundStyle(isDimmed && level == .none ? Color.goalInkSecondary : Color.heatInk(level))
         // Two lines must fit the 36pt cell.
         .dynamicTypeSize(...(differentiateWithoutColor ? DynamicTypeSize.xLarge : .xxxLarge))
         .frame(width: size, height: size)
         .background(shape.fill(fill))
         .overlay(shape.strokeBorder(strokeColor, lineWidth: strokeWidth))
-        .overlay(alignment: .topTrailing) {
-            if isFuture && plannedCount > 0 {
-                Circle()
-                    .fill(Color.textSecondary)
-                    .frame(width: 5, height: 5)
-                    .padding(4)
-                    .accessibilityHidden(true)
-            }
-        }
         .overlay {
             // Today: a 2pt card-colored gap, then a 2pt orange ring, outside the cell so it
             // still shows on the orange heat fills.
@@ -69,8 +64,10 @@ struct HeatCell: View {
 
     private var strokeWidth: CGFloat { 1 }
 
+    /// Regular by default: the mark under the cell shows the selection. Bold Text and
+    /// Differentiate Without Color keep the selected day and today in bold too.
     private var numberWeight: Font.Weight {
-        let strong = isSelected || isToday
+        let strong = (isSelected || isToday) && (legibilityWeight == .bold || differentiateWithoutColor)
         if legibilityWeight == .bold { return strong ? .heavy : .semibold }
         return strong ? .bold : .regular
     }
@@ -95,18 +92,29 @@ enum DayAccessibility {
     }
 }
 
-/// The selected day's mark: a short orange bar under its cell (palette DESIGN.md, option A).
-struct SelectionBar: View {
-    var visible: Bool
+/// The one mark under a calendar cell: the selected day's short orange bar, or a gray dot
+/// for a future day with open tasks due (calendar DESIGN.md, under-slot). Never both.
+struct UnderMark: View {
+    var isSelected: Bool
+    var hasPlan = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
-        Capsule()
-            .fill(Color.goalAction)
-            .frame(width: visible ? 16 : 4, height: 3.5)
-            .opacity(visible ? 1 : 0)
-            .animation(reduceMotion ? .easeInOut(duration: 0.2) : .snappy(duration: 0.25), value: visible)
-            .accessibilityHidden(true)
+        let increased = contrast == .increased
+        ZStack {
+            Capsule()
+                .fill(increased ? Color.accentText : Color.goalAction)
+                .frame(width: isSelected ? (increased ? 20 : 16) : 4, height: increased ? 4 : 3.5)
+                .opacity(isSelected ? 1 : 0)
+            Circle()
+                .fill(Color.goalInkSecondary)
+                .frame(width: 5, height: 5)
+                .opacity(!isSelected && hasPlan ? 1 : 0)
+        }
+        .frame(height: 5)
+        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .snappy(duration: 0.25), value: isSelected)
+        .accessibilityHidden(true)
     }
 }

@@ -30,7 +30,7 @@ final class ModulesUITests: XCTestCase {
         XCTAssertEqual(labels, ["日历", "任务", "目标进度", "闪念"])
 
         openTab("日历")
-        XCTAssertTrue(app.buttons["calendarToday"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.buttons["calendarTitle"].waitForExistence(timeout: 2))
 
         openTab("目标进度")
         XCTAssertTrue(app.navigationBars["目标进度"].waitForExistence(timeout: 2))

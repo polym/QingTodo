@@ -14,14 +14,27 @@ final class EditPanelPresenter {
     @ObservationIgnored var sourceFrame: CGRect?
     @ObservationIgnored private(set) var page: TaskPage = .taskCenter
     @ObservationIgnored private(set) var feedback: CompletionFeedback?
-    @ObservationIgnored private var originalDue: Date?
+    /// The task as it was when the panel opened.
+    @ObservationIgnored private(set) var opened: Snapshot?
+    /// Set by pages that pick their own hint on close (the Calendar tab).
+    @ObservationIgnored private var onClose: ((TaskItem, Snapshot) -> Void)?
+
+    struct Snapshot {
+        let status: TaskStatus
+        let dueDate: Date?
+        let completedAt: Date?
+    }
 
     var isOpen: Bool { task != nil && !isClosing }
 
-    func open(_ task: TaskItem, from page: TaskPage, feedback: CompletionFeedback) {
+    func open(
+        _ task: TaskItem, from page: TaskPage, feedback: CompletionFeedback,
+        onClose: ((TaskItem, Snapshot) -> Void)? = nil
+    ) {
         self.page = page
         self.feedback = feedback
-        originalDue = task.dueDate
+        self.onClose = onClose
+        opened = Snapshot(status: task.status, dueDate: task.dueDate, completedAt: task.completedAt)
         isClosing = false
         self.task = task
     }
@@ -30,9 +43,13 @@ final class EditPanelPresenter {
     /// Without `showingHint` (give up, delete) the card is gone, so the panel only fades.
     func close(showingHint: Bool = true, reduceMotion: Bool = false) {
         guard let task, !isClosing else { return }
-        if showingHint, task.status == .open, task.deletedAt == nil,
-           let hint = LeaveHint.afterEdit(page: page, from: originalDue, to: task.dueDate, now: .now) {
-            feedback?.showHint(hint)
+        if showingHint, task.deletedAt == nil, let opened {
+            if let onClose {
+                onClose(task, opened)
+            } else if task.status == .open,
+                      let hint = LeaveHint.afterEdit(page: page, from: opened.dueDate, to: task.dueDate, now: .now) {
+                feedback?.showHint(hint)
+            }
         }
         guard showingHint, !reduceMotion, sourceFrame != nil else {
             withAnimation(.easeOut(duration: 0.25)) { self.task = nil }
@@ -61,7 +78,8 @@ struct EditPanelOverlay: View {
                     task: task,
                     feedback: feedback,
                     sourceFrame: presenter.sourceFrame,
-                    isClosing: presenter.isClosing
+                    isClosing: presenter.isClosing,
+                    openedCompletedAt: presenter.opened?.completedAt
                 ) { presenter.close(showingHint: $0, reduceMotion: reduceMotion) }
                     .id(task.id)
                     .transition(.opacity)
@@ -77,6 +95,7 @@ private struct EditPanelScreen: View {
     let feedback: CompletionFeedback
     let sourceFrame: CGRect?
     let isClosing: Bool
+    let openedCompletedAt: Date?
     let onClose: (_ showingHint: Bool) -> Void
 
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -92,7 +111,7 @@ private struct EditPanelScreen: View {
             backdrop
                 .opacity(lifted || reduceMotion || sourceFrame == nil ? 1 : 0)
             VStack(spacing: 0) {
-                EditPanel(task: task, feedback: feedback, onClose: onClose)
+                EditPanel(task: task, feedback: feedback, openedCompletedAt: openedCompletedAt, onClose: onClose)
                     .frame(maxHeight: 600)
                     .background(GeometryReader { proxy in
                         Color.clear
@@ -146,6 +165,9 @@ private struct EditPanelScreen: View {
 private struct EditPanel: View {
     @Bindable var task: TaskItem
     let feedback: CompletionFeedback
+    /// When the task was done, if it was done when the panel opened. Checking it again
+    /// after unchecking keeps that time, so the calendar entry stays on its day.
+    let openedCompletedAt: Date?
     let onClose: (_ showingHint: Bool) -> Void
 
     @Environment(\.colorSchemeContrast) private var contrast
@@ -175,6 +197,14 @@ private struct EditPanel: View {
                     .accessibilityIdentifier("panelNote")
                     .panelRow()
                 if isOpenTask && !task.isGenerated { focusSection }
+                if let completedAt = task.completedAt, !isOpenTask {
+                    Text("完成于 \(CalendarFormat.dayLabel(completedAt)) \(CalendarFormat.time(completedAt))")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.goalInkSecondary)
+                        .accessibilityLabel("完成于 \(completedAt.formatted(.dateTime.month().day().weekday(.wide).hour().minute().locale(CalendarFormat.locale)))")
+                        .accessibilityIdentifier("panelCompletedAt")
+                        .panelRow(top: 10)
+                }
                 dateSection
                 prioritySection
                 subtaskSection
@@ -207,9 +237,9 @@ private struct EditPanel: View {
         HStack(spacing: 12) {
             TaskCheckbox(task: task) {
                 if task.status == .completed {
-                    withAnimation { task.reopen() }
+                    feedback.reopen(task)
                 } else {
-                    feedback.complete(task)
+                    feedback.complete(task, at: openedCompletedAt ?? .now)
                 }
             }
             TextField("任务标题", text: $title, axis: .vertical)
@@ -304,7 +334,7 @@ private struct EditPanel: View {
                     displayedComponents: .date
                 )
                 .datePickerStyle(.graphical)
-                // ponytail: brand stays here until the dark-mode picker is checked on device (unify EXPERIENCE.md).
+                // accent-text, not accent: the picker writes text in its tint (calendar DESIGN.md).
                 .tint(Color.brand)
                 .labelsHidden()
                 .panelRow()

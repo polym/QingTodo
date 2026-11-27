@@ -46,3 +46,21 @@ public enum LeaveHint {
         return formatter.string(from: date)
     }
 }
+
+/// Message after a task's due date changed from the Calendar tab. Shown with undo, so
+/// it only says where the task went; there is no "在日历中查看" here.
+public enum CalendarLeaveHint {
+    /// Nil when the due day did not change.
+    public static func message(from old: Date?, to new: Date?, now: Date, calendar: Calendar = .current) -> String? {
+        switch (old, new) {
+        case (nil, nil): return nil
+        case let (a?, b?) where calendar.isDate(a, inSameDayAs: b): return nil
+        case (_, nil): return "已移到收集箱"
+        case let (_, due?):
+            let today = calendar.startOfDay(for: now)
+            if calendar.isDate(due, inSameDayAs: today) { return "已安排到今天" }
+            let label = LeaveHint.dayLabel(due, calendar: calendar)
+            return due < today ? "已安排到 \(label)，已逾期" : "已安排到 \(label)"
+        }
+    }
+}

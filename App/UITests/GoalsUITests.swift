@@ -471,7 +471,7 @@ final class GoalsUITests: XCTestCase {
         // A generated task opens its goal instead of the task editor.
         row.tap()
         XCTAssertTrue(app.descendants(matching: .any)["goalHero"].waitForExistence(timeout: 2), "Goal detail did not open")
-        XCTAssertFalse(app.descendants(matching: .any)["detailTitle"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["editPanel"].exists)
 
         goalMenu("删除目标")
         XCTAssertTrue(app.staticTexts["已删除目标"].waitForExistence(timeout: 2))

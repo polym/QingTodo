@@ -15,10 +15,12 @@ final class CompletionFeedback {
     /// Undo for the action behind the current toast. A newer toast replaces it.
     @ObservationIgnored private var pendingUndo: (() -> Void)?
 
-    func complete(_ task: TaskItem) {
+    /// `at` keeps an earlier completion time when a task reopened in the edit panel is
+    /// checked again, so its calendar entry stays on the day it was done.
+    func complete(_ task: TaskItem, at date: Date = .now) {
         let id = task.id
         fadingIDs.insert(id)
-        task.complete(at: .now)
+        task.complete(at: date)
         show("已完成") { task.reopen() }
         Task {
             try? await Task.sleep(for: .milliseconds(300))
@@ -134,8 +136,7 @@ final class CompletionFeedback {
     func move(_ checkIn: GoalCheckIn, to date: Date, in context: ModelContext) {
         let moved = withAnimation(.default, { try? TaskStore.moveCheckIn(checkIn, to: date, in: context) })
         guard let original = moved.flatMap({ $0 }) else { return }
-        let weekday = date.formatted(.dateTime.weekday(.abbreviated).locale(CalendarFormat.locale))
-        show("已改到 \(CalendarFormat.shortDate(date)) \(weekday) \(CalendarFormat.time(date))") {
+        show("已改到 \(CalendarFormat.dayLabel(date)) \(CalendarFormat.time(date))") {
             _ = try? TaskStore.moveCheckIn(checkIn, to: original, in: context)
         }
     }
@@ -504,7 +505,8 @@ struct TaskCheckbox: View {
         .buttonStyle(.plain)
         .sensoryFeedback(.impact(weight: .light), trigger: done) { _, isDone in isDone }
         .padding(.horizontal, -9)
-        .accessibilityLabel(done ? "恢复：\(task.title)" : "完成：\(task.title)")
+        .accessibilityLabel(done ? "标记为未完成：\(task.title)" : "完成：\(task.title)")
+        .accessibilityValue(done ? "已完成" : "未完成")
         .accessibilityIdentifier("taskCheckbox")
     }
 }

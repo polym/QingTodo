@@ -72,3 +72,45 @@ struct LeaveHintAfterEditTests {
         #expect(hint(.taskCenter, day(15), day(16)) == nil)
     }
 }
+
+/// Hints after editing a task's due date from the Calendar tab (calendar EXPERIENCE.md,
+/// Voice and Tone): where it went, always with undo, never "在日历中查看".
+struct CalendarLeaveHintTests {
+    var calendar: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "Asia/Shanghai")!
+        return c
+    }
+
+    /// Friday 2026-11-27 13:00 Shanghai.
+    var now: Date { day(27, hour: 13) }
+
+    func day(_ d: Int, month: Int = 11, hour: Int = 0) -> Date {
+        calendar.date(from: DateComponents(year: 2026, month: month, day: d, hour: hour))!
+    }
+
+    func hint(_ old: Date?, _ new: Date?) -> String? {
+        CalendarLeaveHint.message(from: old, to: new, now: now, calendar: calendar)
+    }
+
+    @Test func movedToAnotherFutureDay() {
+        #expect(hint(day(3, month: 12), day(4, month: 12)) == "已安排到 12月4日 周五")
+    }
+
+    @Test func movedToToday() {
+        #expect(hint(day(3, month: 12), day(27, hour: 9)) == "已安排到今天")
+    }
+
+    @Test func movedIntoThePastIsOverdue() {
+        #expect(hint(day(3, month: 12), day(20)) == "已安排到 11月20日 周五，已逾期")
+    }
+
+    @Test func clearedGoesToInbox() {
+        #expect(hint(day(3, month: 12), nil) == "已移到收集箱")
+    }
+
+    @Test func sameDayOrStillUndatedSaysNothing() {
+        #expect(hint(day(3, month: 12), day(3, month: 12, hour: 18)) == nil)
+        #expect(hint(nil, nil) == nil)
+    }
+}

@@ -770,6 +770,7 @@ struct CheckInTimeSheet: View {
                         .foregroundStyle(Color.textSecondary)
                     DatePicker("日期", selection: $date, in: range, displayedComponents: .date)
                         .datePickerStyle(.graphical)
+                        .tint(Color.brand)
                         .accessibilityIdentifier("checkInTimePicker")
                     DatePicker("时间", selection: $date, in: range, displayedComponents: .hourAndMinute)
                         .datePickerStyle(.wheel)

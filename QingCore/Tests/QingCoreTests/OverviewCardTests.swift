@@ -149,8 +149,12 @@ struct OverviewCardTests {
         #expect(empty.title == "11月24日 星期二")
         #expect(empty.headline == "这一天没有完成记录")
         #expect(empty.detail == nil)
-        // Open tasks only count today.
-        #expect(day(.past, completed: 1, dueOpen: 2).detail == nil)
+    }
+
+    @Test func pastDayWithOpenTasksDueSaysSo() {
+        let card = day(.past, completed: 1, dueOpen: 2)
+        #expect(card.detail == "当天截止的还有 2 项没做完")
+        #expect(card.spoken == "11月24日 星期二，完成了 1 件事，当天截止的还有 2 项没做完")
     }
 
     @Test func futureDays() {

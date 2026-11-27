@@ -69,6 +69,11 @@ enum CalendarFormat {
         return month.formatted(style.locale(locale))
     }
 
+    /// "12月3日 周四", the same as `LeaveHint`'s day label.
+    static func dayLabel(_ day: Date) -> String {
+        "\(shortDate(day)) \(day.formatted(.dateTime.weekday(.abbreviated).locale(locale)))"
+    }
+
     /// "11月18日"
     static func shortDate(_ date: Date) -> String {
         // Built from parts: the zh format style renders month + day as "11/18".

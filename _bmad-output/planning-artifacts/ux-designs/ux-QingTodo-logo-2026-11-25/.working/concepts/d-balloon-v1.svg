@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><title>D balloon with a tick at the string end</title>
+<defs><mask id="hl" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256"><rect width="256" height="256" fill="#fff"/><path d="M90 92C90 74 100 60 114 54" fill="none" stroke="#000" stroke-width="11" stroke-linecap="round"/></mask></defs>
+<g transform="rotate(-8 128 128) translate(0 4)">
+<path mask="url(#hl)" d="M128 26C168 26 194 60 194 98C194 136 162 168 128 170C94 168 62 136 62 98C62 60 88 26 128 26Z"/>
+<path d="M118 166L138 166L128 183.3Z" stroke="#000" stroke-width="8" stroke-linejoin="round"/>
+<path d="M128 184C126 200 108 204 110 218L122 230L142 208" fill="none" stroke="#000" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</g></svg>

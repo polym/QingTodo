@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1600" height="840" viewBox="0 0 1600 840"><defs><filter id="grey"><feColorMatrix type="saturate" values="0"/></filter></defs><rect width="1600" height="840" fill="#f7f7f4"/><text x="60" y="78" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="40" font-weight="700" fill="#161616">Logo concepts</text><text x="60" y="116" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="20" fill="#6b6b6b">Concepts for review — pick a direction (or tell me what you like in each).</text><rect x="60" y="150" width="474.667" height="630" rx="18" fill="#fff" stroke="#161616" stroke-width="2"/><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="90" y="190" width="414.667" height="300" preserveAspectRatio="xMidYMid meet"><title>D balloon with a tick highlight</title>
+<defs><mask id="c0-hl" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256"><rect width="256" height="256" fill="#fff"/><path d="M80 88L95 103L120 70" fill="none" stroke="#000" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></mask></defs>
+<g transform="rotate(-8 128 128) translate(0 4)">
+<path mask="url(#c0-hl)" d="M128 26C168 26 194 60 194 98C194 136 162 168 128 170C94 168 62 136 62 98C62 60 88 26 128 26Z"/>
+<path d="M118 166L138 166L128 183.3Z" stroke="#000" stroke-width="8" stroke-linejoin="round"/>
+<path d="M128 184C120 204 142 214 132 238" fill="none" stroke="#000" stroke-width="9" stroke-linecap="round"/>
+</g></svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="90" y="516" width="64" height="64" preserveAspectRatio="xMidYMid meet"><title>D balloon with a tick highlight</title>
+<defs><mask id="s064-hl" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256"><rect width="256" height="256" fill="#fff"/><path d="M80 88L95 103L120 70" fill="none" stroke="#000" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></mask></defs>
+<g transform="rotate(-8 128 128) translate(0 4)">
+<path mask="url(#s064-hl)" d="M128 26C168 26 194 60 194 98C194 136 162 168 128 170C94 168 62 136 62 98C62 60 88 26 128 26Z"/>
+<path d="M118 166L138 166L128 183.3Z" stroke="#000" stroke-width="8" stroke-linejoin="round"/>
+<path d="M128 184C120 204 142 214 132 238" fill="none" stroke="#000" stroke-width="9" stroke-linecap="round"/>
+</g></svg>
+</g><text x="122" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">64px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="180" y="548" width="32" height="32" preserveAspectRatio="xMidYMid meet"><title>D balloon with a tick highlight</title>
+<defs><mask id="s032-hl" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256"><rect width="256" height="256" fill="#fff"/><path d="M80 88L95 103L120 70" fill="none" stroke="#000" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></mask></defs>
+<g transform="rotate(-8 128 128) translate(0 4)">
+<path mask="url(#s032-hl)" d="M128 26C168 26 194 60 194 98C194 136 162 168 128 170C94 168 62 136 62 98C62 60 88 26 128 26Z"/>
+<path d="M118 166L138 166L128 183.3Z" stroke="#000" stroke-width="8" stroke-linejoin="round"/>
+<path d="M128 184C120 204 142 214 132 238" fill="none" stroke="#000" stroke-width="9" stroke-linecap="round"/>
+</g></svg>
+</g><text x="196" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">32px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="238" y="564" width="16" height="16" preserveAspectRatio="xMidYMid meet"><title>D balloon with a tick highlight</title>
+<defs><mask id="s016-hl" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256"><rect width="256" height="256" fill="#fff"/><path d="M80 88L95 103L120 70" fill="none" stroke="#000" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></mask></defs>
+<g transform="rotate(-8 128 128) translate(0 4)">
+<path mask="url(#s016-hl)" d="M128 26C168 26 194 60 194 98C194 136 162 168 128 170C94 168 62 136 62 98C62 60 88 26 128 26Z"/>
+<path d="M118 166L138 166L128 183.3Z" stroke="#000" stroke-width="8" stroke-linejoin="round"/>
+<path d="M128 184C120 204 142 214 132 238" fill="none" stroke="#000" stroke-width="9" stroke-linecap="round"/>
+</g></svg>
+</g><text x="246" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">16px</text><text x="90.0" y="636" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#161616">A · 对勾气球</text><text x="90.0" y="664" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="700" fill="#161616" letter-spacing="1.5">RECOMMENDED</text><text x="90.0" y="698" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">一只飘起来的气球，高光是一个小对勾</text><rect x="562.667" y="150" width="474.667" height="630" rx="18" fill="#fff" stroke="#e4e4e0" stroke-width="1"/><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="592.667" y="190" width="414.667" height="300" preserveAspectRatio="xMidYMid meet"><title>E kite</title>
+<defs><mask id="c1-sp" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256"><rect width="256" height="256" fill="#fff"/><path d="M128 20V200M60 86H196" stroke="#000" stroke-width="10"/></mask></defs>
+<g transform="translate(-13 0) rotate(15 128 128) translate(0 -10)">
+<path mask="url(#c1-sp)" d="M128 28L186 86L128 186L70 86Z" stroke="#000" stroke-width="14" stroke-linejoin="round"/>
+<path d="M128 194C112 208 146 220 128 242" fill="none" stroke="#000" stroke-width="10" stroke-linecap="round"/>
+</g></svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="592.667" y="516" width="64" height="64" preserveAspectRatio="xMidYMid meet"><title>E kite</title>
+<defs><mask id="s164-sp" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256"><rect width="256" height="256" fill="#fff"/><path d="M128 20V200M60 86H196" stroke="#000" stroke-width="10"/></mask></defs>
+<g transform="translate(-13 0) rotate(15 128 128) translate(0 -10)">
+<path mask="url(#s164-sp)" d="M128 28L186 86L128 186L70 86Z" stroke="#000" stroke-width="14" stroke-linejoin="round"/>
+<path d="M128 194C112 208 146 220 128 242" fill="none" stroke="#000" stroke-width="10" stroke-linecap="round"/>
+</g></svg>
+</g><text x="624.667" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">64px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="682.667" y="548" width="32" height="32" preserveAspectRatio="xMidYMid meet"><title>E kite</title>
+<defs><mask id="s132-sp" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256"><rect width="256" height="256" fill="#fff"/><path d="M128 20V200M60 86H196" stroke="#000" stroke-width="10"/></mask></defs>
+<g transform="translate(-13 0) rotate(15 128 128) translate(0 -10)">
+<path mask="url(#s132-sp)" d="M128 28L186 86L128 186L70 86Z" stroke="#000" stroke-width="14" stroke-linejoin="round"/>
+<path d="M128 194C112 208 146 220 128 242" fill="none" stroke="#000" stroke-width="10" stroke-linecap="round"/>
+</g></svg>
+</g><text x="698.667" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">32px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="740.667" y="564" width="16" height="16" preserveAspectRatio="xMidYMid meet"><title>E kite</title>
+<defs><mask id="s116-sp" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256"><rect width="256" height="256" fill="#fff"/><path d="M128 20V200M60 86H196" stroke="#000" stroke-width="10"/></mask></defs>
+<g transform="translate(-13 0) rotate(15 128 128) translate(0 -10)">
+<path mask="url(#s116-sp)" d="M128 28L186 86L128 186L70 86Z" stroke="#000" stroke-width="14" stroke-linejoin="round"/>
+<path d="M128 194C112 208 146 220 128 242" fill="none" stroke="#000" stroke-width="10" stroke-linecap="round"/>
+</g></svg>
+</g><text x="748.667" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">16px</text><text x="592.6666666666667" y="636" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#161616">B · 风筝</text><text x="592.6666666666667" y="670" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">一只往上飞的风筝：事情放下了，人就轻了</text><rect x="1065.33" y="150" width="474.667" height="630" rx="18" fill="#fff" stroke="#e4e4e0" stroke-width="1"/><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="1095.33" y="190" width="414.667" height="300" preserveAspectRatio="xMidYMid meet"><title>F sun resting in a hammock</title>
+<g transform="translate(0 22)">
+<circle cx="128" cy="92" r="46"/>
+<path d="M56 104Q128 236 200 104Q128 186 56 104Z" stroke="#000" stroke-width="6" stroke-linejoin="round"/>
+<path d="M56 104L30 52M200 104L226 52" stroke="#000" stroke-width="8" stroke-linecap="round"/>
+<circle cx="30" cy="46" r="9" fill="none" stroke="#000" stroke-width="7"/><circle cx="226" cy="46" r="9" fill="none" stroke="#000" stroke-width="7"/>
+</g></svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="1095.33" y="516" width="64" height="64" preserveAspectRatio="xMidYMid meet"><title>F sun resting in a hammock</title>
+<g transform="translate(0 22)">
+<circle cx="128" cy="92" r="46"/>
+<path d="M56 104Q128 236 200 104Q128 186 56 104Z" stroke="#000" stroke-width="6" stroke-linejoin="round"/>
+<path d="M56 104L30 52M200 104L226 52" stroke="#000" stroke-width="8" stroke-linecap="round"/>
+<circle cx="30" cy="46" r="9" fill="none" stroke="#000" stroke-width="7"/><circle cx="226" cy="46" r="9" fill="none" stroke="#000" stroke-width="7"/>
+</g></svg>
+</g><text x="1127.33" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">64px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="1185.33" y="548" width="32" height="32" preserveAspectRatio="xMidYMid meet"><title>F sun resting in a hammock</title>
+<g transform="translate(0 22)">
+<circle cx="128" cy="92" r="46"/>
+<path d="M56 104Q128 236 200 104Q128 186 56 104Z" stroke="#000" stroke-width="6" stroke-linejoin="round"/>
+<path d="M56 104L30 52M200 104L226 52" stroke="#000" stroke-width="8" stroke-linecap="round"/>
+<circle cx="30" cy="46" r="9" fill="none" stroke="#000" stroke-width="7"/><circle cx="226" cy="46" r="9" fill="none" stroke="#000" stroke-width="7"/>
+</g></svg>
+</g><text x="1201.33" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">32px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="1243.33" y="564" width="16" height="16" preserveAspectRatio="xMidYMid meet"><title>F sun resting in a hammock</title>
+<g transform="translate(0 22)">
+<circle cx="128" cy="92" r="46"/>
+<path d="M56 104Q128 236 200 104Q128 186 56 104Z" stroke="#000" stroke-width="6" stroke-linejoin="round"/>
+<path d="M56 104L30 52M200 104L226 52" stroke="#000" stroke-width="8" stroke-linecap="round"/>
+<circle cx="30" cy="46" r="9" fill="none" stroke="#000" stroke-width="7"/><circle cx="226" cy="46" r="9" fill="none" stroke="#000" stroke-width="7"/>
+</g></svg>
+</g><text x="1251.33" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">16px</text><text x="1095.3333333333335" y="636" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#161616">C · 吊床上的太阳</text><text x="1095.3333333333335" y="670" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">太阳躺进吊床：一天做完，松下来</text></svg>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><title>E kite</title>
+<defs><mask id="sp" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256"><rect width="256" height="256" fill="#fff"/><path d="M128 20V200M60 86H196" stroke="#000" stroke-width="10"/></mask></defs>
+<g transform="translate(-13 0) rotate(15 128 128) translate(0 -10)">
+<path mask="url(#sp)" d="M128 28L186 86L128 186L70 86Z" stroke="#000" stroke-width="14" stroke-linejoin="round"/>
+<path d="M128 194C112 208 146 220 128 242" fill="none" stroke="#000" stroke-width="10" stroke-linecap="round"/>
+</g></svg>

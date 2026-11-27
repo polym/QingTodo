@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><title>A Q balloon</title>
+<g transform="translate(6 -12)">
+<path fill-rule="evenodd" d="M120 36a76 76 0 1 1 0 152a76 76 0 1 1 0-152zM120 72a40 40 0 1 0 0 80a40 40 0 1 0 0-80z"/>
+<path d="M160 170L190 160L182 190Z" stroke="#000" stroke-width="8" stroke-linejoin="round"/>
+<path d="M184 186C198 204 178 218 200 244" fill="none" stroke="#000" stroke-width="20" stroke-linecap="round"/>
+</g></svg>

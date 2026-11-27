@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>轻待办 Logo 草图</title>
+<style>
+  :root { --page:#F6F1EA; --card:#FFFDF9; --ink:#2A2420; --ink2:#665D56; --accent:#F25A2C; --accent-top:#FF6A3D; --soft:#FFE9DF; }
+  body { margin:0; padding:32px; background:var(--page); color:var(--ink); font-family:-apple-system,"PingFang SC",sans-serif; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  p.note { color:var(--ink2); margin:0 0 28px; font-size:14px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:20px; }
+  .card { background:var(--card); border-radius:16px; padding:20px; box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(80,50,20,.08),0 8px 20px -6px rgba(80,50,20,.14); }
+  .card h2 { font-size:16px; margin:14px 0 4px; }
+  .card p { font-size:13px; color:var(--ink2); margin:0; line-height:1.5; }
+  .big svg { width:180px; height:180px; display:block; filter:drop-shadow(0 6px 12px rgba(80,50,20,.18)); }
+  .sizes { display:flex; align-items:flex-end; gap:14px; margin-top:12px; }
+  .sizes svg { display:block; }
+  .home { margin-top:36px; border-radius:28px; padding:28px; background:linear-gradient(160deg,#9db7c9,#d8c3ae 60%,#c9a27f); }
+  .home.dark { background:linear-gradient(160deg,#1b2430,#2c2520); }
+  .row { display:flex; flex-wrap:wrap; gap:26px; }
+  .app { width:64px; text-align:center; color:#fff; font-size:11px; text-shadow:0 1px 2px rgba(0,0,0,.35); }
+  .app svg { width:64px; height:64px; display:block; margin-bottom:6px; }
+  h3 { font-size:15px; margin:36px 0 0; }
+</style>
+</head>
+<body>
+<h1>轻待办 Logo 草图 · 6 个方向</h1>
+<p class="note">配色沿用已定稿的日落橘、暖纸色和暖棕锚点色（未确认，可换）。每张卡下面是 60 / 40 / 29pt 的实际大小，页面底部是放在主屏上的样子。</p>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="g-accent" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF6A3D"/><stop offset="1" stop-color="#F25A2C"/></linearGradient>
+    <linearGradient id="g-paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFDF9"/><stop offset="1" stop-color="#F3ECE2"/></linearGradient>
+    <linearGradient id="g-anchor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A372C"/><stop offset="1" stop-color="#3A2C24"/></linearGradient>
+    <clipPath id="above"><rect x="0" y="0" width="100" height="64"/></clipPath>
+
+    <!-- A: the character 轻 -->
+    <symbol id="A" viewBox="0 0 100 100">
+      <rect width="100" height="100" rx="22.5" fill="url(#g-accent)"/>
+      <text x="50" y="52" text-anchor="middle" dominant-baseline="central" font-family="PingFang SC,-apple-system,sans-serif" font-weight="900" font-size="60" fill="#2A2420">轻</text>
+    </symbol>
+
+    <!-- B: one light check on paper -->
+    <symbol id="B" viewBox="0 0 100 100">
+      <rect width="100" height="100" rx="22.5" fill="url(#g-paper)"/>
+      <path d="M27 53 L43 68 L75 32" fill="none" stroke="#F25A2C" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+
+    <!-- C: tilted paper note with check -->
+    <symbol id="C" viewBox="0 0 100 100">
+      <rect width="100" height="100" rx="22.5" fill="#F6F1EA"/>
+      <g transform="rotate(-7 50 50)">
+        <path d="M24 20 H66 L78 32 V80 H24 Z" fill="#FFFDF9" stroke="#ECE5DB" stroke-width="1.5"/>
+        <path d="M66 20 V32 H78" fill="#ECE5DB"/>
+        <path d="M33 45 L42 54 L60 35" fill="none" stroke="#F25A2C" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="33" y="62" width="34" height="4" rx="2" fill="#D9CFC4"/>
+        <rect x="33" y="70" width="22" height="4" rx="2" fill="#D9CFC4"/>
+      </g>
+    </symbol>
+
+    <!-- D: sun on the horizon, check on the sun -->
+    <symbol id="D" viewBox="0 0 100 100">
+      <rect width="100" height="100" rx="22.5" fill="url(#g-anchor)"/>
+      <circle cx="50" cy="64" r="27" fill="url(#g-accent)" clip-path="url(#above)"/>
+      <path d="M38 52 L46 59 L62 43" fill="none" stroke="#2A2420" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="18" y="68" width="64" height="4" rx="2" fill="#FBF3EC"/>
+      <rect x="30" y="77" width="40" height="3" rx="1.5" fill="#D9C9BC" opacity=".6"/>
+    </symbol>
+
+    <!-- E: the app's progress ring + check -->
+    <symbol id="E" viewBox="0 0 100 100">
+      <rect width="100" height="100" rx="22.5" fill="url(#g-paper)"/>
+      <circle cx="50" cy="50" r="27" fill="none" stroke="#FFE9DF" stroke-width="10"/>
+      <circle cx="50" cy="50" r="27" fill="none" stroke="#F25A2C" stroke-width="10" stroke-linecap="round"
+              stroke-dasharray="127 170" transform="rotate(-90 50 50)"/>
+      <path d="M39 51 L47 59 L62 42" fill="none" stroke="#2A2420" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+
+    <!-- F: a Q whose tail is a check -->
+    <symbol id="F" viewBox="0 0 100 100">
+      <rect width="100" height="100" rx="22.5" fill="url(#g-accent)"/>
+      <path d="M66 66 A24 24 0 1 1 72 44" fill="none" stroke="#2A2420" stroke-width="10" stroke-linecap="round"/>
+      <path d="M46 56 L58 68 L84 38" fill="none" stroke="#FFFDF9" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="grid" id="grid"></div>
+
+<h3>主屏 · 浅色壁纸</h3>
+<div class="home"><div class="row" id="home-light"></div></div>
+<h3>主屏 · 深色壁纸</h3>
+<div class="home dark"><div class="row" id="home-dark"></div></div>
+
+<script>
+const sketches = [
+  ["A","「轻」字", "直接用中文名的第一个字，橘底墨字。最好认，中文用户一眼知道是谁；缺点是英文环境下只是一个字符。"],
+  ["B","一笔对勾", "暖纸底上一个橘色对勾。最「轻」，几乎没有元素；缺点是对勾类待办图标很多，辨识度要靠颜色。"],
+  ["C","纸便签", "微微倾斜的便签纸带折角和对勾，呼应 App 里的纸感卡片。细节多，29pt 下线条会糊。"],
+  ["D","日落与对勾", "暖棕底上一轮落在地平线的橘色太阳，太阳上一个对勾。呼应「日落橘」和一天收尾，画面最有情绪。"],
+  ["E","进度环", "App 里的进度环加对勾，和概览块、复选框是同一套语言。和 App 内部最一致，但偏像功能图标。"],
+  ["F","Q 字 + 对勾", "QingTodo 的 Q，尾巴变成对勾。中英文都能读，造型最像品牌标；造型还比较粗，需要细修。"],
+];
+const use = (id,s) => `<svg width="${s}" height="${s}"><use href="#${id}"/></svg>`;
+document.getElementById("grid").innerHTML = sketches.map(([id,name,desc]) => `
+  <div class="card">
+    <div class="big">${use(id,180)}</div>
+    <div class="sizes">${use(id,60)}${use(id,40)}${use(id,29)}</div>
+    <h2>${id} · ${name}</h2><p>${desc}</p>
+  </div>`).join("");
+const home = sketches.map(([id,name]) => `<div class="app">${use(id,64)}${id} ${name}</div>`).join("");
+document.getElementById("home-light").innerHTML = home;
+document.getElementById("home-dark").innerHTML = home;
+</script>
+</body>
+</html>

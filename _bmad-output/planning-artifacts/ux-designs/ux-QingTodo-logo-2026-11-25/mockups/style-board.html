@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>轻待办 · 风格样板</title>
+<style>
+  body { margin:0; padding:32px; background:#F6F1EA; color:#2A2420; font-family:-apple-system,"PingFang SC",sans-serif; }
+  h1 { font-size:22px; margin:0 0 6px; }
+  p.note { color:#665D56; margin:0 0 24px; font-size:14px; line-height:1.6; max-width:920px; }
+  table { border-collapse:separate; border-spacing:18px 14px; margin-left:-18px; }
+  th { font-size:14px; text-align:center; color:#2A2420; font-weight:600; }
+  th small { display:block; font-weight:400; color:#665D56; font-size:12px; margin-top:2px; }
+  th.row { text-align:right; padding-right:6px; width:120px; }
+  td { background:#FFFDF9; border-radius:16px; padding:16px 18px 12px; text-align:center;
+       box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(80,50,20,.08),0 8px 20px -6px rgba(80,50,20,.14); }
+  td .num { font-size:13px; font-weight:700; color:#B83A15; margin-top:8px; }
+  .icon { display:block; border-radius:22.5%; overflow:hidden; }
+  .big { width:150px; height:150px; margin:0 auto; box-shadow:0 6px 14px rgba(80,50,20,.18); }
+  .small { display:flex; gap:10px; justify-content:center; align-items:flex-end; margin-top:10px; }
+  .home { margin-top:28px; border-radius:28px; padding:26px; display:flex; gap:26px; flex-wrap:wrap; max-width:900px;
+          background:linear-gradient(160deg,#9db7c9,#d8c3ae 60%,#c9a27f); }
+  .app { width:60px; text-align:center; color:#fff; font-size:11px; text-shadow:0 1px 2px rgba(0,0,0,.35); }
+  .app .icon { margin-bottom:6px; }
+  h3 { font-size:15px; margin:30px 0 0; }
+</style>
+</head>
+<body>
+<h1>风格样板：先找到「好看」长什么样</h1>
+<p class="note">
+  这页不是方案，是用来帮你找口味的。竖着看是三种画法（你上一轮勾的三种），横着看是三个新物体（不再用气球、风筝、太阳）。
+  每格有编号。告诉我哪几格让你多看了一眼，也可以拆开说，比如「1 号的画法 + 8 号的物体」。说不出为什么也没关系，只说喜欢哪个就行。
+</p>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <radialGradient id="gOrange" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#FFB083"/><stop offset=".45" stop-color="#F7693A"/><stop offset="1" stop-color="#D4431A"/></radialGradient>
+    <linearGradient id="gRibbon" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E24E22"/><stop offset=".45" stop-color="#FF7A4A"/><stop offset="1" stop-color="#E5522A"/></linearGradient>
+    <linearGradient id="gLeaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A9BD5A"/><stop offset="1" stop-color="#5E782B"/></linearGradient>
+    <linearGradient id="gPaper" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#EFE5D8"/></linearGradient>
+    <linearGradient id="gFlap" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF9466"/><stop offset="1" stop-color="#E04B1F"/></linearGradient>
+    <linearGradient id="gBrown" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5E4738"/><stop offset="1" stop-color="#36291F"/></linearGradient>
+    <linearGradient id="gCream" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF9F1"/><stop offset="1" stop-color="#F0E4D4"/></linearGradient>
+    <linearGradient id="gSheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2.5" stdDeviation="2.5" flood-color="#502C14" flood-opacity=".28"/></filter>
+    <filter id="wobble" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="1" seed="3"/><feDisplacementMap in="SourceGraphic" scale="1.5"/></filter>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 .3  0 0 0 0 .2  0 0 0 0 .1  0 0 0 .55 0"/></filter>
+  </defs>
+</svg>
+
+<table id="board"></table>
+
+<h3>放在主屏上</h3>
+<div class="home" id="home"></div>
+
+<script>
+const STYLES = {
+  flat: { name:"纯色扁平几何", hint:"干净色块，没有光影",
+    orange:"#F25A2C", ribbon:"#F25A2C", leaf:"#7A8F3A", paper:"#FFFDF9", flap:"#F25A2C", brown:"#4A372C", cream:"#F6F1EA", stem:"#4A372C",
+    stroke:"none", sw:0, fx:"", shadow:false, hand:false },
+  soft: { name:"柔和渐变 + 立体感", hint:"有光、有体积",
+    orange:"url(#gOrange)", ribbon:"url(#gRibbon)", leaf:"url(#gLeaf)", paper:"url(#gPaper)", flap:"url(#gFlap)", brown:"url(#gBrown)", cream:"url(#gCream)", stem:"#5A3E2C",
+    stroke:"none", sw:0, fx:'filter="url(#soft)"', shadow:true, hand:false },
+  hand: { name:"手绘插画感", hint:"有笔触、有纸纹",
+    orange:"#F4643A", ribbon:"#F4643A", leaf:"#8A9A48", paper:"#FFFBF3", flap:"#F4643A", brown:"#4A372C", cream:"#F3EADF", stem:"#2A2420",
+    stroke:"#2A2420", sw:1.8, fx:'filter="url(#wobble)"', shadow:false, hand:true },
+};
+
+const MOTIFS = [
+  { name:"橘子", hint:"日落橘本身就是一颗橘子；圆、暖、带一片叶子", draw: s => `
+      <rect width="100" height="100" fill="${s.cream}"/>
+      ${s.shadow ? '<ellipse cx="50" cy="87" rx="22" ry="3.5" fill="#502C14" opacity=".16"/>' : ''}
+      <g ${s.fx} stroke="${s.stroke}" stroke-width="${s.sw}" stroke-linejoin="round" stroke-linecap="round">
+        <circle cx="50" cy="57" r="28" fill="${s.orange}"/>
+        <path d="M50 30C50 25 51 22 54 19" fill="none" stroke="${s.stem}" stroke-width="3.2"/>
+        <path d="M53 26C58 15 71 13 79 18C73 28 61 31 53 26Z" fill="${s.leaf}"/>
+        ${s.hand ? '<path d="M60 22C65 20 70 19 74 19" fill="none" stroke-width="1.4"/>' : ''}
+      </g>
+      ${s.hand ? '' : '<ellipse cx="39" cy="45" rx="7" ry="4.2" transform="rotate(-35 39 45)" fill="#fff" opacity=".38"/>'}
+    `},
+  { name:"折角便签", hint:"一张纸被掀起一角，背面是橘色；呼应 App 的纸感", draw: s => `
+      <rect width="100" height="100" fill="${s.brown}"/>
+      <g transform="rotate(-7 50 52)" ${s.fx} stroke="${s.stroke}" stroke-width="${s.sw}" stroke-linejoin="round">
+        <path d="M24 22H60L78 40V80H24Z" fill="${s.paper}"/>
+        <path d="M60 22V40H78Z" fill="${s.flap}"/>
+        ${s.hand ? '<path d="M32 52H62M32 61H54" fill="none" stroke-width="1.6" opacity=".45"/>' : ''}
+      </g>
+    `},
+  { name:"书签丝带", hint:"一条从顶上垂下来的丝带，标记「今天这件」", draw: s => `
+      <rect width="100" height="100" fill="${s.cream}"/>
+      ${s.shadow ? '<path d="M39 0H65V80L52 69L39 80Z" fill="#502C14" opacity=".14" transform="translate(2 3)"/>' : ''}
+      <g ${s.fx} stroke="${s.stroke}" stroke-width="${s.sw}" stroke-linejoin="round">
+        <path d="M37 -4H63V78Q56 72 50 66Q44 72 37 78Z" fill="${s.ribbon}"/>
+        ${s.shadow ? '<rect x="37" y="0" width="26" height="9" fill="#9E3412" opacity=".28"/>' : ''}
+        ${s.hand ? '<path d="M43 8V60" fill="none" stroke-width="1.3" opacity=".4"/>' : ''}
+      </g>
+    `},
+];
+
+const ORDER = ["soft","flat","hand"];
+const svg = (inner, s, size, cls) =>
+  `<svg class="icon ${cls}" width="${size}" height="${size}" viewBox="0 0 100 100">${inner}
+     ${s.shadow ? '<rect width="100" height="100" fill="url(#gSheen)"/>' : ''}
+     ${s.hand ? '<rect width="100" height="100" filter="url(#grain)" opacity=".28"/>' : ''}</svg>`;
+
+let html = `<tr><th></th>${ORDER.map(k => `<th>${STYLES[k].name}<small>${STYLES[k].hint}</small></th>`).join("")}</tr>`;
+let n = 0, home = "";
+MOTIFS.forEach(m => {
+  html += `<tr><th class="row">${m.name}<small>${m.hint}</small></th>`;
+  ORDER.forEach(k => {
+    n++; const s = STYLES[k], inner = m.draw(s);
+    html += `<td>${svg(inner, s, 150, "big")}
+      <div class="small">${svg(inner, s, 60, "")}${svg(inner, s, 40, "")}${svg(inner, s, 29, "")}</div>
+      <div class="num">${n} 号</div></td>`;
+    home += `<div class="app">${svg(inner, s, 60, "")}${n} 号</div>`;
+  });
+  html += `</tr>`;
+});
+document.getElementById("board").innerHTML = html;
+document.getElementById("home").innerHTML = home;
+</script>
+</body>
+</html>

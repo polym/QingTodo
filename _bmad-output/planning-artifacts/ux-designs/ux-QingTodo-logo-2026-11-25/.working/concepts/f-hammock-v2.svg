@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><title>F sun resting in a hammock</title>
+<g transform="translate(0 22)">
+<circle cx="128" cy="92" r="46"/>
+<path d="M56 104Q128 236 200 104Q128 186 56 104Z" stroke="#000" stroke-width="6" stroke-linejoin="round"/>
+<path d="M56 104L30 52M200 104L226 52" stroke="#000" stroke-width="8" stroke-linecap="round"/>
+<circle cx="30" cy="46" r="9" fill="none" stroke="#000" stroke-width="7"/><circle cx="226" cy="46" r="9" fill="none" stroke="#000" stroke-width="7"/>
+</g></svg>

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>轻待办 Logo · F 细化</title>
+<style>
+  body { margin:0; padding:32px; background:#F6F1EA; color:#2A2420; font-family:-apple-system,"PingFang SC",sans-serif; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  p.note { color:#665D56; margin:0 0 28px; font-size:14px; line-height:1.6; max-width:900px; }
+  .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; max-width:1240px; }
+  .card { background:#FFFDF9; border-radius:16px; padding:20px; box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(80,50,20,.08),0 8px 20px -6px rgba(80,50,20,.14); }
+  .card h2 { font-size:16px; margin:16px 0 4px; }
+  .card p { font-size:13px; color:#665D56; margin:0; line-height:1.55; }
+  .top { display:flex; gap:22px; align-items:flex-end; flex-wrap:wrap; }
+  .top svg { display:block; filter:drop-shadow(0 6px 12px rgba(80,50,20,.18)); }
+  .modes { display:flex; gap:18px; margin-top:16px; align-items:flex-end; }
+  .mode { text-align:center; font-size:11px; color:#665D56; }
+  .mode svg { display:block; margin:0 auto 6px; filter:drop-shadow(0 2px 5px rgba(80,50,20,.18)); }
+  .home { margin-top:36px; border-radius:28px; padding:28px; display:flex; gap:28px; flex-wrap:wrap; max-width:1184px; }
+  .home.light { background:linear-gradient(160deg,#9db7c9,#d8c3ae 60%,#c9a27f); }
+  .home.dark { background:linear-gradient(160deg,#10151c,#221d1a); }
+  .app { width:64px; text-align:center; color:#fff; font-size:11px; text-shadow:0 1px 2px rgba(0,0,0,.35); }
+  .app svg { display:block; margin-bottom:6px; }
+  h3 { font-size:15px; margin:36px 0 0; }
+
+  /* colorways: CSS vars flow into <use> shadow trees */
+  .orange      { --bg:#F25A2C; --ring:#2A2420; --check:#FFFDF9; --line:#2A2420; }
+  .paper       { --bg:#FFFDF9; --ring:#2A2420; --check:#F25A2C; --line:#F25A2C; }
+  .orange.dark, .paper.dark { --bg:#2A2420; --ring:#F4EEE8; --check:#FF8A5C; --line:#FF8A5C; }
+  .orange.tint, .paper.tint { --bg:#141414; --ring:#8C8C8C; --check:#E6E6E6; --line:#E6E6E6; }
+</style>
+</head>
+<body>
+<h1>F · Q 字 + 对勾 · 细化</h1>
+<p class="note">
+  上一版的问题：圆环和对勾在交叉处糊成一团，笔画太粗，Q 的尾巴读起来更像「圆圈里打勾」。
+  这一版拆成两种结构，各配橘底和纸底两种颜色。每张卡下面是 iOS 18 的三种主屏图标（默认 / 深色 / 着色），都按 60pt 实际大小画。
+</p>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".14"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Structure 1: closed ring, check crosses it; a bg-colored underlay cuts a clean gap at the crossing -->
+    <symbol id="S1" viewBox="0 0 100 100">
+      <rect width="100" height="100" rx="22.5" fill="var(--bg)"/>
+      <circle cx="45" cy="47" r="22" fill="none" stroke="var(--ring)" stroke-width="8.5"/>
+      <path d="M42 55 L54 66 L81 35" fill="none" stroke="var(--bg)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M42 55 L54 66 L81 35" fill="none" stroke="var(--check)" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect width="100" height="100" rx="22.5" fill="url(#sheen)"/>
+    </symbol>
+
+    <!-- Structure 2: one continuous stroke, ring runs into the check's short leg, long leg is the Q tail -->
+    <symbol id="S2" viewBox="0 0 100 100">
+      <rect width="100" height="100" rx="22.5" fill="var(--bg)"/>
+      <path d="M64.25 51.7 A22 22 0 1 0 48.7 67.25 L58 75 L82 46" fill="none" stroke="var(--line)" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect width="100" height="100" rx="22.5" fill="url(#sheen)"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="grid" id="grid"></div>
+
+<h3>主屏 · 浅色壁纸（默认图标）</h3>
+<div class="home light" id="home-light"></div>
+<h3>主屏 · 深色模式（深色图标）</h3>
+<div class="home dark" id="home-dark"></div>
+
+<script>
+const variants = [
+  ["F1","S1","orange","双色交叉 · 橘底","墨色圆环是 Q，白色对勾斜穿出去当尾巴。交叉处用底色垫一圈，两笔不再粘连。笔画从 10 收到 8.5。对比最强，主屏上最跳。"],
+  ["F2","S2","orange","一笔成形 · 橘底","圆环转到底部不收口，顺势拐成对勾，对勾就是 Q 右下角的尾巴，整个图形只有一笔一色。最贴「轻」，像一笔写完；缺点是只有一种颜色，认出对勾要慢半拍。"],
+  ["F3","S1","paper","双色交叉 · 纸底","结构同 F1，换成暖纸底，墨色圆环加橘色对勾。和 App 里的纸卡最像，但浅色主屏上和很多白底图标混在一起。"],
+  ["F4","S2","paper","一笔成形 · 纸底","结构同 F2，纸底上一笔橘色。最安静、最「轻」，在小尺寸下的存在感也最弱。"],
+];
+const icon = (sym, cls, s) => `<svg class="${cls}" width="${s}" height="${s}" viewBox="0 0 100 100"><use href="#${sym}"/></svg>`;
+document.getElementById("grid").innerHTML = variants.map(([id,sym,c,name,desc]) => `
+  <div class="card">
+    <div class="top">${icon(sym,c,180)}${icon(sym,c,60)}${icon(sym,c,40)}${icon(sym,c,29)}</div>
+    <div class="modes">
+      <div class="mode">${icon(sym,c,60)}默认</div>
+      <div class="mode">${icon(sym,c+" dark",60)}深色</div>
+      <div class="mode">${icon(sym,c+" tint",60)}着色</div>
+    </div>
+    <h2>${id} · ${name}</h2><p>${desc}</p>
+  </div>`).join("");
+const row = mode => variants.map(([id,sym,c]) => `<div class="app">${icon(sym,c+mode,64)}${id}</div>`).join("");
+document.getElementById("home-light").innerHTML = row("");
+document.getElementById("home-dark").innerHTML = row(" dark");
+</script>
+</body>
+</html>

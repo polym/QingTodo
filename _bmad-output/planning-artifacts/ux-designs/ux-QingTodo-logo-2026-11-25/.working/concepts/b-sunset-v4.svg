@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><title>B sun setting into a tick</title>
+<defs><mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256"><rect width="256" height="256" fill="#fff"/><path d="M54 128L106 180L206 64" fill="none" stroke="#000" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/></mask></defs>
+<g transform="translate(128 132) scale(1.14) translate(-130 -118)">
+<circle cx="106" cy="94" r="50" mask="url(#gap)"/>
+<path d="M54 128L106 180L206 64" fill="none" stroke="#000" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+</g></svg>

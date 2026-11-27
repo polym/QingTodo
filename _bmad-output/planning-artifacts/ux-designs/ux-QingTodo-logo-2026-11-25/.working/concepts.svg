@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1600" height="840" viewBox="0 0 1600 840"><defs><filter id="grey"><feColorMatrix type="saturate" values="0"/></filter></defs><rect width="1600" height="840" fill="#f7f7f4"/><text x="60" y="78" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="40" font-weight="700" fill="#161616">Logo concepts</text><text x="60" y="116" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="20" fill="#6b6b6b">Concepts for review — pick a direction (or tell me what you like in each).</text><rect x="60" y="150" width="474.667" height="630" rx="18" fill="#fff" stroke="#161616" stroke-width="2"/><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="90" y="190" width="414.667" height="300" preserveAspectRatio="xMidYMid meet"><title>A Q balloon</title>
+<g transform="rotate(-10 128 128) translate(0 4)">
+<path fill-rule="evenodd" d="M128 30C166 30 196 62 196 102C196 142 166 176 128 176C90 176 60 142 60 102C60 62 90 30 128 30ZM120 62C102 62 88 78 88 98C88 118 102 134 120 134C138 134 152 118 152 98C152 78 138 62 120 62Z"/>
+<path d="M117 172L139 172L128 191.05Z" stroke="#000" stroke-width="8" stroke-linejoin="round"/>
+<path d="M128 191C128 214 152 226 182 216" fill="none" stroke="#000" stroke-width="17" stroke-linecap="round"/>
+</g></svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="90" y="516" width="64" height="64" preserveAspectRatio="xMidYMid meet"><title>A Q balloon</title>
+<g transform="rotate(-10 128 128) translate(0 4)">
+<path fill-rule="evenodd" d="M128 30C166 30 196 62 196 102C196 142 166 176 128 176C90 176 60 142 60 102C60 62 90 30 128 30ZM120 62C102 62 88 78 88 98C88 118 102 134 120 134C138 134 152 118 152 98C152 78 138 62 120 62Z"/>
+<path d="M117 172L139 172L128 191.05Z" stroke="#000" stroke-width="8" stroke-linejoin="round"/>
+<path d="M128 191C128 214 152 226 182 216" fill="none" stroke="#000" stroke-width="17" stroke-linecap="round"/>
+</g></svg>
+</g><text x="122" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">64px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="180" y="548" width="32" height="32" preserveAspectRatio="xMidYMid meet"><title>A Q balloon</title>
+<g transform="rotate(-10 128 128) translate(0 4)">
+<path fill-rule="evenodd" d="M128 30C166 30 196 62 196 102C196 142 166 176 128 176C90 176 60 142 60 102C60 62 90 30 128 30ZM120 62C102 62 88 78 88 98C88 118 102 134 120 134C138 134 152 118 152 98C152 78 138 62 120 62Z"/>
+<path d="M117 172L139 172L128 191.05Z" stroke="#000" stroke-width="8" stroke-linejoin="round"/>
+<path d="M128 191C128 214 152 226 182 216" fill="none" stroke="#000" stroke-width="17" stroke-linecap="round"/>
+</g></svg>
+</g><text x="196" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">32px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="238" y="564" width="16" height="16" preserveAspectRatio="xMidYMid meet"><title>A Q balloon</title>
+<g transform="rotate(-10 128 128) translate(0 4)">
+<path fill-rule="evenodd" d="M128 30C166 30 196 62 196 102C196 142 166 176 128 176C90 176 60 142 60 102C60 62 90 30 128 30ZM120 62C102 62 88 78 88 98C88 118 102 134 120 134C138 134 152 118 152 98C152 78 138 62 120 62Z"/>
+<path d="M117 172L139 172L128 191.05Z" stroke="#000" stroke-width="8" stroke-linejoin="round"/>
+<path d="M128 191C128 214 152 226 182 216" fill="none" stroke="#000" stroke-width="17" stroke-linecap="round"/>
+</g></svg>
+</g><text x="246" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">16px</text><text x="90.0" y="636" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#161616">A · Q 气球</text><text x="90.0" y="664" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="700" fill="#161616" letter-spacing="1.5">RECOMMENDED</text><text x="90.0" y="698" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">QingTodo 的 Q 是一只飘起来的气球，尾巴就是气球线</text><rect x="562.667" y="150" width="474.667" height="630" rx="18" fill="#fff" stroke="#e4e4e0" stroke-width="1"/><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="592.667" y="190" width="414.667" height="300" preserveAspectRatio="xMidYMid meet"><title>B sun setting into a tick</title>
+<defs><mask id="c1-gap" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256"><rect width="256" height="256" fill="#fff"/><path d="M41.4 143.4L100.6 202.7L214.6 70.4" fill="none" stroke="#000" stroke-width="66" stroke-linecap="round" stroke-linejoin="round"/></mask></defs>
+<circle cx="100.6" cy="104.6" r="57" mask="url(#c1-gap)"/>
+<path d="M26.9 157.9L86.1 217.2L115.1 188.2L55.9 128.9ZM116.1 216.1L230.1 83.8L199.1 57L85.1 189.3Z"/>
+<circle cx="41.4" cy="143.4" r="20.5"/><circle cx="100.6" cy="202.7" r="20.5"/><circle cx="214.6" cy="70.4" r="20.5"/>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="592.667" y="516" width="64" height="64" preserveAspectRatio="xMidYMid meet"><title>B sun setting into a tick</title>
+<defs><mask id="s164-gap" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256"><rect width="256" height="256" fill="#fff"/><path d="M41.4 143.4L100.6 202.7L214.6 70.4" fill="none" stroke="#000" stroke-width="66" stroke-linecap="round" stroke-linejoin="round"/></mask></defs>
+<circle cx="100.6" cy="104.6" r="57" mask="url(#s164-gap)"/>
+<path d="M26.9 157.9L86.1 217.2L115.1 188.2L55.9 128.9ZM116.1 216.1L230.1 83.8L199.1 57L85.1 189.3Z"/>
+<circle cx="41.4" cy="143.4" r="20.5"/><circle cx="100.6" cy="202.7" r="20.5"/><circle cx="214.6" cy="70.4" r="20.5"/>
+</svg>
+</g><text x="624.667" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">64px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="682.667" y="548" width="32" height="32" preserveAspectRatio="xMidYMid meet"><title>B sun setting into a tick</title>
+<defs><mask id="s132-gap" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256"><rect width="256" height="256" fill="#fff"/><path d="M41.4 143.4L100.6 202.7L214.6 70.4" fill="none" stroke="#000" stroke-width="66" stroke-linecap="round" stroke-linejoin="round"/></mask></defs>
+<circle cx="100.6" cy="104.6" r="57" mask="url(#s132-gap)"/>
+<path d="M26.9 157.9L86.1 217.2L115.1 188.2L55.9 128.9ZM116.1 216.1L230.1 83.8L199.1 57L85.1 189.3Z"/>
+<circle cx="41.4" cy="143.4" r="20.5"/><circle cx="100.6" cy="202.7" r="20.5"/><circle cx="214.6" cy="70.4" r="20.5"/>
+</svg>
+</g><text x="698.667" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">32px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="740.667" y="564" width="16" height="16" preserveAspectRatio="xMidYMid meet"><title>B sun setting into a tick</title>
+<defs><mask id="s116-gap" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256"><rect width="256" height="256" fill="#fff"/><path d="M41.4 143.4L100.6 202.7L214.6 70.4" fill="none" stroke="#000" stroke-width="66" stroke-linecap="round" stroke-linejoin="round"/></mask></defs>
+<circle cx="100.6" cy="104.6" r="57" mask="url(#s116-gap)"/>
+<path d="M26.9 157.9L86.1 217.2L115.1 188.2L55.9 128.9ZM116.1 216.1L230.1 83.8L199.1 57L85.1 189.3Z"/>
+<circle cx="41.4" cy="143.4" r="20.5"/><circle cx="100.6" cy="202.7" r="20.5"/><circle cx="214.6" cy="70.4" r="20.5"/>
+</svg>
+</g><text x="748.667" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">16px</text><text x="592.6666666666667" y="636" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#161616">B · 落日入勾</text><text x="592.6666666666667" y="670" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">一轮落日沉进对勾里：今天的事做完了</text><rect x="1065.33" y="150" width="474.667" height="630" rx="18" fill="#fff" stroke="#e4e4e0" stroke-width="1"/><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="1095.33" y="190" width="414.667" height="300" preserveAspectRatio="xMidYMid meet"><title>C brush tick</title>
+<path transform="translate(0 3)" d="M42 124C42 104 68 98 84 112L114 146C138 108 172 72 210 48C216 44 225 51 220 58C194 92 160 140 126 188C116 202 96 203 87 190L50 146C45 139 42 132 42 124Z"/>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="1095.33" y="516" width="64" height="64" preserveAspectRatio="xMidYMid meet"><title>C brush tick</title>
+<path transform="translate(0 3)" d="M42 124C42 104 68 98 84 112L114 146C138 108 172 72 210 48C216 44 225 51 220 58C194 92 160 140 126 188C116 202 96 203 87 190L50 146C45 139 42 132 42 124Z"/>
+</svg>
+</g><text x="1127.33" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">64px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="1185.33" y="548" width="32" height="32" preserveAspectRatio="xMidYMid meet"><title>C brush tick</title>
+<path transform="translate(0 3)" d="M42 124C42 104 68 98 84 112L114 146C138 108 172 72 210 48C216 44 225 51 220 58C194 92 160 140 126 188C116 202 96 203 87 190L50 146C45 139 42 132 42 124Z"/>
+</svg>
+</g><text x="1201.33" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">32px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="1243.33" y="564" width="16" height="16" preserveAspectRatio="xMidYMid meet"><title>C brush tick</title>
+<path transform="translate(0 3)" d="M42 124C42 104 68 98 84 112L114 146C138 108 172 72 210 48C216 44 225 51 220 58C194 92 160 140 126 188C116 202 96 203 87 190L50 146C45 139 42 132 42 124Z"/>
+</svg>
+</g><text x="1251.33" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">16px</text><text x="1095.3333333333335" y="636" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#161616">C · 书法一勾</text><text x="1095.3333333333335" y="670" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">一笔带提按的毛笔勾，像随手写下</text></svg>

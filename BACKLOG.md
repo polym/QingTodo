@@ -92,6 +92,10 @@
 
 - [x] 55 日历选中日：选中的那天用格子下方的橙色短线 `SelectionBar` 表示，格子不变圆、不放大、不换底色；今天改成格子外圈一道橙色描边（替换墨色小圆点）；周标题选中列 `accentText` 加粗；行高 62 → 52；原型 [mockups/selected-day.html](_bmad-output/planning-artifacts/ux-designs/ux-QingTodo-palette-2026-11-24/mockups/selected-day.html)、[mockups/selected-day-month.html](_bmad-output/planning-artifacts/ux-designs/ux-QingTodo-palette-2026-11-24/mockups/selected-day-month.html)
 
+切片 56 是打卡记录改时间，需求见 [docs/spec-goal-progress.md](docs/spec-goal-progress.md)。
+
+- [x] 56 打卡记录改时间：`TaskStore` 改打卡时间操作（同时改生成任务的 `completedAt` 和 `dueDate`，返回原时间供撤销）；QingCore `CheckInRules` 可选范围（目标创建当天到现在，已完成目标不晚于完成时间）和可改判断（排除已删除和按专注计量）+ 测试；目标详情记录行左滑「改时间」（在「删除」旁，专注计量目标没有）打开改时间面板（图形日历 + 时刻滚轮）；`CompletionFeedback` 改时间 Toast「已改到 … · 撤销」；`TaskStoreTests` 和一个 `GoalsUITests`
+
 ## 暂不做
 
 重复任务、自然语言识别日期、拖到其他清单、清单文件夹 UI、iCloud 同步、会员与付费、协作共享、日历 Tab 接入编辑面板和底部输入条、任务中心「以后」分组、新建时直接输入子任务、目标拖动排序、目标截止日期、目标页底部输入条、系统 emoji 键盘选目标图标。

@@ -157,6 +157,19 @@ public enum CheckInRules {
         target > 0 && before < target && before + amount >= target
     }
 
+    /// Whether a check-in's time can be changed. Focus-measured check-ins stand for real
+    /// focus sessions, so they keep their time.
+    public static func canMoveTime(_ checkIn: some CheckInRecord, measure: GoalMeasure) -> Bool {
+        checkIn.deletedAt == nil && measure != .focus
+    }
+
+    /// When a check-in may be moved to: from the start of the goal's creation day to now,
+    /// or to the goal's completion when it is finished.
+    public static func timeRange(goalCreatedAt: Date, completedAt: Date?, now: Date, calendar: Calendar = .current) -> ClosedRange<Date> {
+        let start = calendar.startOfDay(for: goalCreatedAt)
+        return start...max(start, min(now, completedAt ?? now))
+    }
+
     /// Calendar days from the goal's creation to now, counting both ends.
     public static func daysTaken(from start: Date, to end: Date, calendar: Calendar = .current) -> Int {
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: start), to: calendar.startOfDay(for: end)).day ?? 0

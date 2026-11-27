@@ -253,6 +253,37 @@ final class GoalsUITests: XCTestCase {
     }
 
     @MainActor
+    func testSwipingALogRowMovesItsTimeAndUndoPutsItBack() throws {
+        // A new goal can only move check-ins earlier today; right after midnight there is no room.
+        try XCTSkipIf(Calendar.current.component(.hour, from: .now) == 0, "No earlier hour today")
+        openGoals()
+        createCounterGoal("跳绳", target: "100")
+        app.buttons["quickCheckIn"].firstMatch.tap()
+        waitForValue(goal("跳绳"), "已完成 1，目标 100")
+        goal("跳绳").tap()
+
+        let row = app.cells.containing(.any, identifier: "checkInLogRow").firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 2))
+        let before = row.descendants(matching: .any)["checkInLogRow"].label
+        row.swipeLeft()
+        app.buttons["moveCheckInTime"].tap()
+        XCTAssertTrue(app.buttons["saveCheckInTime"].waitForExistence(timeout: 2), "Time sheet not shown")
+        let hour = Calendar.current.component(.hour, from: .now)
+        app.pickerWheels.element(boundBy: 0).adjust(toPickerWheelValue: String(format: "%02d", hour - 1))
+        app.buttons["saveCheckInTime"].tap()
+
+        let toast = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '已改到'")).firstMatch
+        XCTAssertTrue(toast.waitForExistence(timeout: 2), "Move toast not shown")
+        XCTAssertTrue(toast.label.contains("\(String(format: "%02d", hour - 1)):"), "Toast: \(toast.label)")
+        XCTAssertNotEqual(app.descendants(matching: .any)["checkInLogRow"].firstMatch.label, before, "Row time did not change")
+        waitForValue(app.descendants(matching: .any)["goalHero"], "已完成 1，目标 100")
+
+        app.buttons["撤销"].tap()
+        let restored = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'checkInLogRow' AND label == %@", before)).firstMatch
+        XCTAssertTrue(restored.waitForExistence(timeout: 2), "Undo did not restore the time")
+    }
+
+    @MainActor
     func testNewGoalTakesAnIcon() {
         openGoals()
         app.buttons["addGoal"].tap()

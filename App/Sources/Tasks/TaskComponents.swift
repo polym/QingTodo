@@ -129,6 +129,17 @@ final class CompletionFeedback {
         show("已撤销打卡") { try? TaskStore.restoreCheckIn(checkIn, in: context) }
     }
 
+    /// Moves a check-in (and its generated task) to another time; undo moves it back.
+    /// Nothing happens when the time did not change.
+    func move(_ checkIn: GoalCheckIn, to date: Date, in context: ModelContext) {
+        let moved = withAnimation(.default, { try? TaskStore.moveCheckIn(checkIn, to: date, in: context) })
+        guard let original = moved.flatMap({ $0 }) else { return }
+        let weekday = date.formatted(.dateTime.weekday(.abbreviated).locale(CalendarFormat.locale))
+        show("已改到 \(CalendarFormat.shortDate(date)) \(weekday) \(CalendarFormat.time(date))") {
+            _ = try? TaskStore.moveCheckIn(checkIn, to: original, in: context)
+        }
+    }
+
     /// Adds a task from the composer bar. A task that lands on another page gets a leave
     /// hint; otherwise VoiceOver hears what was added.
     func add(

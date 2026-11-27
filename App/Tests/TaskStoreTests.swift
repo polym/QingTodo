@@ -385,6 +385,78 @@ struct TaskStoreTests {
         #expect(try generatedTasks().map(\.sourceCheckInId) == [checkIn.id])
     }
 
+    @Test func movingACheckInMovesItsGeneratedTaskAndLogDay() throws {
+        let goal = try counterGoal()
+        let today = Calendar.current.startOfDay(for: .now)
+        let now = today.addingTimeInterval(20 * 3600)
+        goal.createdAt = today.addingTimeInterval(-3 * 86_400)
+        let earlier = try #require(try TaskStore.checkIn(goal, amount: 3, at: today.addingTimeInterval(8 * 3600), in: context))
+        let late = try #require(try TaskStore.checkIn(goal, amount: 5, at: now, in: context))
+        let yesterday = today.addingTimeInterval(-86_400 + 22 * 3600)
+
+        let original = try TaskStore.moveCheckIn(late, to: yesterday, now: now, in: context)
+
+        #expect(original == now)
+        #expect(late.createdAt == yesterday)
+        let task = try #require(try generatedTasks().first { $0.sourceCheckInId == late.id })
+        #expect(task.completedAt == yesterday)
+        #expect(task.dueDate == today.addingTimeInterval(-86_400))
+        let days = CheckInRules.logByDay(goal.checkIns ?? [])
+        #expect(days.map(\.day) == [today, today.addingTimeInterval(-86_400)])
+        #expect(days.map(\.total) == [3, 5])
+        #expect(days[0].entries.first?.before == 5)
+        #expect(goal.goalProgress.done == 8)
+        #expect(earlier.createdAt == today.addingTimeInterval(8 * 3600))
+        #expect(CheckInRules.dailyTotals(goal.checkIns ?? [], days: 2, now: now).map(\.total) == [5, 3])
+        #expect(CheckInRules.pace(goal.checkIns ?? [], target: 100, isOpen: true, now: now)?.dailyAverage == 4)
+
+        // Moving the morning one too empties today's group.
+        try TaskStore.moveCheckIn(earlier, to: yesterday.addingTimeInterval(-3600), now: now, in: context)
+        #expect(CheckInRules.logByDay(goal.checkIns ?? []).map(\.day) == [today.addingTimeInterval(-86_400)])
+    }
+
+    @Test func movingBackToTheReturnedTimeUndoesTheMove() throws {
+        let goal = try counterGoal()
+        let now = Date.now
+        goal.createdAt = now.addingTimeInterval(-5 * 86_400)
+        let checkIn = try #require(try TaskStore.checkIn(goal, amount: 5, at: now, in: context))
+        let original = try #require(try TaskStore.moveCheckIn(checkIn, to: now.addingTimeInterval(-2 * 86_400), now: now, in: context))
+        try TaskStore.moveCheckIn(checkIn, to: original, now: now, in: context)
+        #expect(checkIn.createdAt == now)
+        let task = try #require(try generatedTasks().first)
+        #expect(task.completedAt == now)
+        #expect(task.dueDate == Calendar.current.startOfDay(for: now))
+    }
+
+    @Test func checkInTimeOutsideTheGoalsRangeIsRejected() throws {
+        let goal = try counterGoal()
+        let now = Date.now
+        let created = now.addingTimeInterval(-5 * 86_400)
+        goal.createdAt = created
+        let checkIn = try #require(try TaskStore.checkIn(goal, amount: 5, at: now, in: context))
+        let beforeStart = Calendar.current.startOfDay(for: created).addingTimeInterval(-60)
+        #expect(try TaskStore.moveCheckIn(checkIn, to: beforeStart, now: now, in: context) == nil)
+        #expect(try TaskStore.moveCheckIn(checkIn, to: now.addingTimeInterval(60), now: now, in: context) == nil)
+        #expect(try TaskStore.moveCheckIn(checkIn, to: now, now: now, in: context) == nil)
+        goal.complete(at: now.addingTimeInterval(-86_400))
+        #expect(try TaskStore.moveCheckIn(checkIn, to: now.addingTimeInterval(-3600), now: now, in: context) == nil)
+        #expect(checkIn.createdAt == now)
+        #expect(try generatedTasks().first?.completedAt == now)
+    }
+
+    @Test func undoneAndFocusCheckInsKeepTheirTime() throws {
+        let goal = try counterGoal()
+        let now = Date.now
+        goal.createdAt = now.addingTimeInterval(-5 * 86_400)
+        let undone = try #require(try TaskStore.checkIn(goal, amount: 5, at: now, in: context))
+        try TaskStore.undoCheckIn(undone, in: context)
+        #expect(try TaskStore.moveCheckIn(undone, to: now.addingTimeInterval(-86_400), now: now, in: context) == nil)
+        let focus = try #require(try TaskStore.checkIn(goal, amount: 25, at: now, in: context))
+        goal.goalMeasureRaw = GoalMeasure.focus.rawValue
+        #expect(try TaskStore.moveCheckIn(focus, to: now.addingTimeInterval(-86_400), now: now, in: context) == nil)
+        #expect(focus.createdAt == now)
+    }
+
     @Test func checkInsOnlyWorkOnOpenCounterGoals() throws {
         let goal = try counterGoal()
         #expect(try TaskStore.checkIn(goal, amount: 0, in: context) == nil)

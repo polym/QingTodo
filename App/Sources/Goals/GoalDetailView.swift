@@ -15,6 +15,7 @@ struct GoalDetailView: View {
     @State private var feedback = CompletionFeedback()
     @State private var isCheckInPresented = false
     @State private var isEditing = false
+    @State private var movingCheckIn: GoalCheckIn?
     @FocusState private var itemFocus: UUID?
 
     var body: some View {
@@ -70,6 +71,11 @@ struct GoalDetailView: View {
                                 .swipeActions(edge: .trailing) {
                                     Button("删除", systemImage: "trash", role: .destructive) {
                                         feedback.undo(entry.record, in: context)
+                                    }
+                                    if CheckInRules.canMoveTime(entry.record, measure: goal.goalMeasure) {
+                                        Button("改时间", systemImage: "clock") { movingCheckIn = entry.record }
+                                            .tint(.accentColor)
+                                            .accessibilityIdentifier("moveCheckInTime")
                                     }
                                 }
                         }
@@ -130,6 +136,9 @@ struct GoalDetailView: View {
         }
         .sheet(isPresented: $isCheckInPresented) {
             CheckInSheet(goal: goal) { feedback.checkIn(goal, amount: $0, in: context) }
+        }
+        .sheet(item: $movingCheckIn) { checkIn in
+            CheckInTimeSheet(goal: goal, checkIn: checkIn) { feedback.move(checkIn, to: $0, in: context) }
         }
         .modifier(UndoToastOverlay(feedback: feedback))
         .modifier(CelebrationOverlay(feedback: feedback))
@@ -724,6 +733,84 @@ struct CheckInLogRow: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("checkInLogRow")
+    }
+}
+
+/// Moves a check-in to another day and time: a calendar for the day, a wheel for the time,
+/// both limited to the goal's range (`CheckInRules.timeRange`). Tall enough for the
+/// calendar, so it opens at full height. Works in whole minutes: the pickers show no
+/// seconds, so a kept second could push a valid-looking time past "now".
+struct CheckInTimeSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let goal: TaskItem
+    let checkIn: GoalCheckIn
+    /// Moves the check-in on the presenting page, which shows the undo toast.
+    let onSave: (Date) -> Void
+
+    @State private var date: Date
+    private let range: ClosedRange<Date>
+    private let original: Date
+
+    init(goal: TaskItem, checkIn: GoalCheckIn, onSave: @escaping (Date) -> Void) {
+        self.goal = goal
+        self.checkIn = checkIn
+        self.onSave = onSave
+        let minute = Calendar.current.dateInterval(of: .minute, for: checkIn.createdAt)?.start ?? checkIn.createdAt
+        original = minute
+        range = goal.checkInTimeRange(now: .now)
+        _date = State(initialValue: minute)
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 12) {
+                    Text("+\(CheckInRules.quantity(checkIn.amount, unit: goal.goalUnit)) · 现在 \(CalendarFormat.dateTime(checkIn.createdAt))")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.textSecondary)
+                    DatePicker("日期", selection: $date, in: range, displayedComponents: .date)
+                        .datePickerStyle(.graphical)
+                        .accessibilityIdentifier("checkInTimePicker")
+                    DatePicker("时间", selection: $date, in: range, displayedComponents: .hourAndMinute)
+                        .datePickerStyle(.wheel)
+                        .labelsHidden()
+                }
+                .padding(20)
+            }
+            // Pinned below the pickers so large text cannot scroll it out of reach.
+            .safeAreaInset(edge: .bottom) {
+                Button(action: save) {
+                    Text("改到 \(CalendarFormat.dateTime(date))")
+                        .font(.headline.weight(.black))
+                        .foregroundStyle(Color.onGoalAction)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .background(Color.goalAction.opacity(range.contains(date) ? 1 : 0.4), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .disabled(!range.contains(date))
+                .keyboardShortcut(.defaultAction)
+                .accessibilityIdentifier("saveCheckInTime")
+                .padding(.horizontal, 20)
+                .padding(.bottom, 12)
+                .background(Color.card)
+            }
+            .navigationTitle("改打卡时间")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") { dismiss() }
+                        .keyboardShortcut(.cancelAction)
+                }
+            }
+        }
+        .presentationDetents([.large])
+        .accessibilityIdentifier("checkInTimeSheet")
+    }
+
+    /// Saving the minute it already had changes nothing.
+    private func save() {
+        if date != original { onSave(date) }
+        dismiss()
     }
 }
 

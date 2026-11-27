@@ -15,6 +15,41 @@ final class FakeCheckIn: CheckInRecord {
 }
 
 struct CheckInRulesTests {
+    private static let cal: Calendar = {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "Asia/Shanghai")!
+        return c
+    }()
+
+    private func at(_ day: Int, _ hour: Int = 0, _ minute: Int = 0) -> Date {
+        Self.cal.date(from: DateComponents(year: 2026, month: 11, day: day, hour: hour, minute: minute))!
+    }
+
+    @Test func checkInTimeRangeRunsFromGoalCreationDayToNow() {
+        let range = CheckInRules.timeRange(goalCreatedAt: at(20, 15, 30), completedAt: nil, now: at(27, 21, 10), calendar: Self.cal)
+        #expect(range.lowerBound == at(20))
+        #expect(range.upperBound == at(27, 21, 10))
+    }
+
+    @Test func onlyLiveCheckInsOfHandCountedGoalsCanMove() {
+        #expect(CheckInRules.canMoveTime(FakeCheckIn(5, at: 1), measure: .manual))
+        #expect(!CheckInRules.canMoveTime(FakeCheckIn(5, at: 1, deleted: true), measure: .manual))
+        #expect(!CheckInRules.canMoveTime(FakeCheckIn(25, at: 1), measure: .focus))
+    }
+
+    @Test func goalMadeJustBeforeMidnightStillAllowsItsWholeFirstDay() {
+        let range = CheckInRules.timeRange(goalCreatedAt: at(26, 23, 59), completedAt: nil, now: at(27, 0, 5), calendar: Self.cal)
+        #expect(range.contains(at(26, 8)))
+        #expect(!range.contains(at(25, 23, 59)))
+        #expect(range.contains(at(27, 0, 5)))
+        #expect(!range.contains(at(27, 0, 6)))
+    }
+
+    @Test func finishedGoalCapsCheckInTimeAtCompletion() {
+        let range = CheckInRules.timeRange(goalCreatedAt: at(20, 9), completedAt: at(24, 18), now: at(27, 21, 10), calendar: Self.cal)
+        #expect(range.upperBound == at(24, 18))
+    }
+
     @Test func totalSkipsDeletedCheckIns() {
         let items = [FakeCheckIn(5, at: 1), FakeCheckIn(3, at: 2, deleted: true), FakeCheckIn(8, at: 3)]
         #expect(CheckInRules.total(items) == 13)

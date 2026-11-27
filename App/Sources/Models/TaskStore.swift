@@ -112,6 +112,24 @@ enum TaskStore {
         try addGeneratedTask(for: checkIn, of: goal, in: context)
     }
 
+    /// Moves a check-in to another time, together with the task it generated. Returns the
+    /// old time for undo; nil when nothing changed (same time, out of range, not movable).
+    @discardableResult
+    static func moveCheckIn(_ checkIn: GoalCheckIn, to date: Date, now: Date = .now, in context: ModelContext) throws -> Date? {
+        guard let goal = checkIn.goal, date != checkIn.createdAt,
+              CheckInRules.canMoveTime(checkIn, measure: goal.goalMeasure),
+              goal.checkInTimeRange(now: now).contains(date)
+        else { return nil }
+        let original = checkIn.createdAt
+        checkIn.createdAt = date
+        let id = checkIn.id
+        for task in try context.fetch(FetchDescriptor<TaskItem>(predicate: #Predicate { $0.sourceCheckInId == id })) {
+            task.completedAt = date
+            task.dueDate = Calendar.current.startOfDay(for: date)
+        }
+        return original
+    }
+
     /// The check-in behind a generated task, if any.
     static func checkIn(generating task: TaskItem) -> GoalCheckIn? {
         guard let id = task.sourceCheckInId, let goalID = task.sourceGoalId else { return nil }

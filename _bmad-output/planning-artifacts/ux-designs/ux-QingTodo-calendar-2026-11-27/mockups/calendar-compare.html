@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>日历交互：现状 vs 新方案</title>
+<style>
+  :root {
+    --page:#F6F1EA; --card:#FFFDF9; --ink:#2A2420; --ink2:#665D56; --done:#7A716A; --line:#ECE5DB;
+    --accent:#F25A2C; --accent-text:#B83A15; --accent-soft:#FFE9DF;
+    --h1:#FFE3D6; --h2:#FFBFA3; --h3:#FF8F66; --h4:#C9421A; --low-stroke:rgba(42,36,32,.30);
+    --anchor-top:#4A372C; --anchor-bottom:#3A2C24; --on-anchor:#FBF3EC; --on-anchor2:#D9C9BC; --anchor-num:#FF9A70;
+    --destructive:#D70015; --note:#2F5BD3;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system, "PingFang SC", system-ui, sans-serif; background:#E9E3DA; color:var(--ink); }
+  header.top { max-width:1120px; margin:0 auto; padding:28px 20px 8px; }
+  h1 { font-size:22px; margin:0 0 6px; }
+  .lead { color:var(--ink2); font-size:14px; margin:0; line-height:1.6; }
+  .stage { display:flex; gap:36px; justify-content:center; flex-wrap:wrap; padding:20px; }
+  .col { display:flex; flex-direction:column; align-items:center; gap:10px; }
+  .col h2 { font-size:16px; margin:0; }
+  .col h2 small { font-weight:400; color:var(--ink2); margin-left:6px; }
+  .log { width:360px; min-height:44px; font-size:13px; line-height:1.5; color:var(--note); background:#fff; border-radius:12px; padding:10px 12px; }
+  .log b { color:var(--ink); }
+  .try { width:360px; font-size:12.5px; color:var(--ink2); line-height:1.7; margin:0; padding-left:18px; }
+
+  /* phone */
+  .phone { width:360px; height:720px; border-radius:44px; background:var(--page); border:10px solid #1d1a18; position:relative; overflow:hidden; user-select:none; touch-action:none; }
+  .status { height:34px; display:flex; justify-content:space-between; align-items:flex-end; padding:0 26px 4px; font-size:13px; font-weight:600; }
+  .nav { height:44px; display:grid; grid-template-columns:70px 1fr 70px; align-items:center; padding:0 8px; }
+  .title { display:flex; align-items:center; justify-content:center; gap:2px; }
+  .title button { border:0; background:none; font:inherit; color:var(--ink); cursor:pointer; }
+  .title .t { font-weight:600; font-size:17px; display:flex; align-items:center; gap:4px; padding:6px 4px; }
+  .chev { font-size:11px; color:var(--ink); transition:transform .25s; display:inline-block; }
+  .open .chev { transform:rotate(180deg); }
+  .arrow { width:36px; height:36px; font-size:18px !important; font-weight:600; }
+  .arrow:disabled { opacity:.3; }
+  .todayBtn { justify-self:end; border:0; background:none; color:var(--accent-text); font-size:16px; font-weight:600; cursor:pointer; padding:8px; }
+  .todayBtn.hide { visibility:hidden; }
+
+  .paper { background:var(--card); border-radius:20px; box-shadow:inset 0 1px 0 #fff, 0 1px 2px rgba(80,50,20,.08), 0 8px 20px -6px rgba(80,50,20,.14); }
+  .cal { margin:4px 13px 8px; padding:8px 8px 0; cursor:grab; }
+  .wk { display:grid; grid-template-columns:repeat(7,1fr); font-size:11px; color:var(--ink2); text-align:center; padding-top:2px; }
+  .wk .hot { color:var(--accent-text); font-weight:800; }
+  .grid { overflow:hidden; transition:height .3s cubic-bezier(.3,.8,.3,1); }
+  .row { display:grid; grid-template-columns:repeat(7,1fr); height:52px; }
+  .cell { border:0; background:none; padding:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; cursor:pointer; font:inherit; color:inherit; }
+  .cell.blank { visibility:hidden; pointer-events:none; }
+  .sq { width:36px; height:36px; border-radius:11px; display:flex; align-items:center; justify-content:center; font-size:15px; font-family:ui-rounded, -apple-system, sans-serif; font-variant-numeric:tabular-nums; position:relative; }
+  .sq.l1 { background:var(--h1); box-shadow:inset 0 0 0 1px var(--low-stroke); }
+  .sq.l2 { background:var(--h2); } .sq.l3 { background:var(--h3); } .sq.l4 { background:var(--h4); color:#fff; }
+  .sq.bold { font-weight:700; }
+  .sq.today::after { content:""; position:absolute; inset:-3px; border:2px solid var(--accent); border-radius:13px; }
+  .sq .pdot { position:absolute; top:4px; right:4px; width:5px; height:5px; border-radius:50%; background:var(--ink2); }
+  .slot { height:4px; display:flex; align-items:center; justify-content:center; }
+  .bar { width:4px; height:3.5px; border-radius:2px; background:var(--accent); opacity:0; transition:all .25s; }
+  .bar.on { width:16px; opacity:1; }
+  .gdot { width:4px; height:4px; border-radius:50%; background:var(--ink2); }
+  .foot { font-size:13px; color:var(--ink2); padding:2px 0 0 9px; }
+  .legend { display:flex; justify-content:center; align-items:center; gap:4px; font-size:11px; color:var(--ink2); padding-top:6px; }
+  .legend i { width:12px; height:12px; border-radius:4px; display:inline-block; }
+  .handle { height:16px; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  .handle span { width:36px; height:5px; border-radius:3px; background:#C7C2BC; }
+  .pad8 { height:8px; }
+
+  .list { position:absolute; left:0; right:0; bottom:0; overflow-y:auto; padding-bottom:24px; transition:top .3s; }
+  .list::-webkit-scrollbar { display:none; }
+  .ov { margin:0 13px 4px; border-radius:20px; padding:14px 16px; color:var(--on-anchor); background:linear-gradient(var(--anchor-top), var(--anchor-bottom)); display:flex; align-items:flex-end; justify-content:space-between; gap:8px; }
+  .ov .d { font-size:13px; color:var(--on-anchor2); margin-bottom:4px; }
+  .ov .n { font-family:ui-rounded, -apple-system, sans-serif; font-weight:900; font-size:30px; color:var(--anchor-num); line-height:1; }
+  .ov .u { font-size:14px; font-weight:700; margin-left:4px; }
+  .ov .act { border:0; border-radius:12px; background:rgba(255,255,255,.12); color:var(--on-anchor); font-size:13px; font-weight:700; padding:8px 10px; cursor:pointer; }
+  .rows { display:flex; flex-direction:column; gap:8px; padding:8px 13px 0; }
+  .item { border:0; text-align:left; width:100%; border-radius:16px; padding:8px 14px; min-height:52px; display:flex; align-items:center; gap:12px; font:inherit; color:var(--ink); cursor:pointer; }
+  .item .tm { width:40px; font-size:13px; color:var(--ink2); font-variant-numeric:tabular-nums; }
+  .item .mk { width:10px; height:10px; border-radius:50%; background:var(--ink); flex:none; }
+  .item .mk.goal { background:#FFBFA3; box-shadow:inset 0 0 0 1.5px var(--ink2); }
+  .item .ring { width:18px; height:18px; border-radius:50%; border:2px solid var(--ink2); flex:none; }
+  .item .ring.hi { border-color:var(--accent); }
+  .item .cap { font-size:12px; color:var(--ink2); }
+  .empty { text-align:center; color:var(--ink2); font-size:14px; padding-top:60px; }
+
+  /* overlays */
+  .scrim { position:absolute; inset:0; background:rgba(20,15,10,.32); display:flex; align-items:flex-end; z-index:5; animation:fade .2s; }
+  @keyframes fade { from { opacity:0; } }
+  .sheet { width:100%; background:var(--card); border-radius:22px 22px 0 0; padding:10px 16px 28px; animation:up .25s cubic-bezier(.3,.8,.3,1); }
+  @keyframes up { from { transform:translateY(100%); } }
+  .grab { width:36px; height:5px; border-radius:3px; background:#C7C2BC; margin:0 auto 14px; }
+  .quote { background:#F3ECE3; border-radius:22px; padding:14px; margin-bottom:12px; }
+  .quote h3 { margin:0 0 6px; font-size:19px; }
+  .quote p { margin:2px 0; font-size:14px; color:var(--ink2); }
+  .btn { display:block; width:100%; border:0; border-radius:16px; min-height:48px; font-size:15px; font-weight:800; margin-top:8px; cursor:pointer; }
+  .btn.main { background:var(--accent); color:var(--ink); }
+  .btn.ghost { background:#F3ECE3; color:var(--destructive); }
+  .field { border:0; border-bottom:1px solid var(--line); font-size:18px; font-weight:700; padding:6px 0 10px; width:100%; background:none; color:var(--ink); outline:none; }
+  .lab { font-size:12px; color:var(--ink2); margin:14px 0 6px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { border:0; border-radius:999px; padding:7px 12px; font-size:14px; background:#F3ECE3; color:var(--ink); cursor:pointer; }
+  .chip.on { background:var(--accent-soft); color:var(--accent-text); font-weight:700; box-shadow:inset 0 0 0 1.5px var(--accent); }
+  .page { position:absolute; inset:0; background:#F2F2F7; z-index:6; animation:push .28s cubic-bezier(.3,.8,.3,1); font-size:15px; }
+  @keyframes push { from { transform:translateX(100%); } }
+  .page .pnav { height:78px; display:flex; align-items:flex-end; padding:0 8px 10px; }
+  .page .pnav button { border:0; background:none; color:#007AFF; font-size:17px; cursor:pointer; }
+  .group { background:#fff; border-radius:10px; margin:12px 16px; }
+  .group > div { padding:11px 14px; border-bottom:.5px solid #ddd; display:flex; justify-content:space-between; }
+  .group > div:last-child { border-bottom:0; }
+  .tog { width:46px; height:28px; border-radius:14px; background:#34C759; position:relative; }
+  .tog::after { content:""; position:absolute; right:2px; top:2px; width:24px; height:24px; border-radius:50%; background:#fff; }
+  .sysgrid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; text-align:center; font-size:14px; padding:10px 14px 14px !important; }
+  .sysgrid span.sel { background:#007AFF; color:#fff; border-radius:50%; }
+  .ov .det { font-size:12.5px; color:var(--on-anchor2); margin-top:6px; }
+  .phead { display:flex; align-items:center; gap:10px; border-bottom:1px solid var(--line); padding-bottom:8px; }
+  .phead .field { border:0; padding:0; flex:1; min-width:0; }
+  .cb { width:24px; height:24px; border-radius:50%; border:2px solid var(--ink2); flex:none; cursor:pointer; background:none; padding:0; }
+  .cb.on { background:var(--accent); border-color:var(--accent); box-shadow:inset 0 0 0 3px var(--card); }
+  .more { border:0; background:none; font-size:18px; color:var(--ink2); cursor:pointer; }
+  .donebtn { border:0; border-radius:14px; background:var(--accent); color:var(--ink); font-weight:800; font-size:14px; padding:7px 12px; cursor:pointer; }
+  .badge { display:inline-block; margin-top:10px; font-size:12.5px; font-weight:700; color:var(--accent-text); background:var(--accent-soft); border-radius:8px; padding:3px 8px; }
+  .note { margin-top:10px; background:#F3ECE3; border-radius:12px; padding:10px; font-size:14px; color:var(--ink2); }
+  .info { font-size:14px; color:var(--ink2); }
+  .pick { margin-top:10px; background:#F3ECE3; border-radius:14px; padding:8px 10px 10px; }
+  .pick .ph { display:flex; justify-content:space-between; align-items:center; font-weight:600; font-size:15px; padding:2px 4px 6px; }
+  .pick .ph button { border:0; background:none; color:var(--accent-text); font-size:18px; cursor:pointer; width:32px; }
+  .pick .pg { display:grid; grid-template-columns:repeat(7,1fr); text-align:center; font-size:14px; row-gap:2px; }
+  .pick .pg .w { font-size:11px; color:var(--ink2); }
+  .pick .pg button { border:0; background:none; height:32px; width:32px; margin:auto; border-radius:50%; font:inherit; color:var(--ink); cursor:pointer; }
+  .pick .pg button.td { color:var(--accent-text); font-weight:700; }
+  .pick .pg button.sel { background:var(--accent); color:var(--ink); font-weight:700; }
+  .toast { position:absolute; left:14px; right:14px; bottom:22px; z-index:8; background:#2A2420; color:#FBF3EC; border-radius:16px; padding:12px 14px; font-size:14px; display:flex; justify-content:space-between; align-items:center; gap:10px; animation:up .25s; }
+  .toast button { border:0; background:none; color:#FF9A70; font-weight:800; font-size:14px; cursor:pointer; white-space:nowrap; }
+  .tag { position:absolute; top:8px; left:50%; transform:translateX(-50%); background:var(--note); color:#fff; font-size:11px; padding:3px 8px; border-radius:8px; z-index:9; white-space:nowrap; }
+
+  section.extra { max-width:1120px; margin:0 auto; padding:10px 20px 40px; }
+  section.extra h2 { font-size:18px; }
+  table { border-collapse:collapse; width:100%; background:#fff; border-radius:14px; overflow:hidden; font-size:13.5px; line-height:1.55; }
+  th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:#FAF6F0; }
+  .habits { display:flex; gap:36px; flex-wrap:wrap; justify-content:center; margin-top:14px; }
+  .hcard { width:340px; padding:14px; }
+  .hhead { display:flex; justify-content:space-between; align-items:center; font-weight:600; margin-bottom:8px; }
+  .hhead span.a { color:var(--accent-text); width:30px; text-align:center; }
+  .hgrid { display:grid; grid-template-columns:repeat(7,1fr); row-gap:6px; justify-items:center; font-size:15px; }
+  .hgrid .wd { font-size:12px; color:var(--ink2); }
+  .circ { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+  .circ.on { background:var(--accent); color:#fff; }
+  .circ.td { box-shadow:inset 0 0 0 1.5px var(--accent); font-weight:700; }
+  .circ.off { color:rgba(42,36,32,.35); }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>日历交互：现状 vs 新方案</h1>
+  <p class="lead">两台手机都能操作：点标题、拖动月历卡、左右滑月历或下方列表、点日期、点任务。蓝色文字说明刚才发生了什么。今天按 2026年11月27日 周五算，数据是假的。</p>
+</header>
+
+<div class="stage">
+  <div class="col">
+    <h2>现状<small>按当前代码复刻</small></h2>
+    <div class="phone" id="old"></div>
+    <div class="log" id="old-log">试试：收起时左右滑月历卡。</div>
+    <ul class="try">
+      <li>展开有三种方式：点标题、点底部小横条、往下拖</li>
+      <li>展开后点一天，停一下就自动收起</li>
+      <li>点完成的任务：先弹只读卡片，再跳旧的整页详情</li>
+      <li>点 11月28日 里已安排的任务：没反应</li>
+    </ul>
+  </div>
+  <div class="col">
+    <h2>新方案</h2>
+    <div class="phone" id="new"></div>
+    <div class="log" id="new-log">试试：收起时左右滑月历卡。</div>
+    <ul class="try">
+      <li>展开：点标题或往下拖；收起：点标题或往上拖</li>
+      <li>收起时左右滑按周走，展开时按月走，列表按天走</li>
+      <li>展开后点一天只换选中，月历不收起</li>
+      <li>所有任务都打开同一个编辑面板，目标打卡仍走目标卡片</li>
+      <li>改日期：点 11月28日「取快递」，换个日期后点「完成」，看提示和格子下的灰点怎么变</li>
+      <li>取消完成：点今天任意一条，点左上圆圈再「完成」，有撤销</li>
+      <li>过期：点 11月25日，概览块会说当天截止的还有 1 项没做完</li>
+    </ul>
+  </div>
+</div>
+
+<section class="extra">
+  <h2>改了什么</h2>
+  <table>
+    <tr><th style="width:18%">地方</th><th>现状</th><th>新方案</th></tr>
+    <tr><td>展开 / 收起</td><td>点标题、点小横条、竖向拖动，三种入口</td><td>点标题、竖向拖动；去掉小横条</td></tr>
+    <tr><td>月历卡左右滑</td><td>收起时没反应；展开时翻月，标题两侧另有箭头，标题会跳</td><td>收起时按周，展开时按月；去掉箭头，标题不动。读屏在标题上上下滑切月</td></tr>
+    <tr><td>整月里点一天</td><td>选中后 220ms 自动收起</td><td>只选中，不收起，下方列表立刻切过去</td></tr>
+    <tr><td>格子标记</td><td>热度填充、今天外圈、选中短线、周标题整列橙色粗体、选中和今天数字加粗、右上角灰点</td><td>格子里只有热度填充和今天外圈；格子下方一个位置：选中是橙色短线，有安排是灰点</td></tr>
+    <tr><td>月度区域</td><td>统计一行加「少▢▢▢■多」图例</td><td>只留统计一行</td></tr>
+    <tr><td>「今天」按钮</td><td>一直显示</td><td>已在今天时隐藏</td></tr>
+    <tr><td>点任务</td><td>已完成：只读卡片 → 旧整页详情（系统蓝色日历、开关）；已安排：没反应</td><td>都打开任务 Tab 的编辑面板，用左上圆圈取消完成；目标打卡仍是只读卡片加「在目标中打开」</td></tr>
+    <tr><td>过去某天的过期任务</td><td>日历上看不到，只有今天会说「还有 N 项」</td><td>过去的日子也在概览块说「当天截止的还有 N 项没做完」，按钮跳任务 Tab，和今天一样</td></tr>
+    <tr><td>习惯打卡月历</td><td>圆形格、左右箭头、「2026年11月」</td><td>和日历 Tab 同样的圆角方格和今天外圈，标题用「11月」，左右滑翻月</td></tr>
+  </table>
+
+  <h2 style="margin-top:28px">在日历里改日期、改状态</h2>
+  <p class="lead" style="margin-bottom:10px">日历按完成时间放已完成的任务，按截止日期放已安排的任务。面板里一改，任务可能离开当前这一天，所以每种去向都要有提示。现有离开提示写的是「在日历中查看」，在日历里用不对。</p>
+  <table>
+    <tr><th style="width:26%">操作</th><th>结果</th><th>关闭面板后的提示</th></tr>
+    <tr><td>已安排的任务改到另一个未来日</td><td>从这一天消失，新日期格子下出现灰点</td><td>「已移到 12月3日 周四」＋「查看」，点了跳到那天</td></tr>
+    <tr><td>已安排的任务改到今天或更早</td><td>交给任务 Tab；今天的概览块「还有 N 项」加 1</td><td>「已移到今天，在任务中处理」＋「去任务」</td></tr>
+    <tr><td>已安排的任务清空日期</td><td>进收集箱</td><td>「已移到收集箱」＋「撤销」</td></tr>
+    <tr><td>已安排的任务在面板里勾完成</td><td>记到今天，今天的格子热度加深</td><td>「完成了，记在今天」＋「撤销」</td></tr>
+    <tr><td>已完成的任务取消完成</td><td>从这一天消失，回到任务 Tab</td><td>「已标记为未完成」＋「撤销」</td></tr>
+    <tr><td>已完成的任务</td><td>面板不显示截止日期，改成一行「完成于 11月27日 09:12」。改截止日期不会让它在日历里移动，留着只会让人以为改了</td><td>—</td></tr>
+    <tr><td>删除、放弃</td><td>沿用现有撤销提示</td><td>「已删除」＋「撤销」</td></tr>
+    <tr><td>「选日期」</td><td>继续用系统图形日历，着色从 brand 换成日落橘，和日历 Tab 一致（深色模式要上真机看）</td><td>—</td></tr>
+  </table>
+
+  <h2 style="margin-top:28px">已定（2026-11-27）</h2>
+  <table>
+    <tr><th style="width:26%">问题</th><th>定下的做法</th><th>没选的做法</th></tr>
+    <tr><td>能不能改完成日期（昨天做完忘了点）</td><td>先不做。补记很少用，加了就要在面板里多一个日期控件</td><td>已完成任务的「完成于」可点，弹系统日历改日期</td></tr>
+    <tr><td>能不能在未来某天直接加任务</td><td>先不做。加任务的入口只在任务 Tab，日历只负责看和改</td><td>未来日页面底部加输入条，默认截止日期就是这一天</td></tr>
+    <tr><td>今天的未完成任务要不要列出来</td><td>不列，保持「还有 N 项」跳任务 Tab。今天的事在任务 Tab 处理</td><td>和未来日一样列出来，点开编辑面板</td></tr>
+  </table>
+
+  <h2 style="margin-top:28px">习惯打卡月历</h2>
+  <div class="habits">
+    <div><div class="col"><h2>现状</h2></div><div class="paper hcard" id="habit-old"></div></div>
+    <div><div class="col"><h2>新方案</h2></div><div class="paper hcard" id="habit-new"></div></div>
+  </div>
+</section>
+
+<script>
+// ---------- data ----------
+const TODAY = new Date(2026, 10, 27);
+const FIRST_MONTH = new Date(2026, 8, 1), LAST_MONTH = new Date(2026, 11, 1);
+const LAST_DAY = new Date(2026, 11, 31);
+const key = d => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const monthOf = d => new Date(d.getFullYear(), d.getMonth(), 1);
+const sameMonth = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
+const same = (a, b) => key(a) === key(b);
+const WD = ['日', '一', '二', '三', '四', '五', '六'];
+const WK = ['一', '二', '三', '四', '五', '六', '日'];
+
+let seed = 7;
+const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+const POOL = ['回复设计评审意见', '买牛奶和鸡蛋', '整理周报', '给妈妈打电话', '跑步 3 公里', '修复登录页 bug', '读完第三章', '预约牙医', '交水电费', '准备周会材料', '清理邮箱', '写日记'];
+const entries = {}, planned = {};
+for (let d = new Date(FIRST_MONTH); d <= TODAY; d = addDays(d, 1)) {
+  const n = same(d, TODAY) ? 3 : (rand() < 0.3 ? 0 : Math.floor(rand() * 7) + 1);
+  const list = [];
+  let h = 8;
+  for (let i = 0; i < n; i++) {
+    h += 1 + Math.floor(rand() * 2);
+    const goal = rand() < 0.2;
+    list.push({ title: goal ? '读书 20 分钟' : POOL[Math.floor(rand() * POOL.length)], time: `${String(Math.min(h, 23)).padStart(2, '0')}:${String(Math.floor(rand() * 60)).padStart(2, '0')}`, goal });
+  }
+  entries[key(d)] = list;
+}
+[[new Date(2026, 10, 28), ['取快递', '给房东转房租']], [new Date(2026, 11, 1), ['提交季度总结']], [new Date(2026, 11, 3), ['体检', '买生日礼物', '订机票']], [new Date(2026, 11, 10), ['续签合同']]]
+  .forEach(([d, t]) => planned[key(d)] = t.map((title, i) => ({ title, hi: i === 0 })));
+// Open tasks due on a past day and not done yet.
+const overdue = { [key(new Date(2026, 10, 25))]: 1 };
+// HeatLevel in CalendarReview.swift: 0 / 1-2 / 3-4 / 5-7 / 8+.
+const level = n => n === 0 ? 0 : n <= 2 ? 1 : n <= 4 ? 2 : n <= 7 ? 3 : 4;
+
+function weeks(month) {
+  const first = monthOf(month);
+  const start = addDays(first, -((first.getDay() + 6) % 7));
+  const out = [];
+  for (let w = start; w.getMonth() === first.getMonth() || w < first; w = addDays(w, 7)) {
+    out.push([...Array(7)].map((_, i) => addDays(w, i)));
+    if (out.length > 6) break;
+  }
+  return out;
+}
+const dayTitle = d => `${d.getMonth() + 1}月${d.getDate()}日 星期${WD[d.getDay()]}`;
+const shortDay = d => `${d.getMonth() + 1}月${d.getDate()}日 周${WD[d.getDay()]}`;
+const monthTitle = m => `${m.getMonth() + 1}月`;
+const inRange = d => d >= FIRST_MONTH && d <= LAST_DAY;
+
+// ---------- phone ----------
+function Phone(root, mode, logEl) {
+  const NEW = mode === 'new';
+  const s = { sel: new Date(TODAY), month: monthOf(TODAY), open: false, overlay: null, toast: null, todayDue: 2 };
+  // Each phone edits its own copy of the data.
+  const E = structuredClone(entries), P = structuredClone(planned);
+  const count = d => (E[key(d)] || []).length;
+  const log = html => logEl.innerHTML = html;
+  let toastTimer;
+  function toast(text, action) {
+    clearTimeout(toastTimer);
+    s.toast = { text, action };
+    render();
+    toastTimer = setTimeout(() => { s.toast = null; render(); }, 5000);
+  }
+
+  function selectDay(d, why) {
+    if (!inRange(d)) return;
+    s.sel = d;
+    if (!s.open) s.month = monthOf(d);
+    render();
+    if (why) log(why);
+  }
+  function setOpen(o, why) {
+    if (o === s.open) return;
+    s.open = o;
+    if (!o) s.month = monthOf(s.sel);
+    render();
+    if (why) log(why);
+  }
+  function shiftMonth(n) {
+    const m = new Date(s.month.getFullYear(), s.month.getMonth() + n, 1);
+    if (m < FIRST_MONTH || m > LAST_MONTH) return false;
+    s.month = m; render(); return true;
+  }
+
+  function cellHTML(d, month) {
+    if (!inRange(d)) return `<div class="cell blank"></div>`;
+    const neighbor = !sameMonth(d, month);
+    if (s.open && neighbor) return `<div class="cell blank"></div>`;
+    const future = d > TODAY, isToday = same(d, TODAY), isSel = same(d, s.sel);
+    const lv = future ? 0 : level(count(d));
+    const hasPlan = future && (P[key(d)] || []).length;
+    const cls = ['sq', lv ? 'l' + lv : '', isToday ? 'today' : '', !NEW && (isSel || isToday) ? 'bold' : ''].join(' ');
+    const dot = !NEW && hasPlan ? '<i class="pdot"></i>' : '';
+    const under = NEW
+      ? (isSel ? '<div class="bar on"></div>' : hasPlan ? '<div class="gdot"></div>' : '')
+      : `<div class="bar ${isSel ? 'on' : ''}"></div>`;
+    return `<button class="cell" data-day="${d.getTime()}"><div class="${cls}">${d.getDate()}${dot}</div><div class="slot">${under}</div></button>`;
+  }
+
+  function calHTML() {
+    const month = s.open ? s.month : monthOf(s.sel);
+    const ws = weeks(month);
+    const shown = s.open ? ws : [ws.find(w => w.some(d => same(d, s.sel)))];
+    const selCol = (s.sel.getDay() + 6) % 7;
+    const wk = WK.map((w, i) => `<span class="${!NEW && i === selCol ? 'hot' : ''}">${w}</span>`).join('');
+    const rows = shown.map(w => `<div class="row">${w.map(d => cellHTML(d, month)).join('')}</div>`).join('');
+    let foot = '';
+    if (s.open) {
+      const days = Object.keys(E).filter(k => { const [y, m] = k.split('-').map(Number); return y === s.month.getFullYear() && m === s.month.getMonth() && E[k].length; });
+      const total = days.reduce((a, k) => a + E[k].length, 0);
+      foot = `<div class="foot">${s.month > TODAY ? '这个月还没开始' : `完成 ${total} 件事 · ${days.length} 天有记录`}</div>`;
+      if (!NEW) foot += `<div class="legend">少<i style="background:var(--h1);box-shadow:inset 0 0 0 1px var(--low-stroke)"></i><i style="background:var(--h2)"></i><i style="background:var(--h3)"></i><i style="background:var(--h4)"></i>多</div>`;
+    }
+    const tail = NEW ? '<div class="pad8"></div>' : '<div class="handle"><span></span></div>';
+    return `<div class="cal paper"><div class="wk">${wk}</div><div class="grid" style="height:${shown.length * 52}px">${rows}</div>${foot}${tail}</div>`;
+  }
+
+  function titleHTML() {
+    const m = s.open ? s.month : monthOf(s.sel);
+    const prev = new Date(m.getFullYear(), m.getMonth() - 1, 1), next = new Date(m.getFullYear(), m.getMonth() + 1, 1);
+    const arrows = !NEW && s.open;
+    return `<div class="title ${s.open ? 'open' : ''}">
+      ${arrows ? `<button class="arrow" data-arrow="-1" ${prev < FIRST_MONTH ? 'disabled' : ''}>‹</button>` : ''}
+      <button class="t" data-title>${monthTitle(m)} <svg class="chev" width="11" height="11" viewBox="0 0 12 12"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      ${arrows ? `<button class="arrow" data-arrow="1" ${next > LAST_MONTH ? 'disabled' : ''}>›</button>` : ''}
+    </div>`;
+  }
+
+  function listHTML() {
+    const d = s.sel, isToday = same(d, TODAY), future = d > TODAY;
+    const es = E[key(d)] || [], ps = future ? (P[key(d)] || []) : [];
+    let num, unit, act = '';
+    if (future) { num = ps.length || ''; unit = ps.length ? '项已安排' : '还没到这天'; }
+    else { num = es.length || ''; unit = es.length ? '件事做完了' : (isToday ? '今天还没完成什么' : '这天没有完成记录'); }
+    // Open tasks still due on this day: today in both versions, past days only in the new one.
+    const due = isToday ? s.todayDue : (NEW && !future ? (overdue[key(d)] || 0) : 0);
+    let det = '';
+    if (due) {
+      act = `<button class="act" data-act>${isToday ? `还有 ${due} 项` : '去任务'} ›</button>`;
+      det = `<div class="det">${isToday ? '今天' : '当天'}截止的还有 ${due} 项没做完</div>`;
+    }
+    let rows = '';
+    ps.forEach((p, i) => rows += `<button class="item paper" data-plan="${i}"><span class="ring ${p.hi ? 'hi' : ''}"></span><span>${p.title}</span></button>`);
+    es.forEach((e, i) => rows += `<button class="item paper" data-entry="${i}"><span class="tm">${e.time}</span><span class="mk ${e.goal ? 'goal' : ''}"></span><span>${e.title}${e.goal ? '<div class="cap">目标打卡 · 每天读书</div>' : ''}</span></button>`);
+    if (!rows) rows = `<div class="empty">${future ? '做完的事会记在这里。' : isToday ? '' : '休息也是一种安排。'}</div>`;
+    return `<div class="ov"><div><div class="d">${dayTitle(d)}</div><span class="n">${num}</span><span class="u">${unit}</span>${det}</div>${act}</div><div class="rows">${rows}</div>`;
+  }
+
+  // Applies the panel's edits once it closes, then says where the task went.
+  function closePanel() {
+    const o = s.overlay;
+    s.overlay = null;
+    if (o.kind === 'done') {
+      if (o.done) { render(); return log('<b>关闭面板</b>：没改什么。'); }
+      const [item] = E[o.k].splice(o.idx, 1);
+      toast('已标记为未完成', { label: '撤销', run: () => E[o.k].splice(o.idx, 0, item) });
+      return log('<b>取消完成</b>：这条从这一天消失，回到任务 Tab，可以撤销。');
+    }
+    const list = P[o.k];
+    if (o.done) {
+      list.splice(o.idx, 1);
+      (E[key(TODAY)] ||= []).push({ title: o.item.title, time: '09:41', goal: false });
+      toast('完成了，记在今天', { label: '撤销', run: () => { E[key(TODAY)].pop(); list.splice(o.idx, 0, o.item); } });
+      return log('<b>在面板里勾完成</b>：记到今天，今天的格子热度会跟着变。');
+    }
+    if (o.due && same(o.due, o.day)) { render(); return log('<b>关闭面板</b>：日期没变，留在原地。'); }
+    list.splice(o.idx, 1);
+    const back = () => list.splice(o.idx, 0, o.item);
+    if (!o.due) {
+      toast('已移到收集箱', { label: '撤销', run: back });
+      return log('<b>清空日期</b>：任务进收集箱，从这一天消失。');
+    }
+    if (o.due <= TODAY) {
+      s.todayDue++;
+      toast('已移到今天，在任务中处理', { label: '去任务', run: () => log('<b>去任务</b>：跳到任务 Tab（原型里不跳）。') });
+      return log('<b>改到今天</b>：交给任务 Tab，今天概览块的「还有 N 项」加 1。');
+    }
+    (P[key(o.due)] ||= []).push(o.item);
+    const dest = o.due;
+    toast(`已移到 ${shortDay(dest)}`, { label: '查看', run: () => { s.open = false; selectDay(dest, `<b>查看</b>：跳到 ${dayTitle(dest)}。`); } });
+    log(`<b>改到另一天</b>：从这一天消失，${shortDay(dest)} 的格子下出现灰点。现有提示「在日历中查看」在日历里不对，换成「查看」直接跳过去。`);
+  }
+
+  function overlayHTML() {
+    const o = s.overlay;
+    if (!o) return '';
+    if (o.type === 'entrySheet') return `<div class="scrim" data-close><div class="sheet"><div class="grab"></div>
+      <div class="quote"><h3>${o.item.title}</h3><p>完成于 ${s.sel.getMonth() + 1}月${s.sel.getDate()}日 ${o.item.time}</p><p>${o.item.goal ? '目标：每天读书 · 当前进度 12/30' : '截止 ' + (s.sel.getMonth() + 1) + '月' + s.sel.getDate() + '日'}</p></div>
+      ${o.item.goal ? '<button class="btn main" data-goal>在目标中打开 →</button><button class="btn ghost" data-close>撤销这次打卡</button>'
+                    : '<button class="btn main" data-push>在任务中打开 →</button><button class="btn ghost" data-close>标记为未完成</button>'}
+      </div></div>`;
+    if (o.type === 'page') {
+      const cells = [...Array(30)].map((_, i) => `<span class="${i + 1 === s.sel.getDate() ? 'sel' : ''}">${i + 1}</span>`).join('');
+      return `<div class="page"><div class="tag">旧整页详情：和任务 Tab 的编辑面板不是一套</div><div class="pnav"><button data-back>‹ 日历</button></div>
+        <div class="group"><div><b>${o.item.title}</b></div><div><span>已完成</span><span class="tog"></span></div></div>
+        <div class="group"><div><span>截止日期</span><span class="tog"></span></div><div class="sysgrid">${WK.map(w => `<span style="color:#8e8e93;font-size:12px">${w}</span>`).join('')}${cells}</div></div>
+        <div class="group"><div><span>优先级</span><span style="color:#8e8e93">无 ›</span></div><div><span>备注</span><span></span></div></div></div>`;
+    }
+    if (o.type === 'panel') {
+      const chosen = q => o.due && same(o.due, { today: TODAY, tomorrow: addDays(TODAY, 1), monday: addDays(TODAY, 3) }[q]);
+      const custom = o.due && !['today', 'tomorrow', 'monday'].some(chosen);
+      const dateSection = o.done
+        ? `<div class="lab">完成时间</div><div class="info">完成于 ${shortDay(o.day || s.sel)} ${o.item.time || '09:41'}</div>`
+        : `<div class="lab">截止日期</div><div class="chips">
+            <button class="chip ${chosen('today') ? 'on' : ''}" data-q="today">今天</button>
+            <button class="chip ${chosen('tomorrow') ? 'on' : ''}" data-q="tomorrow">明天</button>
+            <button class="chip ${chosen('monday') ? 'on' : ''}" data-q="monday">下周一</button>
+            <button class="chip ${custom || o.picking ? 'on' : ''}" data-q="pick">📅 ${custom ? `${o.due.getMonth() + 1}月${o.due.getDate()}日` : '选日期'}</button></div>
+          ${o.picking ? pickerHTML(o) : ''}`;
+      const overdueBadge = !o.done && o.due && o.due < TODAY ? `<span class="badge">逾期 · 原定 ${o.due.getMonth() + 1}月${o.due.getDate()}日</span>` : '';
+      return `<div class="scrim" data-pclose><div class="sheet"><div class="grab"></div>
+        <div class="phead"><button class="cb ${o.done ? 'on' : ''}" data-cb aria-label="完成"></button><input class="field" value="${o.item.title}"><button class="more">⋯</button><button class="donebtn">完成</button></div>
+        ${overdueBadge}<div class="note">添加备注</div>
+        ${dateSection}
+        <div class="lab">优先级</div><div class="chips"><button class="chip ${o.item.hi ? 'on' : ''}">高</button><button class="chip">中</button><button class="chip">低</button><button class="chip ${o.item.hi ? '' : 'on'}">无</button></div>
+      </div></div>`;
+    }
+  }
+
+  // Stand-in for the system graphical date picker, tinted sunset orange.
+  function pickerHTML(o) {
+    const m = o.pickMonth, first = (m.getDay() + 6) % 7, days = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+    let cells = WK.map(w => `<span class="w">${w}</span>`).join('') + '<span></span>'.repeat(first);
+    for (let i = 1; i <= days; i++) {
+      const d = new Date(m.getFullYear(), m.getMonth(), i);
+      cells += `<button data-pd="${d.getTime()}" class="${o.due && same(d, o.due) ? 'sel' : same(d, TODAY) ? 'td' : ''}">${i}</button>`;
+    }
+    return `<div class="pick"><div class="ph"><span>${m.getFullYear()}年${m.getMonth() + 1}月</span><span><button data-pm="-1">‹</button><button data-pm="1">›</button></span></div><div class="pg">${cells}</div></div>`;
+  }
+
+  function render() {
+    const showToday = !NEW || !(same(s.sel, TODAY) && (!s.open || sameMonth(s.month, TODAY)));
+    root.innerHTML = `<div class="status"><span>9:41</span><span>●●●</span></div>
+      <div class="nav"><span></span>${titleHTML()}<button class="todayBtn ${showToday ? '' : 'hide'}" data-today>今天</button></div>
+      <div class="calwrap">${calHTML()}</div>
+      <div class="list" id="${mode}-list">${listHTML()}</div>${overlayHTML()}${s.toast ? `<div class="toast"><span>${s.toast.text}</span><button data-toast>${s.toast.action.label}</button></div>` : ''}`;
+    const top = root.querySelector('.calwrap').getBoundingClientRect().bottom - root.getBoundingClientRect().top - 10;
+    root.querySelector('.list').style.top = top + 'px';
+  }
+
+  // ---------- gestures ----------
+  let start = null, moved = false;
+  root.addEventListener('pointerdown', e => { start = { x: e.clientX, y: e.clientY, onCal: !!e.target.closest('.cal'), onList: !!e.target.closest('.list') && !s.overlay }; moved = false; });
+  root.addEventListener('pointerup', e => {
+    if (!start) return;
+    const dx = e.clientX - start.x, dy = e.clientY - start.y;
+    const st = start; start = null;
+    if (Math.hypot(dx, dy) < 12) return;
+    moved = true;
+    if (st.onCal) {
+      if (Math.abs(dy) > Math.abs(dx)) {
+        if (dy > 30) setOpen(true, '<b>往下拖</b>：展开整月。');
+        else if (dy < -30) setOpen(false, '<b>往上拖</b>：收起成一周。');
+      } else if (Math.abs(dx) > 40) {
+        const dir = dx < 0 ? 1 : -1;
+        if (s.open) {
+          if (shiftMonth(dir)) log(`<b>左右滑</b>：翻到 ${monthTitle(s.month)}。${NEW ? '' : '标题两侧的箭头也能翻，做的是同一件事。'}`);
+        } else if (NEW) {
+          selectDay(addDays(s.sel, dir * 7), `<b>收起时左右滑</b>：按周走，选中同一个星期几（${dayTitle(s.sel)}）。`);
+        } else {
+          log('<b>收起时左右滑月历卡</b>：没有反应（代码里收起时禁用了滚动），只能滑下面的列表。');
+        }
+      }
+    } else if (st.onList && Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 40) {
+      selectDay(addDays(s.sel, dx < 0 ? 1 : -1), `<b>左右滑列表</b>：按天走，到了 ${dayTitle(s.sel)}。`);
+    }
+  });
+  root.addEventListener('click', e => {
+    if (moved) { moved = false; return; }
+    const t = e.target;
+    const cell = t.closest('[data-day]');
+    if (cell) {
+      const d = new Date(+cell.dataset.day);
+      if (s.open && !NEW) {
+        selectDay(d);
+        log('<b>整月里点一天</b>：选中后停 220ms 自动收起。想连着看几天，得每次重新展开。');
+        setTimeout(() => setOpen(false), 220);
+      } else {
+        selectDay(d, s.open ? '<b>整月里点一天</b>：只换选中，月历不动，下方列表已切过去。' : `<b>点一天</b>：选中 ${dayTitle(d)}。`);
+      }
+      return;
+    }
+    if (t.closest('[data-title]')) return setOpen(!s.open, `<b>点标题</b>：${!s.open ? '收起' : '展开'}。`);
+    if (t.closest('.handle')) return setOpen(!s.open, '<b>点小横条</b>：也是展开 / 收起，和点标题、拖动重复。');
+    const ar = t.closest('[data-arrow]');
+    if (ar) { shiftMonth(+ar.dataset.arrow); return log('<b>点箭头</b>：翻月。箭头只在展开时出现，标题位置跟着变。'); }
+    if (t.closest('[data-today]')) { s.open = false; s.month = monthOf(TODAY); selectDay(new Date(TODAY), '<b>今天</b>：回到今天并收起。'); return; }
+    if (t.closest('[data-toast]')) { const a = s.toast.action; s.toast = null; a.run(); render(); return; }
+    if (t.closest('[data-act]')) return log('<b>去任务</b>：跳到任务 Tab（原型里不跳）。');
+    const en = t.closest('[data-entry]');
+    if (en) {
+      const k = key(s.sel), idx = +en.dataset.entry, item = E[k][idx];
+      if (NEW && !item.goal) {
+        s.overlay = { type: 'panel', kind: 'done', k, idx, item, day: new Date(s.sel), done: true, wasDone: true, due: new Date(s.sel), picking: false };
+        render();
+        return log('<b>点已完成的任务</b>：打开任务 Tab 同一个编辑面板。已完成的不显示截止日期，只显示完成时间；点左上圆圈取消完成。');
+      }
+      s.overlay = { type: 'entrySheet', item }; render();
+      return log(item.goal ? '<b>点目标打卡</b>：只读卡片，可以去目标页。两边一样。' : '<b>点已完成的任务</b>：先弹只读卡片，再点一次才能编辑。');
+    }
+    const pl = t.closest('[data-plan]');
+    if (pl) {
+      const k = key(s.sel), idx = +pl.dataset.plan, item = P[k][idx];
+      if (NEW) {
+        s.overlay = { type: 'panel', kind: 'plan', k, idx, item, day: new Date(s.sel), done: false, wasDone: false, due: new Date(s.sel), picking: false, pickMonth: monthOf(s.sel) };
+        render();
+        return log('<b>点已安排的任务</b>：同一个编辑面板。换个日期再点「完成」，看它去哪了。');
+      }
+      return log('<b>点已安排的任务</b>：没有反应。看着和完成的任务一样是卡片，却点不了。');
+    }
+    const o = s.overlay;
+    if (o && o.type === 'panel') {
+      if (t.closest('[data-cb]')) { o.done = !o.done; render(); return log(o.done ? '<b>勾完成</b>：关闭面板后生效。' : '<b>取消完成</b>：任务变回未完成，面板里出现截止日期。关闭后生效。'); }
+      const q = t.closest('[data-q]');
+      if (q) {
+        const v = q.dataset.q;
+        if (v === 'pick') { o.picking = !o.picking; o.pickMonth = monthOf(o.due || TODAY); render(); return; }
+        const target = { today: TODAY, tomorrow: addDays(TODAY, 1), monday: addDays(TODAY, 3) }[v];
+        o.due = o.due && same(o.due, target) ? null : new Date(target);
+        o.picking = false; render();
+        return log(o.due ? `<b>改日期</b>：截止 ${shortDay(o.due)}。点「完成」后生效。` : '<b>再点一次已选的日期</b>：清空截止日期。');
+      }
+      const pm = t.closest('[data-pm]');
+      if (pm) { o.pickMonth = new Date(o.pickMonth.getFullYear(), o.pickMonth.getMonth() + +pm.dataset.pm, 1); render(); return; }
+      const pd = t.closest('[data-pd]');
+      if (pd) { o.due = new Date(+pd.dataset.pd); o.picking = false; render(); return log(`<b>选日期</b>：截止 ${shortDay(o.due)}。系统日历着色换成日落橘。`); }
+      if (t.closest('.donebtn') || t.matches('[data-pclose]')) return closePanel();
+      return;
+    }
+    if (t.closest('[data-push]')) { s.overlay = { type: 'page', item: s.overlay.item }; render(); return log('<b>在任务中打开</b>：跳到旧整页详情，系统蓝色日历、开关，和任务 Tab 长得不一样。'); }
+    if (t.closest('[data-goal]')) { s.overlay = null; render(); return log('<b>在目标中打开</b>：跳到目标详情（原型里不跳）。'); }
+    if (t.closest('[data-back]')) { s.overlay = null; render(); return; }
+    if (t.matches('[data-close]') || t.closest('.btn[data-close]')) { s.overlay = null; render(); }
+  });
+
+  render();
+}
+
+Phone(document.getElementById('old'), 'old', document.getElementById('old-log'));
+Phone(document.getElementById('new'), 'new', document.getElementById('new-log'));
+
+// ---------- habits ----------
+function habit(el, NEW) {
+  const m = new Date(2026, 10, 1);
+  const first = (m.getDay() + 6) % 7;
+  let cells = WK.map(w => `<span class="wd">${w}</span>`).join('') + '<span></span>'.repeat(first);
+  for (let d = 1; d <= 30; d++) {
+    const date = new Date(2026, 10, d), on = date <= TODAY && (d * 7 % 5 !== 0), td = d === 27, fut = date > TODAY;
+    if (NEW) cells += `<div class="sq ${on ? 'l4' : ''} ${td ? 'today' : ''}" style="${fut ? 'color:rgba(42,36,32,.35)' : ''}">${d}</div>`;
+    else cells += `<div class="circ ${on ? 'on' : ''} ${td && !on ? 'td' : ''} ${fut ? 'off' : ''}">${d}</div>`;
+  }
+  const head = NEW ? `<div class="hhead"><span></span><span>11月</span><span></span></div>`
+                   : `<div class="hhead"><span class="a">‹</span><span>2026年11月</span><span class="a" style="opacity:.3">›</span></div>`;
+  el.innerHTML = head + `<div class="hgrid">${cells}</div>` + (NEW ? '<div class="foot" style="padding:8px 0 0 4px">左右滑翻月</div>' : '');
+}
+habit(document.getElementById('habit-old'), false);
+habit(document.getElementById('habit-new'), true);
+</script>
+</body>
+</html>

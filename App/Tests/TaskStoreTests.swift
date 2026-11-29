@@ -428,14 +428,16 @@ struct TaskStoreTests {
         #expect(task.dueDate == Calendar.current.startOfDay(for: now))
     }
 
-    @Test func checkInTimeOutsideTheGoalsRangeIsRejected() throws {
+    @Test func checkInTimeOutsideTheRangeIsRejected() throws {
         let goal = try counterGoal()
         let now = Date.now
         let created = now.addingTimeInterval(-5 * 86_400)
         goal.createdAt = created
         let checkIn = try #require(try TaskStore.checkIn(goal, amount: 5, at: now, in: context))
+        // Before the goal was created is allowed: history can be backfilled.
         let beforeStart = Calendar.current.startOfDay(for: created).addingTimeInterval(-60)
-        #expect(try TaskStore.moveCheckIn(checkIn, to: beforeStart, now: now, in: context) == nil)
+        #expect(try TaskStore.moveCheckIn(checkIn, to: beforeStart, now: now, in: context) != nil)
+        try TaskStore.moveCheckIn(checkIn, to: now, now: now, in: context)
         #expect(try TaskStore.moveCheckIn(checkIn, to: now.addingTimeInterval(60), now: now, in: context) == nil)
         #expect(try TaskStore.moveCheckIn(checkIn, to: now, now: now, in: context) == nil)
         goal.complete(at: now.addingTimeInterval(-86_400))

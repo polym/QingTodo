@@ -166,7 +166,13 @@ final class TaskItem: TaskRecord {
     var isFocusGoal: Bool { isGoal && goalType == .counter && goalMeasure == .focus }
     /// When this goal's check-ins may be moved to (see `CheckInRules.timeRange`).
     func checkInTimeRange(now: Date) -> ClosedRange<Date> {
-        CheckInRules.timeRange(goalCreatedAt: createdAt, completedAt: status == .completed ? completedAt : nil, now: now)
+        CheckInRules.timeRange(completedAt: status == .completed ? completedAt : nil, now: now)
+    }
+
+    /// The day the goal begins: its creation, or the earliest check-in when one was
+    /// backdated to before that (docs/spec-goal-progress.md).
+    var effectiveStart: Date {
+        min(createdAt, CheckInRules.visible(checkIns ?? []).map(\.createdAt).min() ?? .distantFuture)
     }
 
     init(title: String, sortOrder: Int) {

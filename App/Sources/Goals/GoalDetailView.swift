@@ -211,7 +211,7 @@ private struct CelebrationCard: View {
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityFocused($titleFocused)
-            Text(CheckInRules.celebrationSubtitle(progress: progress, days: CheckInRules.daysTaken(from: goal.createdAt, to: .now)))
+            Text(CheckInRules.celebrationSubtitle(progress: progress, days: CheckInRules.daysTaken(from: goal.effectiveStart, to: .now)))
                 .font(.subheadline)
                 .foregroundStyle(Color.goalInkSecondary)
                 .padding(.bottom, 10)
@@ -321,7 +321,7 @@ struct GoalHero: View {
         if goal.status == .completed, let completedAt = goal.completedAt {
             return "\(CalendarFormat.shortDate(completedAt))完成"
         }
-        return "\(CalendarFormat.shortDate(goal.createdAt))开始"
+        return "\(CalendarFormat.shortDate(goal.effectiveStart))开始"
     }
 }
 

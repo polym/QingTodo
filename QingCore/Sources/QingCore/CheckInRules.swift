@@ -165,9 +165,10 @@ public enum CheckInRules {
 
     /// When a check-in may be moved to: from the start of the goal's creation day to now,
     /// or to the goal's completion when it is finished.
-    public static func timeRange(goalCreatedAt: Date, completedAt: Date?, now: Date, calendar: Calendar = .current) -> ClosedRange<Date> {
-        let start = calendar.startOfDay(for: goalCreatedAt)
-        return start...max(start, min(now, completedAt ?? now))
+    /// The whole past is open, so history from before the goal was created can be
+    /// backfilled. The upper bound is "now", or the goal's completion when it is finished.
+    public static func timeRange(completedAt: Date?, now: Date) -> ClosedRange<Date> {
+        Date.distantPast...min(now, completedAt ?? now)
     }
 
     /// Calendar days from the goal's creation to now, counting both ends.

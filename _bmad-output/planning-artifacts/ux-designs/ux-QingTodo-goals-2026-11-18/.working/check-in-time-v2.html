@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>改打卡时间 · 现状问题与改进原型</title>
+<!--
+  2026-12-01 Sally. 现状来自 App/Sources/Goals/GoalDetailView.swift (CheckInTimeSheet, CheckInLogRow)。
+  配色沿用 ux-QingTodo-palette-2026-11-24/DESIGN.md。原型时间固定为 2026-12-01 周二 14:32。
+  本文件只是示意，接受后再更新 goals EXPERIENCE.md 与 docs/spec-goal-progress.md。
+-->
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:var(--font-sans,-apple-system,"PingFang SC",sans-serif);background:var(--background,#fff);color:var(--foreground,#171717);padding:20px}
+.wrap{display:flex;gap:32px;flex-wrap:wrap;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:12px;width:390px}
+.col h2{font-size:15px;font-weight:700}
+.col h2 small{font-weight:400;color:var(--muted-foreground,#666);margin-left:6px}
+.notes{font-size:13px;line-height:1.6;color:var(--foreground,#171717);list-style:none;display:flex;flex-direction:column;gap:8px}
+.notes li{display:flex;gap:8px}
+.notes .n{flex:none;width:20px;height:20px;border-radius:10px;background:#C80014;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.notes.good .n{background:#2E7D4F}
+.notes b{font-weight:600}
+
+/* ---------- phone mockups: fixed QingTodo palette, scoped ---------- */
+.mock{--page:#F6F1EA;--card:#FFFDF9;--ink:#2A2420;--ink2:#665D56;--done:#7A716A;--chip:#ECE5DB;
+  --accent:#F25A2C;--accent-text:#B83A15;--accent-soft:#FFE9DF;--action:#F25A2C;--red:#C80014;
+  width:390px;height:860px;background:var(--page);border-radius:44px;border:8px solid #17130F;
+  box-shadow:0 2px 6px rgba(0,0,0,.25),0 20px 50px rgba(0,0,0,.25);overflow:hidden;position:relative;color:var(--ink);
+  font-family:-apple-system,"PingFang SC",sans-serif}
+.num{font-variant-numeric:tabular-nums}
+.sb{height:40px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 26px 4px;font-size:13px;font-weight:600}
+.scroll{position:absolute;top:40px;bottom:0;left:0;right:0;overflow-y:auto;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+.nav{display:flex;align-items:center;padding:6px 12px 10px;font-size:17px;font-weight:700}
+.nav .back{font-size:24px;width:40px;color:var(--ink)}
+.nav .t{flex:1;text-align:center;margin-right:40px}
+.hero{margin:0 16px 14px;border-radius:24px;padding:16px 18px;background:linear-gradient(180deg,#FFE3D6,#FFD0BC);color:#4A2A1C;
+  box-shadow:0 1px 2px rgba(42,36,32,.1),0 8px 24px rgba(42,36,32,.12)}
+.hero .big{font-size:40px;font-weight:900;line-height:1.1}
+.hero .big small{font-size:16px;font-weight:800;color:#7A4A34}
+.hero .sub{font-size:13px;font-weight:700;color:#7A4A34;margin-top:2px}
+.gh{display:flex;justify-content:space-between;font-size:13px;color:var(--ink2);padding:12px 32px 6px}
+.group{margin:0 16px;background:var(--card);border-radius:14px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:0 16px;height:48px;border-top:1px solid var(--chip);font-size:16px;cursor:pointer;transition:background .6s}
+.row:first-child{border-top:0}
+.row:active{background:var(--chip)}
+.row .amt{color:var(--accent-text);font-weight:600;min-width:44px}
+.row .sp{flex:1}
+.row .tm{display:flex;align-items:center;gap:4px;font-size:14px;color:var(--ink2);background:var(--chip);border-radius:9px;padding:4px 8px}
+.row .tm svg{width:13px;height:13px}
+.row.flash{background:var(--accent-soft)}
+.spacer{height:90px}
+
+/* sheet */
+.dim{position:absolute;inset:0;background:rgba(42,36,32,.32);opacity:0;pointer-events:none;transition:opacity .25s}
+.dim.on{opacity:1;pointer-events:auto}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:22px 22px 0 0;transform:translateY(105%);
+  transition:transform .32s cubic-bezier(.2,.8,.2,1),height .32s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;overflow:hidden}
+.sheet.on{transform:none}
+.grab{width:36px;height:5px;border-radius:3px;background:#D8D0C6;margin:7px auto 0}
+.sh-head{display:flex;align-items:center;padding:8px 16px 2px;font-size:17px}
+.sh-head .x{height:38px;padding:0 15px;border-radius:19px;background:#fff;box-shadow:0 4px 16px rgba(42,36,32,.14);display:flex;align-items:center;font-size:16px;cursor:pointer}
+.sh-head .t{flex:1;text-align:center;font-weight:700}
+.sh-head .r{width:64px}
+.sh-sub{text-align:center;font-size:13px;color:var(--ink2);margin-bottom:14px}
+.lbl{font-size:12px;font-weight:700;color:var(--ink2);padding:0 20px 6px}
+.lr{display:flex;justify-content:space-between;align-items:center}
+.lr .more{font-size:13px;font-weight:600;color:var(--accent-text);cursor:pointer;padding:4px 0 4px 12px}
+.days{display:flex;gap:8px;overflow-x:auto;padding:0 20px 14px;scrollbar-width:none}
+.days::-webkit-scrollbar{display:none}
+.chipd{flex:none;min-width:62px;height:56px;border-radius:14px;background:var(--page);border:1.5px solid transparent;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;cursor:pointer;font-size:15px;font-weight:600;user-select:none}
+.chipd small{font-size:11px;font-weight:500;color:var(--ink2);margin-top:1px}
+.chipd.sel{background:#F8E6E0;color:var(--accent-text)}
+.chipd.sel small{color:var(--accent-text)}
+.chipd.orig::after{content:"";width:5px;height:5px;border-radius:3px;background:var(--ink2);margin-top:3px}
+.chipd.sel.orig::after{background:var(--accent-text)}
+
+.cal{padding:0 20px 10px;display:none}
+.cal.on{display:block}
+.cal .mh{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:15px;padding:2px 4px 8px}
+.cal .mh span{cursor:pointer;color:var(--accent-text);font-size:20px;padding:0 8px;user-select:none}
+.cal .mh span.off{color:#D8D0C6;cursor:default}
+.cal .g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.cal .g .w{font-size:11px;color:var(--ink2);padding-bottom:4px}
+.cal .g .d{height:36px;line-height:36px;border-radius:18px;font-size:15px;cursor:pointer}
+.cal .g .d.fut{color:#CFC6BC;cursor:default}
+.cal .g .d.today{color:var(--accent-text);font-weight:700}
+.cal .g .d.sel{background:#F8E6E0;color:var(--accent-text);font-weight:700}
+
+.wheel{position:relative;height:170px;display:flex;justify-content:center;align-items:center;gap:4px;margin:0 20px}
+.band{position:absolute;left:0;right:0;top:67px;height:36px;border-radius:10px;background:var(--page);z-index:0}
+.wcol{position:relative;z-index:1;width:72px;height:170px;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.wcol::-webkit-scrollbar{display:none}
+.wcol .pad{height:67px}
+.wcol .it{height:36px;line-height:36px;text-align:center;font-size:22px;scroll-snap-align:center;cursor:pointer;color:var(--ink2)}
+.wcol .it.cur{color:var(--ink);font-weight:600}
+.wcol .it.fut{color:#D8D0C6}
+.colon{position:relative;z-index:1;font-size:22px;font-weight:600}
+.warn{height:22px;text-align:center;font-size:13px;color:var(--red);margin:4px 0 2px}
+.save{margin:6px 20px 30px;height:51px;border-radius:20px;border:0;background:var(--action);color:#2A2420;font-size:18px;font-weight:900;cursor:pointer;font-family:inherit}
+.save:disabled{opacity:.4;cursor:default}
+
+.toast{position:absolute;left:16px;right:16px;bottom:24px;background:#2A2420;color:#FBF3EC;border-radius:14px;padding:13px 16px;font-size:14px;
+  display:flex;justify-content:space-between;align-items:center;transform:translateY(140%);transition:transform .3s}
+.toast.on{transform:none}
+.toast b{color:#FF9A70;cursor:pointer;font-weight:700;margin-left:12px}
+
+/* current-state: redrawn from the user's device screenshot (iPhone, iOS system pickers) */
+.old{background:#BDB7B0}
+.osheet{position:absolute;top:46px;left:0;right:0;bottom:0;background:var(--card);border-radius:38px 38px 0 0}
+.ocancel{position:absolute;top:17px;left:17px;height:42px;padding:0 17px;border-radius:21px;background:rgba(255,255,255,.92);
+  box-shadow:0 6px 20px rgba(42,36,32,.14);display:flex;align-items:center;font-size:17px;font-weight:500}
+.otitle{position:absolute;top:24px;left:0;right:0;text-align:center;font-size:18px;font-weight:700;line-height:32px}
+.osub{position:absolute;top:90px;left:0;right:0;text-align:center;font-size:15px;color:var(--ink2)}
+.omh{position:absolute;top:142px;left:33px;right:24px;display:flex;align-items:center;font-size:18px;font-weight:700}
+.omh i{font-style:normal;color:var(--accent-text);margin-left:8px}
+.omh .ar{margin-left:auto;display:flex;gap:34px;color:var(--accent-text);font-size:26px;font-weight:300}
+.ogrid{position:absolute;top:186px;left:20px;right:20px;display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.ogrid .w{font-size:12.5px;color:#8E8780;height:20px;line-height:20px}
+.ogrid .d{height:50px;line-height:50px;font-size:20px;position:relative}
+.ogrid .d span{position:relative}
+.ogrid .d.sel::before{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:22px;background:#F8E6E0}
+.ogrid .d.sel span{color:var(--accent-text);font-weight:600}
+.owheel{position:absolute;top:493px;left:0;right:0;height:186px}
+.owheel .band{position:absolute;left:44px;right:44px;top:76px;height:34px;border-radius:17px;background:#F1F1F3}
+.oit{position:absolute;width:60px;margin-left:-30px;text-align:center;line-height:1;font-variant-numeric:tabular-nums}
+.obtn{position:absolute;top:700px;left:20px;right:20px;height:51px;border-radius:20px;background:#F25A2C;color:#2A2420;font-size:18.5px;font-weight:900;
+  display:flex;align-items:center;justify-content:center}
+.badge{position:absolute;z-index:5;width:22px;height:22px;border-radius:11px;background:#C80014;color:#fff;font-size:12px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px rgba(200,0,20,.18)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ===================== CURRENT ===================== -->
+<div class="col">
+  <h2>现状<small>按你的截图重画 · CheckInTimeSheet</small></h2>
+  <div class="mock old">
+    <div class="sb"><span class="num">15:59</span><span>●●●</span></div>
+    <div class="osheet">
+      <span class="ocancel">取消</span>
+      <div class="otitle">改打卡时间</div>
+      <div class="osub num">+1 页 · 现在 11月21日 13:31</div>
+      <div class="omh">2026年11月<i>›</i><span class="ar"><span>‹</span><span>›</span></span></div>
+      <div class="ogrid num" id="ogrid"></div>
+      <div class="owheel" id="owheel"><div class="band"></div></div>
+      <div class="obtn num">改到 11月21日 13:31</div>
+    </div>
+    <span class="badge" style="top:137px;left:338px">5</span>
+    <span class="badge" style="top:300px;right:4px">2</span>
+    <span class="badge" style="top:575px;right:16px">3</span>
+    <span class="badge" style="top:575px;left:16px">4</span>
+  </div>
+  <ol class="notes">
+    <li><span class="n">1</span><span><b>入口藏在左滑里，就在「删除」旁边。</b>行本身点了没反应，用户得先知道要左滑；左滑用力一点就是全滑删除。（图中未标）</span></li>
+    <li><span class="n">2</span><span><b>为了小改动打开全高面板。</b>补记大多是「今天或昨天，调一下钟点」，现在却先看到一整张月历。月历占了将近半屏，和滚轮之间还空着一大块，选日期和拨时刻的位置离得很远。</span></li>
+    <li><span class="n">3</span><span><b>上下手势互相抢。</b>滚轮放在 ScrollView 里，而 ScrollView 又在可下滑关闭的 sheet 里，拨滚轮、滚面板、关面板用的都是同一个竖向拖动，容易拨不准或者误关。（从代码推断）</span></li>
+    <li><span class="n">4</span><span><b>时间会自己跳。</b>两个 DatePicker 绑定同一个 <code>date</code>，又都限制了 <code>in: range</code>。选今天时，晚于现在的时刻会被系统夹回现在，用户只看到数字变了，不知道原因；按钮的不可用状态几乎出现不了。（从代码推断，需要真机验证）</span></li>
+    <li><span class="n">5</span><span><b>「现在 11月21日 13:31」有歧义。</b>这里的「现在」指原来的时间，读起来却像是当前时刻。</span></li>
+    <li><span class="n">6</span><span><b>改完后找不到这条记录。</b>记录会移到别的日期分组，可能已经滚出屏幕，只剩一条 Toast。（图中未标）</span></li>
+  </ol>
+</div>
+
+<!-- ===================== PROPOSAL ===================== -->
+<div class="col">
+  <h2>改进方案<small>可交互：点任一条记录</small></h2>
+  <div class="mock" id="p">
+    <div class="sb"><span class="num">14:32</span><span>●●●</span></div>
+    <div class="scroll" id="list">
+      <div class="nav"><span class="back">‹</span><span class="t">每天读书</span></div>
+      <div class="hero"><div class="big num" id="total">0 <small>页</small></div><div class="sub">累计 · 改时间不影响累计</div></div>
+      <div id="log"></div>
+      <div class="spacer"></div>
+    </div>
+    <div class="dim" id="dim"></div>
+    <div class="sheet" id="sheet">
+      <div class="grab"></div>
+      <div class="sh-head"><span class="x" id="cancel">取消</span><span class="t">改打卡时间</span><span class="r"></span></div>
+      <div class="sh-sub num" id="sub"></div>
+      <div class="lbl lr"><span>哪天</span><span class="more" id="more">更早的日期 ›</span></div>
+      <div class="days" id="days"></div>
+      <div class="cal" id="cal"></div>
+      <div class="lbl">几点</div>
+      <div class="wheel"><div class="band"></div><div class="wcol num" id="hc"></div><span class="colon">:</span><div class="wcol num" id="mc"></div></div>
+      <div class="warn" id="warn"></div>
+      <button class="save num" id="save"></button>
+    </div>
+    <div class="toast" id="toast"><span id="tmsg"></span><b id="undo">撤销</b></div>
+  </div>
+  <ol class="notes good">
+    <li><span class="n">1</span><span><b>点记录就能改。</b>时间显示成带时钟图标的小标签，看得出可以点；左滑「改时间」保留，作为熟手的捷径。</span></li>
+    <li><span class="n">2</span><span><b>默认是半高面板，最近 7 天平铺。</b>「今天 / 昨天 / 前天 / 周六 …」一点就选中，原来那天带小圆点。很少用的远期补记放到右上角的「更早的日期」里，点开后面板展开成月历。</span></li>
+    <li><span class="n">3</span><span><b>面板不滚动。</b>内容固定高度，滚轮是唯一能竖向拖动的东西，下滑只在顶部把手和标题区域生效。</span></li>
+    <li><span class="n">4</span><span><b>日期和时刻分开保存，不悄悄改值。</b>选到晚于现在的时间时，滚轮上未来的钟点显示为灰色，下方直接写「晚于现在（14:32）」，按钮不可用。原型里可以点「今天」再拨到 20 点试试。</span></li>
+    <li><span class="n">5</span><span><b>说明改成「原来 11月30日 周一 21:10」。</b>按钮写成「改到 昨天 21:10」，和按钮上的标签用同一套说法。</span></li>
+    <li><span class="n">6</span><span><b>保存后滚到新位置并闪一下。</b>Toast 和撤销沿用现有规则。</span></li>
+  </ol>
+</div>
+
+</div>
+<script>
+const NOW=new Date(2026,11,1,14,32);
+const W='日一二三四五六';
+const p2=n=>String(n).padStart(2,'0');
+const sod=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
+const sameDay=(a,b)=>sod(a).getTime()===sod(b).getTime();
+const addDays=(d,n)=>{const x=sod(d);x.setDate(x.getDate()+n);return x};
+const full=d=>`${d.getMonth()+1}月${d.getDate()}日 周${W[d.getDay()]}`;
+function rel(d){const k=Math.round((sod(NOW)-sod(d))/864e5);return k===0?'今天':k===1?'昨天':k===2?'前天':null}
+const dayTitle=d=>rel(d)||full(d);
+const hm=d=>`${p2(d.getHours())}:${p2(d.getMinutes())}`;
+const T=(m,d,h,mi)=>new Date(2026,m,d,h,mi);
+
+/* ---------- current-state (static, from screenshot) ---------- */
+(function(){
+  const g=document.getElementById('ogrid');let h='';
+  for(const w of W)h+=`<div class="w">周${w}</div>`;
+  for(let i=0;i<new Date(2026,10,1).getDay();i++)h+='<div></div>';
+  for(let d=1;d<=30;d++)h+=`<div class="d${d===21?' sel':''}"><span>${d}</span></div>`;
+  g.innerHTML=h;
+  const wh=document.getElementById('owheel'),off=[0,31,58,78,90],fs=[21,19,17,13,9],sy=[1,.93,.82,.64,.42];
+  for(const [x,c] of [[152,13],[227,31]])for(let k=-4;k<=4;k++){
+    const a=Math.abs(k),el=document.createElement('span');el.className='oit';el.textContent=c+k;
+    el.style.cssText=`left:${x}px;top:${93+Math.sign(k)*off[a]-fs[a]/2}px;font-size:${fs[a]}px;transform:scaleY(${sy[a]});color:${a?'#A9A9AE':'#1C1C1E'}`;
+    wh.appendChild(el)}
+})();
+
+/* ---------- proposal ---------- */
+let seq=0;
+let entries=[[20,T(11,1,8,12)],[15,T(11,1,12,40)],[30,T(10,30,21,10)],[25,T(10,28,22,5)],[10,T(10,27,20,30)],[40,T(10,25,21,45)]].map(([a,t])=>({id:++seq,amt:a,t}));
+const $=id=>document.getElementById(id);
+const clock='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.3 1.5"/></svg>';
+
+function renderLog(flashId){
+  const asc=[...entries].sort((a,b)=>a.t-b.t);let run=0;const before={};
+  for(const e of asc){before[e.id]=[run,run+e.amt];run+=e.amt}
+  $('total').innerHTML=`${run} <small>页</small>`;
+  const groups=[];
+  for(const e of [...entries].sort((a,b)=>b.t-a.t)){
+    const g=groups[groups.length-1];
+    if(g&&sameDay(g.day,e.t))g.items.push(e);else groups.push({day:sod(e.t),items:[e]});
+  }
+  $('log').innerHTML=groups.map(g=>`<div class="gh"><span>${dayTitle(g.day)}</span><span class="num">+${g.items.reduce((s,e)=>s+e.amt,0)}</span></div>
+    <div class="group">${g.items.map(e=>`<div class="row num" data-id="${e.id}"><span class="amt">+${e.amt}</span><span>${before[e.id][0]} → ${before[e.id][1]}</span><span class="sp"></span><span class="tm">${clock}${hm(e.t)}</span></div>`).join('')}</div>`).join('');
+  document.querySelectorAll('#log .row').forEach(r=>r.onclick=()=>openSheet(+r.dataset.id));
+  if(flashId){const r=document.querySelector(`#log .row[data-id="${flashId}"]`);
+    if(r){const L=$('list');L.scrollTo({top:r.offsetTop-L.clientHeight/2+24,behavior:'smooth'});r.classList.add('flash');setTimeout(()=>r.classList.remove('flash'),1100)}}
+}
+
+const S={id:null,day:null,h:0,m:0,cal:false,calMonth:null};
+const cur=()=>entries.find(e=>e.id===S.id);
+const composed=()=>{const d=new Date(S.day);d.setHours(S.h,S.m);return d};
+
+function openSheet(id){
+  S.id=id;const e=cur();S.day=sod(e.t);S.h=e.t.getHours();S.m=e.t.getMinutes();S.cal=false;S.calMonth=new Date(e.t.getFullYear(),e.t.getMonth(),1);
+  $('sub').textContent=`+${e.amt} 页 · 原来 ${full(e.t)} ${hm(e.t)}`;
+  renderDays();renderCal();buildWheel();update();
+  $('dim').classList.add('on');$('sheet').classList.add('on');
+  requestAnimationFrame(()=>{setWheel($('hc'),S.h);setWheel($('mc'),S.m)});
+}
+function closeSheet(){$('dim').classList.remove('on');$('sheet').classList.remove('on')}
+
+function renderDays(){
+  const e=cur();let h='';
+  const strip=[...Array(7)].map((_,i)=>addDays(NOW,-i));
+  const inStrip=strip.some(d=>sameDay(d,S.day));
+  for(const d of strip){
+    const r=rel(d);
+    h+=`<div class="chipd${sameDay(d,S.day)?' sel':''}${sameDay(d,e.t)?' orig':''}" data-t="${d.getTime()}">${r||'周'+W[d.getDay()]}<small class="num">${d.getMonth()+1}/${d.getDate()}</small></div>`;
+  }
+  if(!inStrip)h+=`<div class="chipd sel${sameDay(S.day,e.t)?' orig':''}" data-t="${S.day.getTime()}">周${W[S.day.getDay()]}<small class="num">${S.day.getMonth()+1}/${S.day.getDate()}</small></div>`;
+  $('days').innerHTML=h;
+  $('more').textContent=S.cal?'收起日历':'更早的日期 ›';
+  $('days').querySelectorAll('.chipd[data-t]').forEach(c=>c.onclick=()=>{S.day=new Date(+c.dataset.t);S.cal=false;renderDays();renderCal();update()});
+  $('more').onclick=()=>{S.cal=!S.cal;S.calMonth=new Date(S.day.getFullYear(),S.day.getMonth(),1);renderDays();renderCal()};
+}
+function renderCal(){
+  const el=$('cal');el.classList.toggle('on',S.cal);if(!S.cal)return;
+  const y=S.calMonth.getFullYear(),m=S.calMonth.getMonth();
+  const atNow=y===NOW.getFullYear()&&m===NOW.getMonth();
+  let h=`<div class="mh"><span id="pm">‹</span>${y}年${m+1}月<span id="nm" class="${atNow?'off':''}">›</span></div><div class="g">`;
+  for(const w of W)h+=`<div class="w">${w}</div>`;
+  for(let i=0;i<new Date(y,m,1).getDay();i++)h+='<div></div>';
+  const n=new Date(y,m+1,0).getDate();
+  for(let d=1;d<=n;d++){const dt=new Date(y,m,d);const fut=dt>sod(NOW);
+    h+=`<div class="d num${fut?' fut':''}${sameDay(dt,NOW)?' today':''}${sameDay(dt,S.day)?' sel':''}" data-t="${dt.getTime()}">${d}</div>`}
+  el.innerHTML=h+'</div>';
+  $('pm').onclick=()=>{S.calMonth=new Date(y,m-1,1);renderCal()};
+  if(!atNow)$('nm').onclick=()=>{S.calMonth=new Date(y,m+1,1);renderCal()};
+  el.querySelectorAll('.d:not(.fut)').forEach(c=>c.onclick=()=>{S.day=new Date(+c.dataset.t);S.cal=false;renderDays();renderCal();update()});
+}
+
+function buildWheel(){
+  const mk=(el,n,key)=>{el.innerHTML='<div class="pad"></div>'+[...Array(n)].map((_,i)=>`<div class="it" data-i="${i}">${p2(i)}</div>`).join('')+'<div class="pad"></div>';
+    el.querySelectorAll('.it').forEach(it=>it.onclick=()=>el.scrollTo({top:+it.dataset.i*36,behavior:'smooth'}));
+    let tm;el.onscroll=()=>{clearTimeout(tm);tm=setTimeout(()=>{const i=Math.max(0,Math.min(n-1,Math.round(el.scrollTop/36)));if(S[key]!==i){S[key]=i;update()}},90)}};
+  mk($('hc'),24,'h');mk($('mc'),60,'m');
+}
+const setWheel=(el,i)=>{el.scrollTop=i*36};
+
+function update(){
+  const today=sameDay(S.day,NOW);
+  $('hc').querySelectorAll('.it').forEach((it,i)=>{it.classList.toggle('cur',i===S.h);it.classList.toggle('fut',today&&i>NOW.getHours())});
+  $('mc').querySelectorAll('.it').forEach((it,i)=>{it.classList.toggle('cur',i===S.m);it.classList.toggle('fut',today&&(S.h>NOW.getHours()||(S.h===NOW.getHours()&&i>NOW.getMinutes())))});
+  const c=composed(),late=c>NOW;
+  $('warn').textContent=late?`晚于现在（${hm(NOW)}），请选更早的时间`:'';
+  $('save').disabled=late;
+  $('save').textContent=`改到 ${dayTitle(c)} ${hm(c)}`;
+}
+
+let undoFn=null,toastT;
+function toast(msg,fn){$('tmsg').textContent=msg;undoFn=fn;$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),4500)}
+$('undo').onclick=()=>{if(undoFn)undoFn();undoFn=null;$('toast').classList.remove('on')};
+$('save').onclick=()=>{
+  const e=cur(),c=composed();closeSheet();
+  if(c.getTime()===new Date(e.t).setSeconds(0,0))return;
+  const old=e.t;e.t=c;renderLog(e.id);
+  toast(`已改到 ${full(c)} ${hm(c)}`,()=>{e.t=old;renderLog(e.id)});
+};
+$('cancel').onclick=closeSheet;$('dim').onclick=closeSheet;
+renderLog();
+</script>
+</body>
+</html>

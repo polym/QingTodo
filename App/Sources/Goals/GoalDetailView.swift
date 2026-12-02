@@ -16,132 +16,176 @@ struct GoalDetailView: View {
     @State private var isCheckInPresented = false
     @State private var isEditing = false
     @State private var movingCheckIn: GoalCheckIn?
+    /// The check-in just moved, tinted for a moment after the list scrolls to it.
+    @State private var highlightedCheckIn: UUID?
+    /// Set by a successful move; revealed when the time sheet has closed.
+    @State private var movedCheckIn: UUID?
     @FocusState private var itemFocus: UUID?
 
     var body: some View {
         let progress = goal.goalProgress
-        List {
-            Section {
-                if goal.goalType == .checklist {
-                    // Checklist items own the page; the progress shrinks to one strip.
-                    ChecklistStrip(progress: progress)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 12)
-                        .paperCard(cornerRadius: 20)
+        ScrollViewReader { proxy in
+            List {
+                Section {
+                    if goal.goalType == .checklist {
+                        // Checklist items own the page; the progress shrinks to one strip.
+                        ChecklistStrip(progress: progress)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 12)
+                            .paperCard(cornerRadius: 20)
+                            .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                            .listRowBackground(Color.clear)
+                    } else {
+                        VStack(alignment: .leading, spacing: 12) {
+                            GoalHero(goal: goal, progress: progress)
+                            if let pace = CheckInRules.pace(goal.checkIns ?? [], target: progress.total, isOpen: goal.isActiveOpen, now: .now) {
+                                PaceTiles(pace: pace, unit: goal.goalUnit)
+                            }
+                        }
+                        .padding(18)
+                        .paperCard(cornerRadius: 24)
                         .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                         .listRowBackground(Color.clear)
-                } else {
-                    VStack(alignment: .leading, spacing: 12) {
-                        GoalHero(goal: goal, progress: progress)
-                        if let pace = CheckInRules.pace(goal.checkIns ?? [], target: progress.total, isOpen: goal.isActiveOpen, now: .now) {
-                            PaceTiles(pace: pace, unit: goal.goalUnit)
+                    }
+                }
+                if goal.goalType == .counter, !(goal.checkIns ?? []).filter({ $0.deletedAt == nil }).isEmpty {
+                    Section {
+                        WeekChart(days: CheckInRules.dailyTotals(goal.checkIns ?? [], now: .now), unit: goal.goalUnit, color: goal.goalColor)
+                    }
+                }
+                if goal.goalType == .checklist {
+                    if GoalRules.suggestsCompletion(goal, progress: progress) {
+                        Section {
+                            CompletionBanner { feedback.complete(goal: goal, in: context) }
                         }
                     }
-                    .padding(18)
-                    .paperCard(cornerRadius: 24)
-                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-                    .listRowBackground(Color.clear)
+                    SubtaskSection(title: "检查项", task: goal, feedback: feedback, focus: $itemFocus)
                 }
-            }
-            if goal.goalType == .counter, !(goal.checkIns ?? []).filter({ $0.deletedAt == nil }).isEmpty {
-                Section {
-                    WeekChart(days: CheckInRules.dailyTotals(goal.checkIns ?? [], now: .now), unit: goal.goalUnit, color: goal.goalColor)
-                }
-            }
-            if goal.goalType == .checklist {
-                if GoalRules.suggestsCompletion(goal, progress: progress) {
-                    Section {
-                        CompletionBanner { feedback.complete(goal: goal, in: context) }
-                    }
-                }
-                SubtaskSection(title: "检查项", task: goal, feedback: feedback, focus: $itemFocus)
-            }
-            if goal.goalType == .counter {
-                if GoalRules.suggestsCompletion(goal, progress: progress) {
-                    Section {
-                        CompletionBanner(message: "达到总数了", identifier: "reachedComplete") {
-                            feedback.complete(goal: goal, in: context)
+                if goal.goalType == .counter {
+                    if GoalRules.suggestsCompletion(goal, progress: progress) {
+                        Section {
+                            CompletionBanner(message: "达到总数了", identifier: "reachedComplete") {
+                                feedback.complete(goal: goal, in: context)
+                            }
                         }
                     }
-                }
-                ForEach(CheckInRules.logByDay(goal.checkIns ?? []), id: \.day) { group in
-                    Section {
-                        ForEach(group.entries, id: \.record.id) { entry in
-                            CheckInLogRow(entry: entry)
+                    ForEach(CheckInRules.logByDay(goal.checkIns ?? []), id: \.day) { group in
+                        Section {
+                            ForEach(group.entries, id: \.record.id) { entry in
+                                let movable = CheckInRules.canMoveTime(entry.record, measure: goal.goalMeasure)
+                                Group {
+                                    if movable {
+                                        let row = CheckInLogRow(entry: entry, isMovable: true)
+                                        Button { movingCheckIn = entry.record } label: {
+                                            row.contentShape(Rectangle())
+                                        }
+                                        .buttonStyle(.plain)
+                                        .accessibilityLabel(row.spokenLabel)
+                                        .accessibilityIdentifier("checkInLogRow")
+                                    } else {
+                                        CheckInLogRow(entry: entry, isMovable: false)
+                                    }
+                                }
+                                .id(entry.record.id)
+                                .listRowBackground(highlightedCheckIn == entry.record.id ? Color.accentSoft : nil)
                                 .swipeActions(edge: .trailing) {
                                     Button("删除", systemImage: "trash", role: .destructive) {
                                         feedback.undo(entry.record, in: context)
                                     }
-                                    if CheckInRules.canMoveTime(entry.record, measure: goal.goalMeasure) {
+                                    if movable {
                                         Button("改时间", systemImage: "clock") { movingCheckIn = entry.record }
                                             .tint(.accentColor)
                                             .accessibilityIdentifier("moveCheckInTime")
                                     }
                                 }
+                            }
+                        } header: {
+                            HStack {
+                                Text(Calendar.current.isDateInToday(group.day) ? "今天" : CalendarFormat.dayTitle(group.day))
+                                Spacer()
+                                Text("+\(CheckInRules.quantity(group.total, unit: goal.goalUnit))")
+                                    .monospacedDigit()
+                            }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("checkInDayHeader")
                         }
-                    } header: {
-                        HStack {
-                            Text(Calendar.current.isDateInToday(group.day) ? "今天" : CalendarFormat.dayTitle(group.day))
-                            Spacer()
-                            Text("+\(CheckInRules.quantity(group.total, unit: goal.goalUnit))")
-                                .monospacedDigit()
-                        }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityIdentifier("checkInDayHeader")
                     }
                 }
             }
-        }
-        .scrollContentBackground(.hidden)
-        .followsSubtaskAdds()
-        .pageBackground()
-        .navigationTitle(goal.title)
-        .navigationBarTitleDisplayMode(.inline)
-        .safeAreaInset(edge: .bottom) {
-            if goal.canFocusAsGoal {
-                FocusDock(goal: goal) { isCheckInPresented = true }
-            } else if goal.goalType == .counter && goal.isActiveOpen {
-                CheckInDock(amount: CheckInRules.defaultAmount(goal.checkIns ?? []), unit: goal.goalUnit, color: goal.goalColor) {
-                    feedback.checkIn(goal, amount: $0, in: context)
-                } onOpenSheet: {
-                    isCheckInPresented = true
+            .scrollContentBackground(.hidden)
+            .followsSubtaskAdds()
+            .pageBackground()
+            .navigationTitle(goal.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .safeAreaInset(edge: .bottom) {
+                if goal.canFocusAsGoal {
+                    FocusDock(goal: goal) { isCheckInPresented = true }
+                } else if goal.goalType == .counter && goal.isActiveOpen {
+                    CheckInDock(amount: CheckInRules.defaultAmount(goal.checkIns ?? []), unit: goal.goalUnit, color: goal.goalColor) {
+                        feedback.checkIn(goal, amount: $0, in: context)
+                    } onOpenSheet: {
+                        isCheckInPresented = true
+                    }
                 }
             }
-        }
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    // The panel fades in by itself; skip the cover's slide-up.
-                    var transaction = Transaction()
-                    transaction.disablesAnimations = true
-                    withTransaction(transaction) { isEditing = true }
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                }
-                .accessibilityLabel("编辑目标")
-                .accessibilityIdentifier("goalMenu")
-            }
-        }
-        .fullScreenCover(isPresented: $isEditing) {
-            GoalEditPanel(goal: goal) { action in
-                switch action {
-                case .complete: feedback.complete(goal: goal, in: context)
-                case .reopen: feedback.reopen(goal, in: context)
-                case .delete:
-                    dismiss()
-                    onDelete(goal)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        // The panel fades in by itself; skip the cover's slide-up.
+                        var transaction = Transaction()
+                        transaction.disablesAnimations = true
+                        withTransaction(transaction) { isEditing = true }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                    }
+                    .accessibilityLabel("编辑目标")
+                    .accessibilityIdentifier("goalMenu")
                 }
             }
-            .presentationBackground(.clear)
+            .fullScreenCover(isPresented: $isEditing) {
+                GoalEditPanel(goal: goal) { action in
+                    switch action {
+                    case .complete: feedback.complete(goal: goal, in: context)
+                    case .reopen: feedback.reopen(goal, in: context)
+                    case .delete:
+                        dismiss()
+                        onDelete(goal)
+                    }
+                }
+                .presentationBackground(.clear)
+            }
+            .sheet(isPresented: $isCheckInPresented) {
+                CheckInSheet(goal: goal) { feedback.checkIn(goal, amount: $0, in: context) }
+            }
+            .sheet(item: $movingCheckIn, onDismiss: {
+                // Reveal once the sheet is gone; while it animates away it covers the list.
+                guard let id = movedCheckIn else { return }
+                movedCheckIn = nil
+                reveal(id, with: proxy)
+            }) { checkIn in
+                CheckInTimeSheet(goal: goal, checkIn: checkIn) { date in
+                    if feedback.move(checkIn, to: date, in: context) { movedCheckIn = checkIn.id }
+                }
+            }
+            .modifier(UndoToastOverlay(feedback: feedback))
+            .modifier(CelebrationOverlay(feedback: feedback))
         }
-        .sheet(isPresented: $isCheckInPresented) {
-            CheckInSheet(goal: goal) { feedback.checkIn(goal, amount: $0, in: context) }
+    }
+
+    /// After a move the row may sit in another day's group: once the list has laid it
+    /// out, scroll to it and tint it briefly so the eye can find it.
+    private func reveal(_ id: UUID, with proxy: ScrollViewProxy) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(50))
+            withAnimation {
+                proxy.scrollTo(id)
+                highlightedCheckIn = id
+            }
+            try? await Task.sleep(for: .seconds(1))
+            withAnimation(.easeOut(duration: 0.6)) {
+                if highlightedCheckIn == id { highlightedCheckIn = nil }
+            }
         }
-        .sheet(item: $movingCheckIn) { checkIn in
-            CheckInTimeSheet(goal: goal, checkIn: checkIn) { feedback.move(checkIn, to: $0, in: context) }
-        }
-        .modifier(UndoToastOverlay(feedback: feedback))
-        .modifier(CelebrationOverlay(feedback: feedback))
     }
 }
 
@@ -717,9 +761,12 @@ private struct WeekChart: View {
 
 struct CheckInLogRow: View {
     let entry: CheckInLogEntry<GoalCheckIn>
+    /// Movable rows sit in a button that opens the time sheet and carries the row's label
+    /// and identifier; their time shows as a pill with a clock to hint at that.
+    var isMovable = false
 
     var body: some View {
-        HStack(spacing: 12) {
+        let row = HStack(spacing: 12) {
             Text("+\(entry.amount)")
                 .font(.body.weight(.semibold).monospacedDigit())
                 .foregroundStyle(Color.accentColor)
@@ -727,29 +774,71 @@ struct CheckInLogRow: View {
             Text("\(entry.before) → \(entry.after)")
                 .monospacedDigit()
             Spacer()
-            Text(entry.record.createdAt, format: .dateTime.hour().minute())
-                .font(.caption)
+            if isMovable {
+                HStack(spacing: 4) {
+                    Image(systemName: "clock")
+                        .font(.caption2)
+                        .accessibilityHidden(true)
+                    Text(time)
+                }
+                .font(.caption.monospacedDigit())
                 .foregroundStyle(Color.textSecondary)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(Color.surfaceChip, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            } else {
+                Text(time)
+                    .font(.caption)
+                    .foregroundStyle(Color.textSecondary)
+            }
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("checkInLogRow")
+        if isMovable {
+            row
+        } else {
+            row.accessibilityElement(children: .combine)
+                .accessibilityIdentifier("checkInLogRow")
+        }
     }
+
+    private var time: String { entry.record.createdAt.formatted(.dateTime.hour().minute()) }
+
+    /// "+1, 0 → 1, 21:10", the same as the combined label of a plain row.
+    var spokenLabel: String { "+\(entry.amount), \(entry.before) → \(entry.after), \(time)" }
 }
 
-/// Moves a check-in to another day and time: a calendar for the day, a wheel for the time,
-/// both limited to the goal's range (`CheckInRules.timeRange`). Tall enough for the
-/// calendar, so it opens at full height. Works in whole minutes: the pickers show no
-/// seconds, so a kept second could push a valid-looking time past "now".
+/// Moves a check-in to another day and time. Two rows, 日期 and 时间, each open their
+/// system picker below them, one at a time. Day and time are separate state combined on
+/// save, so neither picker clamps the other: a time past the goal's range stays as picked
+/// and the sheet says why it cannot be saved (`CheckInRules.moveProblem`). The sheet fits
+/// its rows (and the wheel); the calendar takes the full height. Works in whole minutes.
 struct CheckInTimeSheet: View {
+    enum Field { case date, time }
+
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let goal: TaskItem
     let checkIn: GoalCheckIn
     /// Moves the check-in on the presenting page, which shows the undo toast.
     let onSave: (Date) -> Void
 
-    @State private var date: Date
-    private let range: ClosedRange<Date>
+    /// Start of the chosen day.
+    @State private var day: Date
+    /// Only its hour and minute count.
+    @State private var time: Date
+    @State private var expanded: Field?
+    @State private var detent: PresentationDetent
+    // Measured parts of the fitted height: navigation bar, body, pinned footer.
+    @State private var barHeight = Self.initialBar
+    @State private var contentHeight = Self.initialContent
+    @State private var footerHeight = Self.initialFooter
     private let original: Date
+    private let completedAt: Date?
+    /// The latest day the calendar offers: today, or the day a finished goal was completed.
+    private let latestDay: Date
+
+    private static let initialBar: CGFloat = 56
+    private static let initialContent: CGFloat = 170
+    private static let initialFooter: CGFloat = 100
 
     init(goal: TaskItem, checkIn: GoalCheckIn, onSave: @escaping (Date) -> Void) {
         self.goal = goal
@@ -757,44 +846,36 @@ struct CheckInTimeSheet: View {
         self.onSave = onSave
         let minute = Calendar.current.dateInterval(of: .minute, for: checkIn.createdAt)?.start ?? checkIn.createdAt
         original = minute
-        range = goal.checkInTimeRange(now: .now)
-        _date = State(initialValue: minute)
+        completedAt = goal.status == .completed ? goal.completedAt : nil
+        latestDay = goal.checkInTimeRange(now: .now).upperBound
+        _day = State(initialValue: Calendar.current.startOfDay(for: minute))
+        _time = State(initialValue: minute)
+        _detent = State(initialValue: .height(Self.initialBar + Self.initialContent + Self.initialFooter))
     }
 
     var body: some View {
+        let chosen = CheckInRules.moveDate(day: day, time: time)
+        let problem = CheckInRules.moveProblem(chosen, completedAt: completedAt, now: .now)
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 12) {
-                    Text("+\(CheckInRules.quantity(checkIn.amount, unit: goal.goalUnit)) · 现在 \(CalendarFormat.dateTime(checkIn.createdAt))")
-                        .font(.subheadline)
-                        .foregroundStyle(Color.textSecondary)
-                    DatePicker("日期", selection: $date, in: range, displayedComponents: .date)
-                        .datePickerStyle(.graphical)
-                        .tint(Color.brand)
-                        .accessibilityIdentifier("checkInTimePicker")
-                    DatePicker("时间", selection: $date, in: range, displayedComponents: .hourAndMinute)
-                        .datePickerStyle(.wheel)
-                        .labelsHidden()
+            Group {
+                // Pickers outside a scroll view, so the wheel, the sheet and swipe-to-close
+                // do not fight over one vertical drag; only huge text may need to scroll.
+                if dynamicTypeSize.isAccessibilitySize {
+                    ScrollView { content }
+                } else {
+                    content.frame(maxHeight: .infinity, alignment: .top)
                 }
-                .padding(20)
             }
-            // Pinned below the pickers so large text cannot scroll it out of reach.
-            .safeAreaInset(edge: .bottom) {
-                Button(action: save) {
-                    Text("改到 \(CalendarFormat.dateTime(date))")
-                        .font(.headline.weight(.black))
-                        .foregroundStyle(Color.onGoalAction)
-                        .frame(maxWidth: .infinity, minHeight: 52)
-                        .background(Color.goalAction.opacity(range.contains(date) ? 1 : 0.4), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                }
-                .buttonStyle(.plain)
-                .disabled(!range.contains(date))
-                .keyboardShortcut(.defaultAction)
-                .accessibilityIdentifier("saveCheckInTime")
-                .padding(.horizontal, 20)
-                .padding(.bottom, 12)
-                .background(Color.card)
+            .background {
+                // Reads the navigation bar's height, which the fitted detent must include.
+                Color.clear
+                    .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { height in
+                        barHeight = max(height, 44)
+                        fit()
+                    }
+                    .ignoresSafeArea()
             }
+            .safeAreaInset(edge: .bottom) { footer(chosen: chosen, problem: problem) }
             .navigationTitle("改打卡时间")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -804,13 +885,142 @@ struct CheckInTimeSheet: View {
                 }
             }
         }
-        .presentationDetents([.large])
+        // The detent follows `expanded`. With the calendar open the fitted height stays on
+        // offer, so dragging down to it closes the calendar instead of the sheet.
+        .presentationDetents(expanded == .date ? [.height(sheetHeight), .large] : [.height(sheetHeight)], selection: $detent)
+        .onChange(of: detent) { _, new in
+            if new != .large, expanded == .date { withAnimation { expanded = nil } }
+        }
         .accessibilityIdentifier("checkInTimeSheet")
     }
 
+    private var content: some View {
+        VStack(spacing: 16) {
+            Text("+\(CheckInRules.quantity(checkIn.amount, unit: goal.goalUnit)) · 原来 \(CalendarFormat.dayLabel(checkIn.createdAt)) \(CalendarFormat.time(checkIn.createdAt))")
+                .font(.subheadline)
+                .foregroundStyle(Color.textSecondary)
+                .multilineTextAlignment(.center)
+            VStack(spacing: 0) {
+                fieldRow(.date, title: "日期", value: dayText(day), identifier: "checkInDateRow")
+                if expanded == .date {
+                    DatePicker("日期", selection: $day, in: ...latestDay, displayedComponents: .date)
+                        .datePickerStyle(.graphical)
+                        .tint(Color.brand)
+                        .padding(.horizontal, 8)
+                        .background(Color.card)
+                        .accessibilityIdentifier("checkInTimePicker")
+                }
+                Rectangle()
+                    .fill(Color.surfaceChip)
+                    .frame(height: 1)
+                fieldRow(.time, title: "时间", value: CalendarFormat.time(time), identifier: "checkInTimeRow")
+                if expanded == .time {
+                    // No range: a later time is flagged, never clamped (see the type's doc).
+                    DatePicker("时间", selection: $time, displayedComponents: .hourAndMinute)
+                        .datePickerStyle(.wheel)
+                        .labelsHidden()
+                        .frame(maxWidth: .infinity)
+                        .background(Color.card)
+                        .accessibilityIdentifier("checkInClockPicker")
+                }
+            }
+            .background(Color.goalPage)
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 4)
+        .padding(.bottom, 8)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+            // The calendar's height is not the fitted one; keep the last fitted value.
+            guard expanded != .date else { return }
+            contentHeight = height
+            fit()
+        }
+    }
+
+    private func footer(chosen: Date, problem: String?) -> some View {
+        VStack(spacing: 6) {
+            // Two lines kept for the warning, so the sheet does not jump while the wheel turns.
+            Text(problem ?? " ")
+                .font(.footnote)
+                .lineLimit(2, reservesSpace: true)
+                .foregroundStyle(Color.destructiveText)
+                .multilineTextAlignment(.center)
+                .opacity(problem == nil ? 0 : 1)
+                .accessibilityHidden(problem == nil)
+                .accessibilityIdentifier("checkInTimeProblem")
+            Button { save(chosen) } label: {
+                Text(CheckInRules.moveButtonTitle(chosen, now: .now))
+                    .font(.headline.weight(.black))
+                    .foregroundStyle(Color.onGoalAction)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .background(Color.goalAction.opacity(problem == nil ? 1 : 0.4), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .disabled(problem != nil)
+            .keyboardShortcut(.defaultAction)
+            .accessibilityHint(problem ?? "")
+            .accessibilityIdentifier("saveCheckInTime")
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 4)
+        .padding(.bottom, 12)
+        .background(Color.card)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+            footerHeight = height
+            fit()
+        }
+    }
+
+    private func fieldRow(_ field: Field, title: String, value: String, identifier: String) -> some View {
+        let isOpen = expanded == field
+        return Button { toggle(field) } label: {
+            HStack {
+                Text(title)
+                Spacer(minLength: 8)
+                Text(value)
+                    .fontWeight(.medium)
+                    .monospacedDigit()
+                    .foregroundStyle(isOpen ? Color.brand : Color.primary)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(isOpen ? Color.accentSoft : Color.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 52)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityValue("\(value)，\(isOpen ? "已展开" : "已收起")")
+        .accessibilityIdentifier(identifier)
+    }
+
+    /// "今天", "昨天", "前天", else "11月25日 周三".
+    private func dayText(_ day: Date) -> String {
+        CheckInRules.dayWord(day, now: .now) ?? CalendarFormat.dayLabel(day)
+    }
+
+    private var sheetHeight: CGFloat {
+        min(barHeight + contentHeight + footerHeight, (UIScreen.main.bounds.height * 0.9).rounded())
+    }
+
+    /// Opens one picker at a time; tapping the open row closes it.
+    private func toggle(_ field: Field) {
+        withAnimation(.snappy) { expanded = expanded == field ? nil : field }
+        detent = expanded == .date ? .large : .height(sheetHeight)
+    }
+
+    /// Keeps the sheet at its fitted height, except while the calendar holds it at full.
+    private func fit() {
+        guard expanded != .date else { return }
+        detent = .height(sheetHeight)
+    }
+
     /// Saving the minute it already had changes nothing.
-    private func save() {
-        if date != original { onSave(date) }
+    private func save(_ chosen: Date) {
+        guard CheckInRules.moveProblem(chosen, completedAt: completedAt, now: .now) == nil else { return }
+        if chosen != original { onSave(chosen) }
         dismiss()
     }
 }

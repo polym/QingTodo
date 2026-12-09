@@ -252,24 +252,37 @@ final class GoalsUITests: XCTestCase {
         XCTAssertEqual(app.cells.containing(.any, identifier: "checkInLogRow").count, 2)
     }
 
-    @MainActor
-    func testSwipingALogRowMovesItsTimeAndUndoPutsItBack() throws {
-        // A new goal can only move check-ins earlier today; right after midnight there is no room.
-        try XCTSkipIf(Calendar.current.component(.hour, from: .now) == 0, "No earlier hour today")
+    /// A new counter goal with one check-in, its detail open; returns the log row's cell.
+    private func openDetailWithOneCheckIn() -> XCUIElement {
         openGoals()
         createCounterGoal("跳绳", target: "100")
         app.buttons["quickCheckIn"].firstMatch.tap()
         waitForValue(goal("跳绳"), "已完成 1，目标 100")
         goal("跳绳").tap()
-
         let row = app.cells.containing(.any, identifier: "checkInLogRow").firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 2))
-        let before = row.descendants(matching: .any)["checkInLogRow"].label
-        row.swipeLeft()
-        app.buttons["moveCheckInTime"].tap()
+        return row
+    }
+
+    /// Opens the time sheet by tapping the log row, then the 时间 row's wheel.
+    private func openClockWheel() -> XCUIElement {
+        app.buttons["checkInLogRow"].firstMatch.tap()
         XCTAssertTrue(app.buttons["saveCheckInTime"].waitForExistence(timeout: 2), "Time sheet not shown")
+        XCTAssertFalse(app.pickerWheels.firstMatch.exists, "Both rows should start collapsed")
+        app.buttons["checkInTimeRow"].tap()
+        let hourWheel = app.pickerWheels.element(boundBy: 0)
+        XCTAssertTrue(hourWheel.waitForExistence(timeout: 2), "Clock wheel not shown")
+        return hourWheel
+    }
+
+    @MainActor
+    func testTappingALogRowMovesItsTimeAndUndoPutsItBack() throws {
+        // A new goal can only move check-ins earlier today; right after midnight there is no room.
+        try XCTSkipIf(Calendar.current.component(.hour, from: .now) == 0, "No earlier hour today")
+        let row = openDetailWithOneCheckIn()
+        let before = row.descendants(matching: .any)["checkInLogRow"].label
         let hour = Calendar.current.component(.hour, from: .now)
-        app.pickerWheels.element(boundBy: 0).adjust(toPickerWheelValue: String(format: "%02d", hour - 1))
+        openClockWheel().adjust(toPickerWheelValue: String(format: "%02d", hour - 1))
         app.buttons["saveCheckInTime"].tap()
 
         let toast = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '已改到'")).firstMatch
@@ -281,6 +294,31 @@ final class GoalsUITests: XCTestCase {
         app.buttons["撤销"].tap()
         let restored = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'checkInLogRow' AND label == %@", before)).firstMatch
         XCTAssertTrue(restored.waitForExistence(timeout: 2), "Undo did not restore the time")
+    }
+
+    @MainActor
+    func testSwipingALogRowOpensTheTimeSheet() {
+        let row = openDetailWithOneCheckIn()
+        row.swipeLeft()
+        app.buttons["moveCheckInTime"].tap()
+        XCTAssertTrue(app.buttons["saveCheckInTime"].waitForExistence(timeout: 2), "Time sheet not shown")
+        XCTAssertTrue(app.buttons["checkInDateRow"].exists)
+        XCTAssertTrue(app.buttons["checkInTimeRow"].exists)
+        app.buttons["取消"].tap()
+        XCTAssertTrue(app.buttons["saveCheckInTime"].waitForNonExistence(timeout: 2), "Cancel did not close the sheet")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '已改到'")).firstMatch.exists, "Cancel should not move")
+    }
+
+    @MainActor
+    func testATimeLaterThanNowIsFlaggedAndCannotBeSaved() throws {
+        let hour = Calendar.current.component(.hour, from: .now)
+        try XCTSkipIf(hour == 23, "No later hour today")
+        _ = openDetailWithOneCheckIn()
+        openClockWheel().adjust(toPickerWheelValue: String(format: "%02d", hour + 1))
+
+        let problem = app.staticTexts["checkInTimeProblem"]
+        wait(for: [expectation(for: NSPredicate(format: "label BEGINSWITH '晚于现在'"), evaluatedWith: problem)], timeout: 3)
+        XCTAssertFalse(app.buttons["saveCheckInTime"].isEnabled, "Save should be disabled")
     }
 
     @MainActor

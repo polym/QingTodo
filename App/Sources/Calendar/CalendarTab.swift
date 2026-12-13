@@ -306,6 +306,8 @@ struct CalendarTab: View {
     /// After the panel closes: where an open task went if its due day changed, with undo.
     /// Completing or reopening already showed its own toast when the checkbox was tapped.
     private func hintAfterEdit(_ task: TaskItem, opened: EditPanelPresenter.Snapshot) {
+        // The selected day stays put; the hint says where the task went (calendar D1).
+        EditPanelPresenter.showCompletionHint(for: task, opened: opened, shownDay: selectedDay, feedback: feedback)
         guard task.status == .open,
               let message = CalendarLeaveHint.message(from: opened.dueDate, to: task.dueDate, now: .now) else { return }
         feedback.show(message) { task.dueDate = opened.dueDate }

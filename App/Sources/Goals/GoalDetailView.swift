@@ -809,7 +809,7 @@ struct CheckInLogRow: View {
 /// Moves a check-in to another day and time. Two rows, 日期 and 时间, each open their
 /// system picker below them, one at a time. Day and time are separate state combined on
 /// save, so neither picker clamps the other: a time past the goal's range stays as picked
-/// and the sheet says why it cannot be saved (`CheckInRules.moveProblem`). The sheet fits
+/// and the sheet says why it cannot be saved (`TimeMove.problem`). The sheet fits
 /// its rows (and the wheel); the calendar takes the full height. Works in whole minutes.
 struct CheckInTimeSheet: View {
     enum Field { case date, time }
@@ -854,8 +854,8 @@ struct CheckInTimeSheet: View {
     }
 
     var body: some View {
-        let chosen = CheckInRules.moveDate(day: day, time: time)
-        let problem = CheckInRules.moveProblem(chosen, completedAt: completedAt, now: .now)
+        let chosen = TimeMove.moveDate(day: day, time: time)
+        let problem = TimeMove.problem(chosen, notAfter: completedAt, now: .now)
         NavigationStack {
             Group {
                 // Pickers outside a scroll view, so the wheel, the sheet and swipe-to-close
@@ -950,7 +950,7 @@ struct CheckInTimeSheet: View {
                 .accessibilityHidden(problem == nil)
                 .accessibilityIdentifier("checkInTimeProblem")
             Button { save(chosen) } label: {
-                Text(CheckInRules.moveButtonTitle(chosen, now: .now))
+                Text(TimeMove.buttonTitle(chosen, now: .now))
                     .font(.headline.weight(.black))
                     .foregroundStyle(Color.onGoalAction)
                     .frame(maxWidth: .infinity, minHeight: 52)
@@ -998,7 +998,7 @@ struct CheckInTimeSheet: View {
 
     /// "今天", "昨天", "前天", else "11月25日 周三".
     private func dayText(_ day: Date) -> String {
-        CheckInRules.dayWord(day, now: .now) ?? CalendarFormat.dayLabel(day)
+        TimeMove.dayWord(day, now: .now) ?? CalendarFormat.dayLabel(day)
     }
 
     private var sheetHeight: CGFloat {
@@ -1019,7 +1019,7 @@ struct CheckInTimeSheet: View {
 
     /// Saving the minute it already had changes nothing.
     private func save(_ chosen: Date) {
-        guard CheckInRules.moveProblem(chosen, completedAt: completedAt, now: .now) == nil else { return }
+        guard TimeMove.problem(chosen, notAfter: completedAt, now: .now) == nil else { return }
         if chosen != original { onSave(chosen) }
         dismiss()
     }

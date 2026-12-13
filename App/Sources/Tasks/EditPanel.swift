@@ -39,6 +39,16 @@ final class EditPanelPresenter {
         self.task = task
     }
 
+    /// After the panel closes: a completed task whose completion day left the day the page
+    /// shows gets a hint; undo puts the completion time back.
+    static func showCompletionHint(for task: TaskItem, opened: Snapshot, shownDay: Date?, feedback: CompletionFeedback?) {
+        guard task.status == .completed, opened.status == .completed,
+              let old = opened.completedAt, let new = task.completedAt,
+              let hint = CompletionTime.leaveHint(from: old, to: new, shownDay: shownDay, now: .now)
+        else { return }
+        feedback?.show(hint) { TaskStore.moveCompletion(task, to: old) }
+    }
+
     /// Closes the panel. A task whose new due date moved it off the page gets a leave hint.
     /// Without `showingHint` (give up, delete) the card is gone, so the panel only fades.
     func close(showingHint: Bool = true, reduceMotion: Bool = false) {
@@ -49,6 +59,9 @@ final class EditPanelPresenter {
             } else if task.status == .open,
                       let hint = LeaveHint.afterEdit(page: page, from: opened.dueDate, to: task.dueDate, now: .now) {
                 feedback?.showHint(hint)
+            } else {
+                // Task Center shows today's completed tasks; the Inbox's are not split by day.
+                Self.showCompletionHint(for: task, opened: opened, shownDay: page == .taskCenter ? .now : nil, feedback: feedback)
             }
         }
         guard showingHint, !reduceMotion, sourceFrame != nil else {
@@ -174,6 +187,16 @@ private struct EditPanel: View {
     @Environment(FocusController.self) private var focusSession
     @State private var title = ""
     @State private var isPickingDate = false
+    /// Which completion-time picker is open below its chips; at most one picker in the
+    /// panel is open, this or the due-date calendar.
+    @State private var completionPicker: CompletionPicker?
+    /// The wheel's own value, apart from the task, so a time later than now stays as
+    /// picked (and says why) instead of being clamped (slice 56's lesson).
+    @State private var wheelTime = Date.now
+    @State private var wheelWrote = false
+    /// The completion time last written in this panel; checking the task again after
+    /// un-checking it uses this one.
+    @State private var lastCompletedAt: Date?
     @FocusState private var focus: UUID?
     @FocusState private var titleFocused: Bool
     @AccessibilityFocusState private var titleA11yFocused: Bool
@@ -197,7 +220,9 @@ private struct EditPanel: View {
                     .accessibilityIdentifier("panelNote")
                     .panelRow()
                 if isOpenTask && !task.isGenerated { focusSection }
-                if let completedAt = task.completedAt, !isOpenTask {
+                if CompletionTime.canEdit(task) {
+                    completionSection
+                } else if let completedAt = task.completedAt, !isOpenTask {
                     Text("完成于 \(CalendarFormat.dayLabel(completedAt)) \(CalendarFormat.time(completedAt))")
                         .font(.subheadline)
                         .foregroundStyle(Color.goalInkSecondary)
@@ -239,7 +264,7 @@ private struct EditPanel: View {
                 if task.status == .completed {
                     feedback.reopen(task)
                 } else {
-                    feedback.complete(task, at: openedCompletedAt ?? .now)
+                    feedback.complete(task, at: lastCompletedAt ?? openedCompletedAt ?? .now)
                 }
             }
             TextField("任务标题", text: $title, axis: .vertical)
@@ -320,7 +345,10 @@ private struct EditPanel: View {
                     // The calendar needs the room the keyboard takes.
                     titleFocused = false
                     focus = nil
-                    withAnimation { isPickingDate.toggle() }
+                    withAnimation {
+                        isPickingDate.toggle()
+                        completionPicker = nil
+                    }
                 }
                 .accessibilityLabel("选择日期")
                 .accessibilityHint("展开日历")
@@ -340,6 +368,114 @@ private struct EditPanel: View {
                 .panelRow()
             }
         }
+    }
+
+    // MARK: Completion time (spec-completion-time)
+
+    enum CompletionPicker { case calendar, clock }
+
+    /// 完成时间: day chips and a time chip that write as soon as they are tapped.
+    private var completionSection: some View {
+        let now = Date.now
+        let completedAt = task.completedAt ?? now
+        let selected = CompletionTime.highlighted(for: completedAt, now: now)
+        let time = CalendarFormat.time(completedAt)
+        return Group {
+            sectionLabel("完成时间")
+            FlowLayout(spacing: 8) {
+                ForEach(CompletionTime.DayChip.allCases, id: \.self) { chip in
+                    Chip(title: chip.title, isSelected: selected == chip, soft: true) {
+                        // The selected chip does nothing: a completion time cannot be cleared.
+                        guard selected != chip else { return }
+                        moveCompletion(to: CompletionTime.moving(completedAt, toDay: chip.day(relativeTo: .now), now: .now))
+                    }
+                    .accessibilityLabel("完成日 \(chip.title)")
+                    .accessibilityIdentifier("panelCompleted.\(chip.identifier)")
+                }
+                Chip(
+                    title: selected == nil ? completedAt.formatted(.dateTime.month().day()) : "选日期",
+                    systemImage: "calendar",
+                    isSelected: selected == nil || completionPicker == .calendar,
+                    soft: true
+                ) { toggleCompletionPicker(.calendar) }
+                    .accessibilityLabel("选择完成日期")
+                    .accessibilityHint("展开日历")
+                    .accessibilityIdentifier("panelCompleted.pick")
+                Chip(title: time, systemImage: "clock", isSelected: completionPicker == .clock, soft: true) {
+                    toggleCompletionPicker(.clock)
+                }
+                .accessibilityLabel("完成时刻 \(time)")
+                .accessibilityHint(completionPicker == .clock ? "收起时刻选择" : "展开时刻选择")
+                .accessibilityIdentifier("panelCompletedTime")
+            }
+            .panelRow()
+            if completionPicker == .calendar {
+                DatePicker(
+                    "完成日期",
+                    selection: Binding(get: { completedAt }, set: { day in
+                        moveCompletion(to: CompletionTime.moving(completedAt, toDay: day, now: .now))
+                        withAnimation { completionPicker = nil }
+                    }),
+                    in: ...now,
+                    displayedComponents: .date
+                )
+                .datePickerStyle(.graphical)
+                .tint(Color.brand)
+                .labelsHidden()
+                .accessibilityIdentifier("panelCompletedCalendar")
+                .panelRow()
+            }
+            if completionPicker == .clock {
+                completionClock(on: completedAt)
+            }
+        }
+    }
+
+    private func completionClock(on completedAt: Date) -> some View {
+        let problem = TimeMove.problem(TimeMove.moveDate(day: completedAt, time: wheelTime), now: .now)
+        return VStack(spacing: 4) {
+            DatePicker("完成时刻", selection: $wheelTime, displayedComponents: .hourAndMinute)
+                .datePickerStyle(.wheel)
+                .labelsHidden()
+                .accessibilityIdentifier("panelCompletedClock")
+            if let problem {
+                Text(problem)
+                    .font(.footnote)
+                    .foregroundStyle(Color.destructiveText)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .onChange(of: wheelTime) { _, wheel in
+            guard let current = task.completedAt,
+                  let date = CompletionTime.setting(time: wheel, on: current, now: .now) else { return }
+            moveCompletion(to: date, announce: false)
+        }
+        // Spoken once, when the wheel closes (or the panel does), not on every turn.
+        .onDisappear {
+            if wheelWrote, let date = task.completedAt { announceCompletion(date) }
+            wheelWrote = false
+        }
+        .panelRow()
+    }
+
+    private func toggleCompletionPicker(_ picker: CompletionPicker) {
+        titleFocused = false
+        focus = nil
+        if picker == .clock { wheelTime = task.completedAt ?? .now }
+        withAnimation {
+            completionPicker = completionPicker == picker ? nil : picker
+            isPickingDate = false
+        }
+    }
+
+    private func moveCompletion(to date: Date, announce: Bool = true) {
+        guard withAnimation(.default, { TaskStore.moveCompletion(task, to: date) }) != nil else { return }
+        lastCompletedAt = date
+        if announce { announceCompletion(date) } else { wheelWrote = true }
+    }
+
+    private func announceCompletion(_ date: Date) {
+        AccessibilityNotification.Announcement("完成时间已改到 \(CalendarFormat.dayLabel(date)) \(CalendarFormat.time(date))").post()
     }
 
     private var prioritySection: some View {

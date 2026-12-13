@@ -98,7 +98,7 @@
 
 切片 57 是任务改完成时间，需求见 [docs/spec-completion-time.md](docs/spec-completion-time.md)。
 
-- [ ] 57 任务改完成时间：`TaskStore` 改任务完成时间操作（只改 `completedAt`，截止日期不变，返回原时间；拒绝未完成、已放弃、已删除、目标和生成任务）；`CheckInRules` 里的 `moveDate`、范围和“晚于现在”文案移到中性的 QingCore 类型共用，新增芯片写入时间和芯片选中规则 + 测试；`LeaveHint` / `CalendarLeaveHint` 增加已完成任务按完成日的离开提示 + 测试；编辑面板的只读「完成于」换成「完成时间」分区（今天、昨天、前天、选日期芯片加时刻芯片，点了就写入，选中芯片浅粉底和截止日期区分，日历和时刻滚轮行内展开、一次只展开一个），重新勾选沿用最后写入的完成时间，关闭时离开页面的提示带撤销；同步日历 EXPERIENCE.md；`TaskStoreTests` 和一个 UI 测试
+- [x] 57 任务改完成时间：`TaskStore` 改任务完成时间操作（只改 `completedAt`，截止日期不变，返回原时间；拒绝未完成、已放弃、已删除、目标和生成任务）；`CheckInRules` 里的 `moveDate`、范围和“晚于现在”文案移到中性的 QingCore 类型共用，新增芯片写入时间和芯片选中规则 + 测试；`LeaveHint` / `CalendarLeaveHint` 增加已完成任务按完成日的离开提示 + 测试；编辑面板的只读「完成于」换成「完成时间」分区（今天、昨天、前天、选日期芯片加时刻芯片，点了就写入，选中芯片浅粉底和截止日期区分，日历和时刻滚轮行内展开、一次只展开一个），重新勾选沿用最后写入的完成时间，关闭时离开页面的提示带撤销；同步日历 EXPERIENCE.md；`TaskStoreTests` 和一个 UI 测试
 
 ## 暂不做
 

@@ -164,9 +164,9 @@ final class TaskItem: TaskRecord {
         isGoal && FocusRules.canFocus(isActiveOpen: isActiveOpen, type: goalType, measure: goalMeasure)
     }
     var isFocusGoal: Bool { isGoal && goalType == .counter && goalMeasure == .focus }
-    /// When this goal's check-ins may be moved to (see `CheckInRules.timeRange`).
+    /// When this goal's check-ins may be moved to (see `TimeMove.range`).
     func checkInTimeRange(now: Date) -> ClosedRange<Date> {
-        CheckInRules.timeRange(completedAt: status == .completed ? completedAt : nil, now: now)
+        TimeMove.range(notAfter: status == .completed ? completedAt : nil, now: now)
     }
 
     /// The day the goal begins: its creation, or the earliest check-in when one was

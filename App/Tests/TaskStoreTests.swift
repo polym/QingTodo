@@ -428,6 +428,76 @@ struct TaskStoreTests {
         #expect(task.dueDate == Calendar.current.startOfDay(for: now))
     }
 
+    // MARK: Completion time (slice 57)
+
+    private func completedTask(at date: Date, due: Date? = nil) throws -> TaskItem {
+        let inbox = try TaskStore.ensureInbox(in: context)
+        let task = try #require(TaskStore.addTask(titled: "交周报", to: inbox, in: context, dueDate: due))
+        task.complete(at: date)
+        return task
+    }
+
+    @Test func movingACompletionKeepsTheDueDateAndMovesTheCalendarDay() throws {
+        let today = Calendar.current.startOfDay(for: .now)
+        let yesterday = today.addingTimeInterval(-86_400)
+        let now = today.addingTimeInterval(14 * 3600)
+        let task = try completedTask(at: today.addingTimeInterval(9 * 3600), due: today)
+        let lastNight = yesterday.addingTimeInterval(22 * 3600)
+
+        let original = TaskStore.moveCompletion(task, to: lastNight, now: now)
+
+        #expect(original == today.addingTimeInterval(9 * 3600))
+        #expect(task.completedAt == lastNight)
+        #expect(task.dueDate == today)
+        #expect(CalendarReview.completed(on: yesterday, from: [task]).count == 1)
+        #expect(CalendarReview.completed(on: today, from: [task]).isEmpty)
+        #expect(CalendarReview.counts(from: [task]) == [yesterday: 1])
+        #expect(TodayQuery.taskCenter([task], now: now).completedToday.isEmpty)
+
+        // Back to the returned time undoes it, and today shows the task again.
+        TaskStore.moveCompletion(task, to: try #require(original), now: now)
+        #expect(task.completedAt == today.addingTimeInterval(9 * 3600))
+        #expect(TodayQuery.taskCenter([task], now: now).completedToday.count == 1)
+    }
+
+    @Test func movingACompletionToBeforeTheTaskExistedIsAllowed() throws {
+        let now = Date.now
+        let task = try completedTask(at: now)
+        let lastMonth = now.addingTimeInterval(-30 * 86_400)
+        #expect(TaskStore.moveCompletion(task, to: lastMonth, now: now) != nil)
+        #expect(task.completedAt == lastMonth)
+    }
+
+    @Test func completionTimeLaterThanNowOrUnchangedIsNotWritten() throws {
+        let now = Date.now
+        let done = now.addingTimeInterval(-3600)
+        let task = try completedTask(at: done)
+        #expect(TaskStore.moveCompletion(task, to: now.addingTimeInterval(60), now: now) == nil)
+        #expect(TaskStore.moveCompletion(task, to: done, now: now) == nil)
+        #expect(task.completedAt == done)
+    }
+
+    @Test func onlyPlainCompletedTasksMoveTheirCompletion() throws {
+        let now = Date.now
+        let earlier = now.addingTimeInterval(-86_400)
+        let inbox = try TaskStore.ensureInbox(in: context)
+        let open = try #require(TaskStore.addTask(titled: "open", to: inbox, in: context))
+        let wontDo = try #require(TaskStore.addTask(titled: "wont", to: inbox, in: context))
+        wontDo.status = .wontDo
+        let trashed = try completedTask(at: now)
+        trashed.trash(at: now)
+        let checklist = try #require(try TaskStore.addGoal(named: "清单", type: .checklist, targetInput: "", in: context))
+        try TaskStore.completeGoal(checklist, at: now, in: context)
+        let counter = try counterGoal()
+        try TaskStore.checkIn(counter, amount: 1, at: now, in: context)
+
+        for task in [open, wontDo, trashed, checklist] + (try generatedTasks()) {
+            #expect(TaskStore.moveCompletion(task, to: earlier, now: now) == nil, "\(task.title)")
+        }
+        #expect(try generatedTasks().allSatisfy { $0.completedAt == now })
+        #expect(checklist.completedAt == now)
+    }
+
     @Test func checkInTimeOutsideTheRangeIsRejected() throws {
         let goal = try counterGoal()
         let now = Date.now

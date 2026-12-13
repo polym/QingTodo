@@ -36,10 +36,11 @@ final class CalendarUITests: XCTestCase {
         XCTAssertTrue(entry.label.hasPrefix("交物业费"))
         XCTAssertTrue(app.descendants(matching: .any)["daySummary"].exists)
 
-        // A plain task opens in the Tasks tab's edit panel, which shows when it was done.
+        // A plain task opens in the Tasks tab's edit panel, which shows when it was done
+        // as chips that can move it (spec-completion-time).
         entry.tap()
         XCTAssertTrue(app.descendants(matching: .any)["editPanel"].waitForExistence(timeout: 2), "Edit panel did not open")
-        XCTAssertTrue(app.staticTexts["panelCompletedAt"].exists)
+        XCTAssertTrue(app.buttons["panelCompleted.today"].isSelected)
         let checkbox = app.buttons.matching(NSPredicate(format: "identifier == 'taskCheckbox' AND label BEGINSWITH '标记为未完成：'")).firstMatch
         XCTAssertTrue(checkbox.waitForExistence(timeout: 2))
         checkbox.tap()

@@ -196,6 +196,9 @@ struct Chip: View {
     var dot: Color?
     let isSelected: Bool
     var selectedBorder: Color?
+    /// Pale accent fill with accent text when selected, so the completion-time chips do not
+    /// read as the due-date chips just below them (spec-completion-time).
+    var soft = false
     let action: () -> Void
 
     @Environment(\.colorSchemeContrast) private var contrast
@@ -213,13 +216,15 @@ struct Chip: View {
                 Text(title)
             }
             .font(.subheadline)
-            .foregroundStyle(isSelected && !bordered ? Color.onGoalAction : .primary)
+            .foregroundStyle(isSelected && soft ? Color.brand : isSelected && !bordered ? Color.onGoalAction : .primary)
             .padding(.horizontal, 12)
             .frame(minHeight: 30)
             .background(background, in: RoundedRectangle(cornerRadius: bordered ? 15 : 12, style: .continuous))
             .overlay {
                 if isSelected, let selectedBorder {
                     Capsule().strokeBorder(selectedBorder, lineWidth: 2)
+                } else if isSelected && soft && contrast == .increased {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.brand, lineWidth: 1)
                 } else if !isSelected && contrast == .increased {
                     RoundedRectangle(cornerRadius: bordered ? 15 : 12, style: .continuous)
                         .strokeBorder(Color.goalInkSecondary, lineWidth: 1)
@@ -234,6 +239,7 @@ struct Chip: View {
 
     private var background: Color {
         guard isSelected else { return .surfaceChip }
+        if soft { return .accentSoft }
         return selectedBorder == nil ? .goalAction : .card
     }
 }

@@ -130,6 +130,17 @@ enum TaskStore {
         return original
     }
 
+    /// Moves a completed task's completion time; the due date stays (the plan, not what
+    /// happened). Returns the old time for undo; nil when nothing changed (same time, later
+    /// than now, or not a plain completed task, see `CompletionTime.canEdit`).
+    @discardableResult
+    static func moveCompletion(_ task: TaskItem, to date: Date, now: Date = .now) -> Date? {
+        guard CompletionTime.canEdit(task), let original = task.completedAt, date != original, date <= now
+        else { return nil }
+        task.completedAt = date
+        return original
+    }
+
     /// The check-in behind a generated task, if any.
     static func checkIn(generating task: TaskItem) -> GoalCheckIn? {
         guard let id = task.sourceCheckInId, let goalID = task.sourceGoalId else { return nil }

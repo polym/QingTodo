@@ -163,6 +163,40 @@ final class InboxUITests: XCTestCase {
         XCTAssertEqual(openCount("任务中心"), 1)
     }
 
+    /// spec-completion-time: moving a completion to yesterday keeps its time of day, and
+    /// closing the panel says where it went, with undo.
+    @MainActor
+    func testMovingACompletionToYesterdayLeavesCompletedTodayWithUndo() {
+        XCTAssertTrue(app.navigationBars["任务中心"].waitForExistence(timeout: 2))
+        addTasks("交周报")
+        app.buttons.matching(NSPredicate(format: "identifier == 'taskCheckbox' AND label BEGINSWITH '完成：'")).firstMatch.tap()
+        let header = app.buttons["completedHeader"]
+        XCTAssertTrue(header.waitForExistence(timeout: 3), "Completed today header did not appear")
+        header.tap()
+        let row = app.buttons["completedTaskRow"]
+        XCTAssertTrue(row.waitForExistence(timeout: 2))
+        row.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["editPanel"].waitForExistence(timeout: 2), "Edit panel did not open")
+
+        let time = app.buttons["panelCompletedTime"]
+        XCTAssertTrue(time.waitForExistence(timeout: 2))
+        let timeBefore = time.label
+        XCTAssertTrue(app.buttons["panelCompleted.today"].isSelected)
+        app.buttons["panelCompleted.yesterday"].tap()
+        XCTAssertTrue(app.buttons["panelCompleted.yesterday"].isSelected)
+        XCTAssertEqual(time.label, timeBefore)
+
+        app.buttons["panelDone"].tap()
+        // The toast lasts a few seconds, so check it before anything else.
+        let undo = app.buttons["undo"].firstMatch
+        XCTAssertTrue(undo.waitForExistence(timeout: 3), "Undo toast did not appear")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '已改到 ' AND label ENDSWITH '完成'")).firstMatch.exists)
+        XCTAssertTrue(row.waitForNonExistence(timeout: 2), "Task stayed in 今天已完成")
+        undo.tap()
+        XCTAssertTrue(header.waitForExistence(timeout: 2), "Undo did not bring the task back to today")
+        XCTAssertEqual(header.label, "今天已完成，1 个")
+    }
+
     @MainActor
     func testComposerAddsWithDateAndPriorityAndHintsWhereItWent() {
         openPage("收集箱")

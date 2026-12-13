@@ -216,7 +216,7 @@ struct Chip: View {
                 Text(title)
             }
             .font(.subheadline)
-            .foregroundStyle(isSelected && soft ? Color.brand : isSelected && !bordered ? Color.onGoalAction : .primary)
+            .foregroundStyle(isSelected && soft ? Color.accentText : isSelected && !bordered ? Color.onGoalAction : .primary)
             .padding(.horizontal, 12)
             .frame(minHeight: 30)
             .background(background, in: RoundedRectangle(cornerRadius: bordered ? 15 : 12, style: .continuous))
@@ -224,7 +224,7 @@ struct Chip: View {
                 if isSelected, let selectedBorder {
                     Capsule().strokeBorder(selectedBorder, lineWidth: 2)
                 } else if isSelected && soft && contrast == .increased {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.brand, lineWidth: 1)
+                    RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.accentText, lineWidth: 1)
                 } else if !isSelected && contrast == .increased {
                     RoundedRectangle(cornerRadius: bordered ? 15 : 12, style: .continuous)
                         .strokeBorder(Color.goalInkSecondary, lineWidth: 1)

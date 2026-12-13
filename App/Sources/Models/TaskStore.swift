@@ -135,7 +135,8 @@ enum TaskStore {
     /// than now, or not a plain completed task, see `CompletionTime.canEdit`).
     @discardableResult
     static func moveCompletion(_ task: TaskItem, to date: Date, now: Date = .now) -> Date? {
-        guard CompletionTime.canEdit(task), let original = task.completedAt, date != original, date <= now
+        guard CompletionTime.canEdit(task), let original = task.completedAt, date != original,
+              TimeMove.range(now: now).contains(date)
         else { return nil }
         task.completedAt = date
         return original

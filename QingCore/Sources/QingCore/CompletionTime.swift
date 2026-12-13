@@ -76,6 +76,7 @@ public enum CompletionTime {
         return "已改到 \(LeaveHint.dayLabel(new, calendar: calendar))完成"
     }
 
+    /// `date` without its seconds.
     static func wholeMinute(_ date: Date, calendar: Calendar) -> Date {
         calendar.dateInterval(of: .minute, for: date)?.start ?? date
     }

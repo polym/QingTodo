@@ -193,7 +193,8 @@ private struct EditPanel: View {
     /// The wheel's own value, apart from the task, so a time later than now stays as
     /// picked (and says why) instead of being clamped (slice 56's lesson).
     @State private var wheelTime = Date.now
-    @State private var wheelWrote = false
+    /// True once the open wheel has written a time, so closing it speaks the result.
+    @State private var wheelMovedCompletion = false
     /// The completion time last written in this panel; checking the task again after
     /// un-checking it uses this one.
     @State private var lastCompletedAt: Date?
@@ -262,6 +263,8 @@ private struct EditPanel: View {
         HStack(spacing: 12) {
             TaskCheckbox(task: task) {
                 if task.status == .completed {
+                    // The completion section goes away; it comes back closed if re-checked.
+                    completionPicker = nil
                     feedback.reopen(task)
                 } else {
                     feedback.complete(task, at: lastCompletedAt ?? openedCompletedAt ?? .now)
@@ -431,6 +434,8 @@ private struct EditPanel: View {
         }
     }
 
+    /// The inline time wheel. It writes each time it settles; a time later than now is not
+    /// written and the problem shows below it.
     private func completionClock(on completedAt: Date) -> some View {
         let problem = TimeMove.problem(TimeMove.moveDate(day: completedAt, time: wheelTime), now: .now)
         return VStack(spacing: 4) {
@@ -450,11 +455,6 @@ private struct EditPanel: View {
                   let date = CompletionTime.setting(time: wheel, on: current, now: .now) else { return }
             moveCompletion(to: date, announce: false)
         }
-        // Spoken once, when the wheel closes (or the panel does), not on every turn.
-        .onDisappear {
-            if wheelWrote, let date = task.completedAt { announceCompletion(date) }
-            wheelWrote = false
-        }
         .panelRow()
     }
 
@@ -462,16 +462,28 @@ private struct EditPanel: View {
         titleFocused = false
         focus = nil
         if picker == .clock { wheelTime = task.completedAt ?? .now }
+        // The wheel's result is spoken once, when it closes, not on every turn. Closing the
+        // whole panel instead leaves it to the leave hint; VoiceOver already read the wheel.
+        if completionPicker == .clock, wheelMovedCompletion, let date = task.completedAt { announceCompletion(date) }
+        wheelMovedCompletion = false
         withAnimation {
             completionPicker = completionPicker == picker ? nil : picker
             isPickingDate = false
         }
     }
 
+    /// Writes a new completion time. Chips and the calendar speak it at once; the wheel
+    /// (`announce: false`) waits until it closes.
     private func moveCompletion(to date: Date, announce: Bool = true) {
         guard withAnimation(.default, { TaskStore.moveCompletion(task, to: date) }) != nil else { return }
         lastCompletedAt = date
-        if announce { announceCompletion(date) } else { wheelWrote = true }
+        if announce {
+            announceCompletion(date)
+            // Keep an open wheel on the new time, so it never shows a value it did not write.
+            wheelTime = date
+        } else {
+            wheelMovedCompletion = true
+        }
     }
 
     private func announceCompletion(_ date: Date) {

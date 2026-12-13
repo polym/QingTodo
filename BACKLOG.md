@@ -96,6 +96,10 @@
 
 - [x] 56 打卡记录改时间：`TaskStore` 改打卡时间操作（同时改生成任务的 `completedAt` 和 `dueDate`，返回原时间供撤销）；QingCore `CheckInRules` 可选范围（目标创建当天到现在，已完成目标不晚于完成时间）和可改判断（排除已删除和按专注计量）+ 测试；目标详情记录行左滑「改时间」（在「删除」旁，专注计量目标没有）打开改时间面板（图形日历 + 时刻滚轮）；`CompletionFeedback` 改时间 Toast「已改到 … · 撤销」；`TaskStoreTests` 和一个 `GoalsUITests`
 
+切片 57 是任务改完成时间，需求见 [docs/spec-completion-time.md](docs/spec-completion-time.md)。
+
+- [ ] 57 任务改完成时间：`TaskStore` 改任务完成时间操作（只改 `completedAt`，截止日期不变，返回原时间；拒绝未完成、已放弃、已删除、目标和生成任务）；`CheckInRules` 里的 `moveDate`、范围和“晚于现在”文案移到中性的 QingCore 类型共用，新增芯片写入时间和芯片选中规则 + 测试；`LeaveHint` / `CalendarLeaveHint` 增加已完成任务按完成日的离开提示 + 测试；编辑面板的只读「完成于」换成「完成时间」分区（今天、昨天、前天、选日期芯片加时刻芯片，点了就写入，选中芯片浅粉底和截止日期区分，日历和时刻滚轮行内展开、一次只展开一个），重新勾选沿用最后写入的完成时间，关闭时离开页面的提示带撤销；同步日历 EXPERIENCE.md；`TaskStoreTests` 和一个 UI 测试
+
 ## 暂不做
 
 重复任务、自然语言识别日期、拖到其他清单、清单文件夹 UI、iCloud 同步、会员与付费、协作共享、日历 Tab 接入编辑面板和底部输入条、任务中心「以后」分组、新建时直接输入子任务、目标拖动排序、目标截止日期、目标页底部输入条、系统 emoji 键盘选目标图标。
